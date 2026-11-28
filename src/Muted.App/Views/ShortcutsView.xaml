@@ -12,12 +12,12 @@
                        Text="Work anywhere in Windows, including inside a full-screen game. Muted never swallows the key, so it still reaches whatever you are using." />
         </StackPanel>
 
-        <Border Style="{StaticResource CardStyle}" Padding="22" infrastructure:Reveal.Delay="60">
+        <Border Style="{StaticResource CardStyle}" Padding="22,8,22,18">
             <StackPanel>
                 <ItemsControl ItemsSource="{Binding Hotkeys}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Margin="0,0,0,10" Style="{StaticResource InsetCardStyle}" Padding="16,14">
+                            <Border Padding="0,14" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -69,7 +69,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <Border Margin="0,8,0,0" Style="{StaticResource InsetCardStyle}">
+                <Border Margin="0,14,0,0">
                     <StackPanel Orientation="Horizontal">
                         <Ellipse Width="8" Height="8" VerticalAlignment="Center">
                             <Ellipse.Style>
@@ -100,7 +100,7 @@
             </StackPanel>
         </Border>
 
-        <Border Style="{StaticResource CardStyle}" Margin="0,16,0,24" Padding="22" infrastructure:Reveal.Delay="130">
+        <Border Style="{StaticResource CardStyle}" Margin="0,16,0,24" Padding="22">
             <StackPanel>
                 <TextBlock Style="{StaticResource CardTitleStyle}" Text="How push to talk behaves" />
                 <TextBlock Margin="0,8,0,0"

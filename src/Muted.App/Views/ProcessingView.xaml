@@ -54,12 +54,10 @@
                                          TipExpect="Higher removes more of the leftover echo but can cut into your own voice during double talk.">
                         <Slider Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" Value="{Binding EchoStrength}" AutomationProperties.Name="Residual echo strength" />
                     </controls:SettingRow>
-                    <Border Margin="0,16,0,0" Style="{StaticResource InsetCardStyle}">
-                        <Grid>
-                            <TextBlock Style="{StaticResource CaptionStyle}" VerticalAlignment="Center" Text="Echo removed right now" />
-                            <TextBlock Style="{StaticResource ValueLabelStyle}" Foreground="{DynamicResource SuccessBrush}" Text="{Binding EchoReductionText}" />
-                        </Grid>
-                    </Border>
+                    <Grid Margin="0,16,0,0">
+                        <TextBlock Style="{StaticResource CaptionStyle}" VerticalAlignment="Center" Text="Echo removed right now" />
+                        <TextBlock Style="{StaticResource ValueLabelStyle}" Text="{Binding EchoReductionText}" />
+                    </Grid>
                 </StackPanel>
             </StackPanel>
         </Expander>
@@ -75,7 +73,7 @@
                 </DockPanel>
             </Expander.Header>
             <StackPanel>
-                <TextBlock Style="{StaticResource CaptionStyle}" TextWrapping="Wrap" Text="Goes completely silent whenever you are not talking." />
+                <TextBlock Style="{StaticResource CaptionStyle}" TextWrapping="Wrap" Text="Turns the room down whenever you are not talking, so it does not come through between your words." />
                 <StackPanel Visibility="{Binding VoiceGateEnabled, Converter={StaticResource BoolToVisibility}}">
                     <Rectangle Style="{StaticResource RowDividerStyle}" />
                     <controls:SettingRow Title="Threshold"

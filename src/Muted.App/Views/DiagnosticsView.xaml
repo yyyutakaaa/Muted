@@ -32,43 +32,46 @@
             </StackPanel>
         </Grid>
 
-        <Border Style="{StaticResource CardStyle}" Padding="22" infrastructure:Reveal.Delay="60">
+        <Border Style="{StaticResource CardStyle}" Padding="22">
             <StackPanel>
                 <TextBlock Style="{StaticResource CardTitleStyle}" Text="{Binding DiagnosticStatus}" />
                 <TextBlock Margin="0,5,0,0"
                            Style="{StaticResource CaptionStyle}"
                            Text="Speak normally during the signal test. Muted may start briefly and stops again when the test finishes." />
 
-                <ItemsControl Margin="0,14,0,0" ItemsSource="{Binding DiagnosticChecks}">
+                <ItemsControl Margin="0,6,0,0" ItemsSource="{Binding DiagnosticChecks}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Margin="0,5,0,0" Style="{StaticResource InsetCardStyle}">
+                            <Border Padding="0,12" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
-                                    <Ellipse Grid.Column="0"
-                                             Width="10" Height="10"
-                                             Margin="0,3,12,0"
-                                             VerticalAlignment="Top">
-                                        <Ellipse.Style>
-                                            <Style TargetType="Ellipse">
-                                                <Setter Property="Fill" Value="{DynamicResource TextMutedBrush}" />
+                                    <!-- A shape per result as well as a colour, so the result reads without colour. -->
+                                    <TextBlock Grid.Column="0" Width="16" Margin="0,2,12,0" VerticalAlignment="Top"
+                                               FontFamily="Segoe MDL2 Assets" FontSize="13" AutomationProperties.Name="{Binding Severity}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="&#xE9AE;" />
+                                                <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding Severity}" Value="Passed">
-                                                        <Setter Property="Fill" Value="{DynamicResource SuccessBrush}" />
+                                                        <Setter Property="Text" Value="&#xE73E;" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding Severity}" Value="Warning">
-                                                        <Setter Property="Fill" Value="{DynamicResource WarningBrush}" />
+                                                        <Setter Property="Text" Value="&#xE7BA;" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
                                                     </DataTrigger>
                                                     <DataTrigger Binding="{Binding Severity}" Value="Failed">
-                                                        <Setter Property="Fill" Value="{DynamicResource DangerBrush}" />
+                                                        <Setter Property="Text" Value="&#xE711;" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
-                                        </Ellipse.Style>
-                                    </Ellipse>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                     <StackPanel Grid.Column="1">
                                         <TextBlock FontSize="14" FontWeight="SemiBold" Text="{Binding Title}" />
                                         <TextBlock Margin="0,3,0,0"
@@ -84,7 +87,7 @@
             </StackPanel>
         </Border>
 
-        <Border Style="{StaticResource CardStyle}" Margin="0,16,0,0" Padding="22" infrastructure:Reveal.Delay="130">
+        <Border Style="{StaticResource CardStyle}" Margin="0,16,0,0" Padding="22">
             <StackPanel>
                 <TextBlock Style="{StaticResource CardTitleStyle}" Text="Live pipeline" />
                 <Grid Margin="0,16,0,0">
@@ -109,7 +112,7 @@
             </StackPanel>
         </Border>
 
-        <Border Style="{StaticResource CardStyle}" Margin="0,16,0,24" Padding="22" infrastructure:Reveal.Delay="160">
+        <Border Style="{StaticResource CardStyle}" Margin="0,16,0,24" Padding="22">
             <StackPanel>
                 <TextBlock Style="{StaticResource CardTitleStyle}" Text="Statistics" />
                 <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" Text="{Binding SessionText}" />

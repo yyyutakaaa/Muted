@@ -128,7 +128,7 @@
                 <!-- ===================== Appearance ===================== -->
                 <StackPanel x:Name="AppearanceSection" motion:Reveal.Delay="0" Visibility="Collapsed">
                     <TextBlock Text="Appearance" Style="{StaticResource SectionTitleStyle}"/>
-                    <TextBlock Text="Theme and colours." Style="{StaticResource SectionIntroStyle}"/>
+                    <TextBlock Text="Dark or light, and Muted's violet or your own Windows colour." Style="{StaticResource SectionIntroStyle}"/>
                     <Border Style="{StaticResource SettingsCardStyle}">
                         <StackPanel>
                             <controls:SettingRow Title="Theme" Description="Follow Windows switches the moment Windows does." Stacked="True">
@@ -200,7 +200,7 @@
                             </controls:SettingRow>
                             <Rectangle Style="{StaticResource RowDividerStyle}" />
                             <controls:SettingRow Title="Reset everything" Description="Puts every setting, profile and shortcut back to its default.">
-                                <Button Style="{StaticResource TextButtonStyle}" Command="{Binding ResetSettingsCommand}" Content="Reset" AutomationProperties.Name="Reset all settings" />
+                                <Button Style="{StaticResource TextButtonStyle}" Foreground="{DynamicResource DangerBrush}" BorderBrush="{DynamicResource DangerBorderBrush}" Command="{Binding ResetSettingsCommand}" Content="Reset" AutomationProperties.Name="Reset all settings" />
                             </controls:SettingRow>
                         </StackPanel>
                     </Border>
