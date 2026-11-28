@@ -64,6 +64,28 @@ internal sealed partial class MainViewModel
         : HasError ? "Unavailable"
         : !HasDevices || !IsRoutingReady ? "Choose devices" : "Stopped";
 
+    /// <summary>The big line on the home screen: what Muted is doing right now.</summary>
+    public string HomeHeadline => IsRecovering ? "Reconnecting…"
+        : IsRunning && IsEffectivelyMuted ? "Your mic is muted"
+        : IsRunning ? "Cleaning your mic"
+        : IsBusy ? StatusText
+        : HasError ? "Couldn't start"
+        : !HasDevices || !IsRoutingReady ? "Choose your devices" : "Stopped";
+
+    /// <summary>The line under the headline: where the voice goes, or what to do next.</summary>
+    public string HomeDetail => IsRecovering ? "Your microphone dropped out. Muted picks it up again when it returns."
+        : IsRunning && IsEffectivelyMuted ? "Nobody hears you until you unmute."
+        : IsRunning && IsRoutingReady ? $"Discord and games hear you through {CableRecordingName}."
+        : IsRunning ? $"Sending to {SelectedOutput?.Name}."
+        : IsBusy || HasError ? ""
+        : !HasDevices || !IsRoutingReady ? "Muted needs your microphone and a virtual cable to send to."
+        : "Press the button to clean your mic.";
+
+    /// <summary>Why the microphone picker is greyed out, said on screen instead of in a tooltip.</summary>
+    public string MicrophoneLockedText => FollowDefaultInput
+        ? "Follows the Windows default microphone. You can change that in Settings."
+        : "Stop Muted to change the microphone.";
+
     // RNNoise has no model-strength knob: use distinct dry/wet blends.
     // Preserve custom blends until the user explicitly picks a segment.
     public NoiseRemovalMode NoiseRemoval
@@ -97,6 +119,12 @@ internal sealed partial class MainViewModel
 
     public string VoiceLevelText => $"{VoiceLevelDb:+0;-0;0} dB";
 
+    private void RaiseHomeStatus()
+    {
+        OnPropertyChanged(nameof(HomeHeadline));
+        OnPropertyChanged(nameof(HomeDetail));
+    }
+
     private void RedesignSourceChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is { } name && CardSummarySources.Contains(name))
@@ -116,6 +144,7 @@ internal sealed partial class MainViewModel
                 OnPropertyChanged(nameof(ProcessingShortAction));
                 OnPropertyChanged(nameof(VoiceTestStateText));
                 OnPropertyChanged(nameof(ProcessingStatusText));
+                RaiseHomeStatus();
                 break;
             case nameof(IsRecording):
             case nameof(IsClipPlaying):
@@ -130,6 +159,14 @@ internal sealed partial class MainViewModel
             case nameof(HasDevices):
             case nameof(IsRoutingReady):
                 OnPropertyChanged(nameof(ProcessingStatusText));
+                RaiseHomeStatus();
+                break;
+            case nameof(IsEffectivelyMuted):
+            case nameof(SelectedOutput):
+                RaiseHomeStatus();
+                break;
+            case nameof(FollowDefaultInput):
+                OnPropertyChanged(nameof(MicrophoneLockedText));
                 break;
             case nameof(WetMix):
             case nameof(SuppressionEnabled):

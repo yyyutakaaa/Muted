@@ -94,10 +94,7 @@
                             <DockPanel>
                                 <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center" IsChecked="{Binding StudioVoice}" Style="{StaticResource ToggleStyle}" AutomationProperties.Name="Studio Voice"/>
                                 <StackPanel Margin="0,0,16,0">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="&#xE945;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                        <TextBlock Text="Studio Voice" Style="{StaticResource CardTitleStyle}"/>
-                                    </StackPanel>
+                                    <TextBlock Text="Studio Voice" Style="{StaticResource CardTitleStyle}"/>
                                     <TextBlock Text="{Binding StudioVoiceStatusText}" TextWrapping="Wrap" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionStyle}">
