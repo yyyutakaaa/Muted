@@ -11,8 +11,32 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.10.0-beta3] - 2026-11-28
+
 ### Changed
 
+- **The home screen says what Muted is doing.** The big line reads Cleaning your
+  mic, Stopped, Your mic is muted or Choose your devices instead of a slogan, and
+  the line under it says where your voice goes or what to do next.
+- **Calmer while it runs.** The rings around the power button, the pulsing dot
+  and the zoom on hover are gone; the lit ring and the live waveform show that
+  Muted is on. Pages fade in once instead of piece by piece.
+- **Every setting has one place.** Noise removal, its switch and how much it
+  removes, is all on one card under Advanced > Sound; the card under Processing is
+  gone. Where you hear yourself (voice tests, Hear yourself, the push-to-talk
+  clicks) is now Headphones or speakers under Settings > Devices instead of hidden
+  in the voice test.
+- The tray menu uses the app's own words: Start processing, Noise removal and
+  Compact window.
+- When the microphone picker is locked, the reason is on the screen instead of in
+  a tooltip.
+- The setup check shows a check, a warning sign or a cross with each result, so it
+  reads without colour. Its results, the shortcuts and the automatic-profile rules
+  are plain rows instead of boxes inside a card.
+- The voice gate description no longer says it goes completely silent; it turns
+  the room down.
+- Reset everything is drawn in the danger colour, and the version in the corner is
+  easier to read.
 - **The first word after a pause is no longer cut off.** The voice gate used to
   open only when both RNNoise and Studio Voice were sure, which meant it opened
   after the word had arrived. It now opens on RNNoise, which hears the word 40 to
