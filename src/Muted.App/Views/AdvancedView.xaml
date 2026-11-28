@@ -155,8 +155,13 @@
 
                     <Border Style="{StaticResource SettingsCardStyle}" Visibility="{Binding StudioVoice, Converter={StaticResource InverseBoolToVisibility}}">
                         <StackPanel>
-                            <TextBlock Text="Noise removal" Style="{StaticResource SettingsCardTitleStyle}"/>
-                            <TextBlock Text="With the standard noise removal: how much of the room is taken out." Style="{StaticResource SettingsCardIntroStyle}"/>
+                            <DockPanel>
+                                <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center" IsChecked="{Binding SuppressionEnabled}" Style="{StaticResource ToggleStyle}" AutomationProperties.Name="Noise removal"/>
+                                <StackPanel Margin="0,0,16,0">
+                                    <TextBlock Text="Noise removal" Style="{StaticResource SettingsCardTitleStyle}"/>
+                                    <TextBlock Text="RNNoise keeps your voice and drops the fan, the hiss and the keyboard. Choose how much of the room it takes out." Style="{StaticResource SettingsCardIntroStyle}"/>
+                                </StackPanel>
+                            </DockPanel>
                             <Border Margin="0,12,0,0" Background="{DynamicResource SurfaceRaisedBrush}" CornerRadius="9">
                                 <Grid x:Name="NoiseTrack" SizeChanged="Track_OnSizeChanged" RadioButton.Checked="Track_OnChecked">
                                     <Border HorizontalAlignment="Left" Background="{DynamicResource AccentBrush}" CornerRadius="8">
@@ -210,7 +215,7 @@
                 <!-- ===================== Processing ===================== -->
                 <StackPanel x:Name="ChainSection" motion:Reveal.Delay="0" Visibility="Collapsed">
                     <TextBlock Text="Processing" Style="{StaticResource SectionTitleStyle}"/>
-                    <TextBlock Text="Every step of the sound chain, in the order your voice goes through it. Most microphones only need the defaults." Style="{StaticResource SectionIntroStyle}"/>
+                    <TextBlock Text="Every step after the noise removal, in the order your voice goes through it. Most microphones only need the defaults." Style="{StaticResource SectionIntroStyle}"/>
                     <views:ProcessingView/>
                 </StackPanel>
 
@@ -224,7 +229,7 @@
                     <Border Style="{StaticResource SettingsCardStyle}" Margin="0,0,0,24">
                         <StackPanel>
                             <controls:SettingRow Title="Hear yourself"
-                                                 Description="Plays the processed voice on the playback device above as well, so you hear exactly what the other side gets.">
+                                                 Description="Plays the processed voice on your headphones or speakers as well, so you hear exactly what the other side gets. Choose them under Settings, Devices.">
                                 <CheckBox Style="{StaticResource ToggleStyle}" IsChecked="{Binding MonitorEnabled}" AutomationProperties.Name="Hear yourself"/>
                             </controls:SettingRow>
                             <StackPanel Visibility="{Binding MonitorEnabled, Converter={StaticResource BoolToVisibility}}">

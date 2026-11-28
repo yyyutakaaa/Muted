@@ -30,7 +30,7 @@
                 <!-- ===================== Devices ===================== -->
                 <StackPanel x:Name="DevicesSection" motion:Reveal.Delay="0">
                     <TextBlock Text="Devices" Style="{StaticResource SectionTitleStyle}"/>
-                    <TextBlock Text="Your microphone and the virtual cable your voice goes out on. Stop processing to change them." Style="{StaticResource SectionIntroStyle}"/>
+                    <TextBlock Text="Your microphone, the virtual cable your voice goes out on, and where you listen. Stop processing to change the first two." Style="{StaticResource SectionIntroStyle}"/>
                     <Border Style="{StaticResource SettingsCardStyle}">
                         <StackPanel>
                             <controls:SettingRow Title="Microphone" Stacked="True">
@@ -57,6 +57,12 @@
                                 <Button Content="Get a virtual cable" Command="{Binding OpenCableDownloadCommand}" Style="{StaticResource TextButtonStyle}"
                                         Visibility="{Binding NeedsVirtualCableSetup, Converter={StaticResource BoolToVisibility}}" />
                             </WrapPanel>
+                            <Rectangle Style="{StaticResource RowDividerStyle}" />
+                            <controls:SettingRow Title="Headphones or speakers"
+                                                 Description="Where you hear Muted yourself: voice tests, Hear yourself and the push-to-talk clicks. Headphones work best."
+                                                 Stacked="True">
+                                <ComboBox ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding SelectedMonitor}" DisplayMemberPath="DisplayName" AutomationProperties.Name="Headphones or speakers" />
+                            </controls:SettingRow>
                             <Rectangle Style="{StaticResource RowDividerStyle}" />
                             <controls:SettingRow Title="Reconnect automatically"
                                                  Description="If a device disappears mid-call, keep retrying until it comes back instead of staying silent.">
@@ -115,7 +121,7 @@
                                 <CheckBox Style="{StaticResource ToggleStyle}" IsChecked="{Binding MuteReminderEnabled}" AutomationProperties.Name="Remind me when I speak while muted" />
                             </controls:SettingRow>
                             <Rectangle Style="{StaticResource RowDividerStyle}" />
-                            <controls:SettingRow Title="Push-to-talk sounds" Description="A short click when push to talk opens and closes, on the voice test playback device.">
+                            <controls:SettingRow Title="Push-to-talk sounds" Description="A short click when push to talk opens and closes, on your headphones or speakers.">
                                 <CheckBox Style="{StaticResource ToggleStyle}" IsChecked="{Binding PushToTalkSoundsEnabled}" AutomationProperties.Name="Play push-to-talk sounds" />
                             </controls:SettingRow>
                             <Rectangle Style="{StaticResource RowDividerStyle}" />

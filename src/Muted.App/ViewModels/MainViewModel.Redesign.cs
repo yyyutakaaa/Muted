@@ -105,7 +105,7 @@ internal sealed partial class MainViewModel
     }
 
     public string NoiseRemovalDescription => !SuppressionEnabled
-        ? "Noise suppression is off under Processing. Pick a level to turn it on."
+        ? "Noise removal is off. Pick a level, or use the switch, to turn it on."
         : $"{WetMix:0%} filtered audio. Gentle keeps more room sound; Strong uses only the filtered signal.";
 
     /// <summary>The RNNoise strength controls only matter while Studio Voice is off.</summary>

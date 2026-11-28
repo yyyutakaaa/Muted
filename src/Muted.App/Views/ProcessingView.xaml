@@ -7,24 +7,6 @@
          Each card folds shut; its header keeps its switch, so a closed card still says
          whether it is on. -->
     <StackPanel>
-        <!-- ===================== Noise removal ===================== -->
-        <Expander x:Name="NoiseCard" Style="{StaticResource CardExpanderStyle}" IsExpanded="True">
-            <Expander.Header>
-                <DockPanel>
-                    <CheckBox DockPanel.Dock="Right" Style="{StaticResource ToggleStyle}" VerticalAlignment="Center" IsChecked="{Binding SuppressionEnabled}" AutomationProperties.Name="Noise suppression" />
-                    <StackPanel Margin="0,0,16,0">
-                        <TextBlock Style="{StaticResource CardHeaderTitleStyle}" Text="Noise removal" />
-                    </StackPanel>
-                </DockPanel>
-            </Expander.Header>
-            <StackPanel>
-                <TextBlock Style="{StaticResource CaptionStyle}" TextWrapping="Wrap"
-                           Text="RNNoise keeps your voice and drops the fan, the hiss and the keyboard. With Studio Voice on, Studio Voice does this instead." />
-                <Button Margin="0,12,0,0" HorizontalAlignment="Left" Style="{StaticResource TextButtonStyle}" Padding="12,7"
-                        Content="How much is removed: set it under Sound" Click="OpenSound_OnClick" />
-            </StackPanel>
-        </Expander>
-
         <!-- ===================== Echo cancellation ===================== -->
         <Expander x:Name="EchoCard" Style="{StaticResource CardExpanderStyle}" IsExpanded="True">
             <Expander.Header>

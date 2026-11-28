@@ -28,7 +28,7 @@ internal sealed class TrayService : IDisposable
         openItem.Font = new Font(openItem.Font, FontStyle.Bold);
         openItem.Click += (_, _) => OpenRequested?.Invoke(this, EventArgs.Empty);
 
-        _toggleItem = new System.Windows.Forms.ToolStripMenuItem("Start noise suppression");
+        _toggleItem = new System.Windows.Forms.ToolStripMenuItem("Start processing");
         _toggleItem.Click += (_, _) => ToggleRequested?.Invoke(this, EventArgs.Empty);
         menu.Items.Add(_toggleItem);
 
@@ -36,7 +36,7 @@ internal sealed class TrayService : IDisposable
         _muteItem.Click += (_, _) => MuteRequested?.Invoke(this, EventArgs.Empty);
         menu.Items.Add(_muteItem);
 
-        _suppressionItem = new System.Windows.Forms.ToolStripMenuItem("Noise suppression");
+        _suppressionItem = new System.Windows.Forms.ToolStripMenuItem("Noise removal");
         _suppressionItem.Click += (_, _) => SuppressionToggleRequested?.Invoke(this, EventArgs.Empty);
         menu.Items.Add(_suppressionItem);
 
@@ -49,7 +49,7 @@ internal sealed class TrayService : IDisposable
 
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
 
-        _compactItem = new System.Windows.Forms.ToolStripMenuItem("Compact panel");
+        _compactItem = new System.Windows.Forms.ToolStripMenuItem("Compact window");
         _compactItem.Click += (_, _) => CompactToggleRequested?.Invoke(this, EventArgs.Empty);
         menu.Items.Add(_compactItem);
 
@@ -63,7 +63,7 @@ internal sealed class TrayService : IDisposable
         _appIcon = LoadAppIcon();
         _notifyIcon = new System.Windows.Forms.NotifyIcon
         {
-            Text = "Muted — RNNoise",
+            Text = "Muted",
             Icon = _appIcon,
             ContextMenuStrip = menu,
             Visible = true
@@ -98,10 +98,10 @@ internal sealed class TrayService : IDisposable
         _toggleItem.Enabled = !isBusy;
         _toggleItem.Text = state.EngineState switch
         {
-            AudioEngineState.Starting => "Starting RNNoise…",
-            AudioEngineState.Stopping => "Stopping RNNoise…",
-            AudioEngineState.Running => "Stop RNNoise",
-            _ => "Start RNNoise"
+            AudioEngineState.Starting => "Starting…",
+            AudioEngineState.Stopping => "Stopping…",
+            AudioEngineState.Running => "Stop processing",
+            _ => "Start processing"
         };
 
         _muteItem.Enabled = state.EngineState == AudioEngineState.Running;

@@ -28,17 +28,5 @@ public partial class ProcessingView : System.Windows.Controls.UserControl
     }
 
     private IEnumerable<Expander> Cards() =>
-        [NoiseCard, EchoCard, GateCard, LevelsCard, ShoutCard, WarmCard, BufferCard];
-
-    /// <summary>How much noise is removed lives under Sound; this opens it there.</summary>
-    private void OpenSound_OnClick(object sender, RoutedEventArgs eventArgs)
-    {
-        DependencyObject? current = this;
-        while (current is not null and not AdvancedView)
-        {
-            current = VisualTreeHelper.GetParent(current);
-        }
-
-        (current as AdvancedView)?.ShowSection("SoundNav");
-    }
+        [EchoCard, GateCard, LevelsCard, ShoutCard, WarmCard, BufferCard];
 }

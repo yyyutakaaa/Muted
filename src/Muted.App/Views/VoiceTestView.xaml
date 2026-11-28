@@ -20,11 +20,9 @@
             <Button Content="{Binding PlayPauseText}" Command="{Binding PlayPauseClipCommand}" Style="{StaticResource TextButtonStyle}" Margin="0,0,10,8"/>
             <TextBlock Text="{Binding VoiceTestStateText}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite"/>
         </WrapPanel>
-        <Expander x:Name="Details" Header="Playback and recording details" Foreground="{DynamicResource TextMutedBrush}" Margin="0,6,0,0">
+        <Expander x:Name="Details" Header="Playback and saving" Foreground="{DynamicResource TextMutedBrush}" Margin="0,6,0,0">
             <StackPanel Margin="0,12,0,0">
-                <TextBlock Text="Playback device · use headphones. Hear yourself and the push-to-talk sounds use it too." TextWrapping="Wrap" Margin="0,0,0,6"/>
-                <ComboBox ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding SelectedMonitor}" DisplayMemberPath="DisplayName" AutomationProperties.Name="Voice test playback device"/>
-                <Grid Margin="0,12">
+                <Grid Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
