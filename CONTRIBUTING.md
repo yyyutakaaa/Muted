@@ -102,8 +102,10 @@ Use the body to explain why, when that is not obvious.
 
 1. Move the **Unreleased** entries in `CHANGELOG.md` into a new
    `## [x.y.z] - YYYY-MM-DD` section and merge that to `master`.
-2. Push a tag: `git tag vx.y.z` and `git push origin vx.y.z`, or run
-   **Actions → Release** with the version.
+2. Push a tag: `git tag vx.y.z` and `git push origin vx.y.z`, push a branch
+   named `release/vx.y.z` from the commit to release, or run
+   **Actions → Release** with the version. The branch and the Actions route
+   create the tag once the build has passed.
 
 The workflow builds, tests and publishes the installer, the checksum and the
 portable zip, uses the changelog section as the release notes, and updates

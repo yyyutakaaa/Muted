@@ -4,6 +4,10 @@ on:
   push:
     tags:
       - "v*.*.*"
+  # Pushing a branch named release/v1.2.3 or release/v1.2.3-beta1 releases that
+  # version from the branch head. Use it where pushing a tag is not possible.
+  branches:
+    - "release/v*"
   # Lets a release be cut from the Actions tab when pushing a tag is not an
   # option. The tag is created here, from whatever this workflow checked out.
   workflow_dispatch:
@@ -36,6 +40,9 @@ jobs:
           $tag = if ('${{ github.event_name }}' -eq 'workflow_dispatch') {
             '${{ inputs.version }}'.Trim()
           }
+          elseif ('${{ github.ref_type }}' -eq 'branch') {
+            '${{ github.ref_name }}'.Substring('release/'.Length)
+          }
           else {
             '${{ github.ref_name }}'
           }
@@ -56,7 +63,7 @@ jobs:
           }
 
       - name: Check the version is unused
-        if: github.event_name == 'workflow_dispatch'
+        if: github.ref_type == 'branch'
         shell: pwsh
         run: |
           if (git ls-remote --tags origin "refs/tags/$env:TAG") {
@@ -74,7 +81,7 @@ jobs:
       # Only once the installer exists, so a failed build never leaves a tag
       # behind that blocks a retry with the same version.
       - name: Create tag
-        if: github.event_name == 'workflow_dispatch'
+        if: github.ref_type == 'branch'
         shell: pwsh
         run: |
           git config user.name 'github-actions[bot]'
