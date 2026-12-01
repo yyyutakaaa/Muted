@@ -49,7 +49,7 @@
 
                 <Rectangle Style="{StaticResource RowDividerStyle}" />
                 <controls:SettingRow Title="Keep tuning while I talk"
-                                     Description="Slowly adjusts the voice gate when the room changes, and turns the microphone down when you get louder. It never turns the microphone up.">
+                                     Description="Slowly adjusts the voice gate when the room changes, and turns the microphone down when you get louder and back when you get quieter. It never adds boost you did not set yourself, and it changes your saved settings as it goes. It does nothing while Studio Voice is on.">
                     <CheckBox Style="{StaticResource ToggleStyle}" IsChecked="{Binding AutoTuneEnabled}" AutomationProperties.Name="Keep tuning while I talk" />
                 </controls:SettingRow>
                 <TextBlock Margin="0,8,0,0"

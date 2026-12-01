@@ -95,6 +95,9 @@ public partial class EverydaySettingsView : System.Windows.Controls.UserControl
         SectionScroll.ScrollToTop();
     }
 
+    private void Quit_OnClick(object sender, RoutedEventArgs e) =>
+        (System.Windows.Application.Current as global::Muted.App.App)?.Quit();
+
     private void Diagnostics_OnClick(object sender, RoutedEventArgs e)
     {
         if (DataContext is MainViewModel vm)

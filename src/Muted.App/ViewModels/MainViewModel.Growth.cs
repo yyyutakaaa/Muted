@@ -93,7 +93,7 @@ internal sealed partial class MainViewModel
         get
         {
             var name = SelectedOutput?.Name;
-            if (string.IsNullOrWhiteSpace(name) || !IsRoutingReady)
+            if (string.IsNullOrWhiteSpace(name) || !IsRoutingReady || ShowOutputOverride)
             {
                 return "the cable's recording side (usually CABLE Output)";
             }
@@ -144,7 +144,7 @@ internal sealed partial class MainViewModel
         try
         {
             var report = DiagnosticsRunner.BuildReport(DiagnosticChecks, SelectedInput, SelectedOutput, _engine.Metrics);
-            var version = Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3);
+            var version = Infrastructure.AppVersion.Display;
             if (!Shell.Open(IssueLink.Build(report, version)))
             {
                 DiagnosticStatus = "No browser opened. Copy the report and open github.com/yyyutakaaa/Muted/issues.";

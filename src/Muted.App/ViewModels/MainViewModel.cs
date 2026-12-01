@@ -51,6 +51,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private bool _minimizeToTray = true;
     private bool _startMinimized;
     private bool _autoRecoverDevices = true;
+    private string? _trustedOutputDeviceId;
     private bool _startMuted;
     private bool _followDefaultInput;
     private AppTheme _theme = AppTheme.System;
@@ -271,6 +272,8 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             if (SetProperty(ref _selectedOutput, value))
             {
                 OnPropertyChanged(nameof(IsRoutingReady));
+                OnPropertyChanged(nameof(ShowOutputOverride));
+                OnPropertyChanged(nameof(UseOutputAnyway));
                 OnPropertyChanged(nameof(HasDevices));
                 ToggleCommand.RaiseCanExecuteChanged();
                 if (_initialized && !_isRefreshingDevices)
@@ -545,13 +548,63 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
-    public bool IsRoutingReady => WasapiDeviceCatalog.IsLikelyVirtualCable(SelectedOutput?.Name);
+    public bool IsRoutingReady => IsCableOutput(SelectedOutput);
 
     /// <summary>False when Windows reports no virtual cable at all, which drives onboarding.</summary>
-    public bool HasVirtualCable =>
-        OutputDevices.Any(device => WasapiDeviceCatalog.IsLikelyVirtualCable(device.Name));
+    public bool HasVirtualCable => OutputDevices.Any(IsCableOutput);
 
     public bool NeedsVirtualCableSetup => !HasVirtualCable;
+
+    /// <summary>
+    /// A cable Muted knows by name, or the one output the user said is a cable.
+    /// Muted only knows a handful of cable names, so a cable it has never heard of
+    /// needs a way in.
+    /// </summary>
+    private bool IsCableOutput(AudioDeviceInfo? device) =>
+        device is not null &&
+        (WasapiDeviceCatalog.IsLikelyVirtualCable(device.Name) ||
+         string.Equals(device.Id, _trustedOutputDeviceId, StringComparison.Ordinal));
+
+    /// <summary>True when the chosen output has a name Muted does not know as a cable.</summary>
+    public bool ShowOutputOverride =>
+        SelectedOutput is not null && !WasapiDeviceCatalog.IsLikelyVirtualCable(SelectedOutput.Name);
+
+    /// <summary>The user's word that the chosen output is a virtual cable.</summary>
+    public bool UseOutputAnyway
+    {
+        get => SelectedOutput is not null &&
+            string.Equals(SelectedOutput.Id, _trustedOutputDeviceId, StringComparison.Ordinal);
+        set
+        {
+            if (SelectedOutput is null || value == UseOutputAnyway)
+            {
+                return;
+            }
+
+            _trustedOutputDeviceId = value ? SelectedOutput.Id : null;
+            if (value)
+            {
+                _log.WriteMessage($"Output \"{SelectedOutput.Name}\" is used as a cable on the user's word.");
+                ErrorMessage = null;
+            }
+
+            RaiseRoutingChanged();
+            if (_initialized)
+            {
+                QueueSave();
+            }
+        }
+    }
+
+    private void RaiseRoutingChanged()
+    {
+        OnPropertyChanged(nameof(UseOutputAnyway));
+        OnPropertyChanged(nameof(ShowOutputOverride));
+        OnPropertyChanged(nameof(IsRoutingReady));
+        OnPropertyChanged(nameof(HasVirtualCable));
+        OnPropertyChanged(nameof(NeedsVirtualCableSetup));
+        ToggleCommand.RaiseCanExecuteChanged();
+    }
 
     public bool IsRecovering
     {
@@ -1005,6 +1058,13 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
         try
         {
+            if (!_startWithWindows && _startupService.IsEnabled())
+            {
+                // Turned on outside the app, by the installer's box.
+                _startWithWindows = true;
+                _startMinimized = true;
+            }
+
             _startupService.SetEnabled(_startWithWindows, _startMinimized);
         }
         catch (Exception exception)
@@ -1056,6 +1116,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         _startMinimized = _settings.StartMinimized;
         _minimizeToTray = _settings.MinimizeToTray;
         _autoRecoverDevices = _settings.AutoRecoverDevices;
+        _trustedOutputDeviceId = _settings.TrustedOutputDeviceId;
         _startMuted = _settings.StartMuted;
         _followDefaultInput = _settings.FollowDefaultInput;
         _theme = _settings.Theme;
@@ -1594,7 +1655,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
         if (!IsRoutingReady)
         {
-            ErrorMessage = "Select a virtual cable output to prevent speaker feedback.";
+            ErrorMessage = "Choose your virtual cable as the cable output. Sending to speakers or headphones would only play your voice back to you.";
             return false;
         }
 
@@ -2066,6 +2127,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         StartMinimized = StartMinimized,
         MinimizeToTray = MinimizeToTray,
         AutoRecoverDevices = AutoRecoverDevices,
+        TrustedOutputDeviceId = _trustedOutputDeviceId,
         StartMuted = StartMuted,
         WasRunningOnExit = wasRunning ?? IsRunning,
         Theme = Theme,

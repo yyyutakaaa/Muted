@@ -46,6 +46,11 @@
                                                  Stacked="True">
                                 <ComboBox ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding SelectedOutput}" DisplayMemberPath="DisplayName" IsEnabled="{Binding IsStopped}" AutomationProperties.Name="Virtual cable output" />
                             </controls:SettingRow>
+                            <controls:SettingRow Margin="0,16,0,0" Title="This is my virtual cable"
+                                                 Description="Muted does not know this device as a virtual cable. Turn this on only when it is one. Speakers or headphones here would play your voice back to you, and nobody in your call would hear you."
+                                                 Visibility="{Binding ShowOutputOverride, Converter={StaticResource BoolToVisibility}}">
+                                <CheckBox Style="{StaticResource ToggleStyle}" IsChecked="{Binding UseOutputAnyway}" IsEnabled="{Binding IsStopped}" AutomationProperties.Name="This is my virtual cable" />
+                            </controls:SettingRow>
                             <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}"
                                        Text="A virtual cable is needed to send your clear voice to other apps"
                                        Visibility="{Binding NeedsVirtualCableSetup, Converter={StaticResource BoolToVisibility}}" />
@@ -91,6 +96,10 @@
                             <Rectangle Style="{StaticResource RowDividerStyle}" />
                             <controls:SettingRow Title="Minimize to tray" Description="Keep filtering in the background when the window closes">
                                 <CheckBox Style="{StaticResource ToggleStyle}" IsChecked="{Binding MinimizeToTray}" AutomationProperties.Name="Minimize to tray" />
+                            </controls:SettingRow>
+                            <Rectangle Style="{StaticResource RowDividerStyle}" />
+                            <controls:SettingRow Title="Quit Muted" Description="Stops cleaning your microphone and closes Muted completely. Quit is also in the tray menu.">
+                                <Button Style="{StaticResource TextButtonStyle}" Content="Quit" Click="Quit_OnClick" AutomationProperties.Name="Quit Muted" />
                             </controls:SettingRow>
                             <Rectangle Style="{StaticResource RowDividerStyle}" />
                             <controls:SettingRow Title="Compact window" Description="A small always-on-top panel with just the meter and a mute button">

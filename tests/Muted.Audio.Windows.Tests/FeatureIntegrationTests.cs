@@ -88,10 +88,8 @@ public sealed class FeatureIntegrationTests
         theme.Apply(AppTheme.Dark, false);
         var log = new FileLog();
         using var catalog = new WasapiDeviceCatalog();
-        var store = new JsonSettingsStore();
         var isolated = Path.Combine(Path.GetTempPath(), "Muted-redesign-" + Guid.NewGuid());
-        typeof(JsonSettingsStore).GetField("_directory", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(store, isolated);
-        typeof(JsonSettingsStore).GetField("_path", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(store, Path.Combine(isolated, "settings.json"));
+        var store = new JsonSettingsStore(isolated);
         var model = new MainViewModel(new RealtimeAudioEngine(), catalog, store,
             new StartupService(), new UpdateCoordinator(new UpdateService(log)), log);
         // Load the actual model and enumerate local endpoints without changing Windows startup,
@@ -100,7 +98,7 @@ public sealed class FeatureIntegrationTests
         typeof(MainViewModel).GetMethod("LoadSettings", flags)!.Invoke(model, [new AppSettings()]);
         typeof(MainViewModel).GetMethod("RefreshDevicesCore", flags)!.Invoke(model, [null, null, null, null]);
         Assert.False(model.AdvancedMode);
-        Assert.True(model.AutoTuneEnabled);
+        Assert.False(model.AutoTuneEnabled);
         var window = new Muted.App.MainWindow(model);
         try
         {

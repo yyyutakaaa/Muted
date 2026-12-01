@@ -30,7 +30,7 @@ internal sealed class DiagnosticsRunner(WasapiDeviceCatalog deviceCatalog)
                 ? new DiagnosticCheck("Virtual cable", output.Name, DiagnosticSeverity.Passed)
                 : new DiagnosticCheck(
                     "Virtual cable",
-                    $"{output.Name} does not look like a virtual cable output.",
+                    $"{output.Name} does not look like a virtual cable. If it is one, turn on \"This is my virtual cable\" in Settings.",
                     DiagnosticSeverity.Failed);
 
         if (input is not null)
@@ -173,7 +173,7 @@ internal sealed class DiagnosticsRunner(WasapiDeviceCatalog deviceCatalog)
         AudioDeviceInfo? output,
         AudioMetrics metrics)
     {
-        var version = Assembly.GetEntryAssembly()?.GetName().Version?.ToString(3) ?? "unknown";
+        var version = Infrastructure.AppVersion.Display;
         var builder = new StringBuilder();
         builder.AppendLine("Muted setup check");
         builder.AppendLine($"Version: {version}");

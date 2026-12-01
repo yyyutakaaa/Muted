@@ -27,6 +27,38 @@ jobs:
       - name: Test
         run: dotnet test Muted.sln -c Release --no-build
 
+      # The interface tests render every page; the pictures show what a change did
+      # to the window without installing the build.
+      - name: Keep the window pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: window-pictures
+          path: tests/Muted.Audio.Windows.Tests/bin/**/redesign-*.png
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # The installer script is only compiled for a release; a mistake in it would
+      # otherwise show up when the release is already under way.
+      - name: Compile the installer script
+        shell: pwsh
+        run: |
+          $iscc = @(
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "${env:ProgramFiles}\Inno Setup 6\ISCC.exe"
+          ) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            choco install innosetup --no-progress -y
+            $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          }
+          $stand = Join-Path $env:RUNNER_TEMP 'installer-check'
+          New-Item -ItemType Directory -Force -Path (Join-Path $stand 'app') | Out-Null
+          Set-Content -LiteralPath (Join-Path $stand 'app\Muted.exe') -Value 'stand-in'
+          & $iscc "/DMyPublishDir=$stand\app" "/O$stand\out" installer\Muted.iss
+          if ($LASTEXITCODE -ne 0) {
+            throw "The installer script does not compile."
+          }
+
       # The Scoop bucket and the winget manifests are edited by hand and by the release
       # workflow; a typo there would only show up when somebody tries to install.
       - name: Check the package manifests

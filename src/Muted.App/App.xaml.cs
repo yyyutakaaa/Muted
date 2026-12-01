@@ -23,6 +23,8 @@ public partial class App : System.Windows.Application
     private OverlayWindow? _overlayWindow;
     private FileLog? _log;
     private UpdateCoordinator? _updateCoordinator;
+    private DispatcherTimer? _updateTimer;
+    private string? _announcedUpdate;
     private int _exitRequested;
     private bool _showedTrayHint;
 
@@ -155,6 +157,11 @@ public partial class App : System.Windows.Application
             }
 
             _ = CheckForUpdateAsync();
+
+            // Muted often runs for days in the tray, so one check at startup is not enough.
+            _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
+            _updateTimer.Tick += (_, _) => _ = AnnounceUpdateAsync();
+            _updateTimer.Start();
         }
         catch (Exception exception)
         {
@@ -228,6 +235,39 @@ public partial class App : System.Windows.Application
             _viewModel.SkippedUpdateVersion,
             _viewModel.UpdateChannel);
         _viewModel.ReportUpdateStatus(result);
+    }
+
+    /// <summary>
+    /// The check while Muted is running. It only says an update is there: a dialog
+    /// in the middle of a call or a game would be in the way.
+    /// </summary>
+    private async Task AnnounceUpdateAsync()
+    {
+        if (_updateCoordinator is null || _viewModel is null || Volatile.Read(ref _exitRequested) != 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var name = await _updateCoordinator.FindUpdateAsync(_viewModel.UpdateChannel);
+            if (name is null ||
+                string.Equals(name, _viewModel.SkippedUpdateVersion, StringComparison.Ordinal) ||
+                string.Equals(name, _announcedUpdate, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _announcedUpdate = name;
+            _viewModel.ReportUpdateStatus(new UpdatePromptResult($"Muted {name} is available.", false));
+            _tray?.ShowBalloon(
+                $"Muted {name} is available",
+                "Open Muted and choose Check for updates in Settings to install it.");
+        }
+        catch (Exception exception)
+        {
+            _log?.Write(exception, "Check for updates in the background");
+        }
     }
 
     private void RefreshHotkeys()
@@ -439,6 +479,9 @@ public partial class App : System.Windows.Application
         _window.Topmost = false;
         _window.Focus();
     }
+
+    /// <summary>Quit from inside the window, the same way as Quit in the tray menu.</summary>
+    internal void Quit() => RequestExit();
 
     private async void RequestExit()
     {

@@ -15,6 +15,28 @@ internal sealed class UpdateCoordinator
 
     public event EventHandler? InstallStarted;
 
+    /// <summary>
+    /// Looks for an update without opening anything, for the check that runs while
+    /// Muted sits in the tray. Returns the name of the newer version, or null.
+    /// </summary>
+    public async Task<string?> FindUpdateAsync(UpdateChannel channel)
+    {
+        if (Interlocked.Exchange(ref _isChecking, 1) != 0)
+        {
+            return null;
+        }
+
+        try
+        {
+            var result = await _updateService.CheckAsync(channel);
+            return result.Status == UpdateCheckStatus.UpdateAvailable ? result.Update?.AvailableName : null;
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _isChecking, 0);
+        }
+    }
+
     public async Task<UpdatePromptResult> CheckAndPromptAsync(
         bool showNoUpdateMessage,
         Window? owner = null,

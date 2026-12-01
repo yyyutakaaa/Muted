@@ -10,7 +10,10 @@
 #define MyAppPublisher "Mehdi Oulad Khlie"
 #define MyAppURL "https://github.com/yyyutakaaa/Muted"
 #define MyAppExeName "Muted.exe"
-#define MyPublishDir "..\artifacts\Muted-win-x64"
+#ifndef MyPublishDir
+  #define MyPublishDir "..\artifacts\Muted-win-x64"
+#endif
+#define RunKey "Software\Microsoft\Windows\CurrentVersion\Run"
 
 [Setup]
 AppId={{B3B7E6C1-6E6A-4C6B-9C1E-7B6E7E9A0F3D}}
@@ -35,13 +38,16 @@ LicenseFile=..\LICENSE
 WizardStyle=modern
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
+; The start-with-Windows box reflects what the user picks now, not what an earlier
+; install remembered: the switch in the app may have changed since.
+UsePreviousTasks=no
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
-Name: "startupicon"; Description: "Start {#MyAppName} automatically when Windows starts"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
+Name: "startupicon"; Description: "Start {#MyAppName} when Windows starts (you can change this later in Settings)"; GroupDescription: "Startup:"; Flags: unchecked
 
 [Files]
 Source: "{#MyPublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -50,14 +56,104 @@ Source: "{#MyPublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdi
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
-Name: "{userstartup}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Parameters: "--minimized"; Tasks: startupicon
+
+; Starting with Windows is one switch: the Run value the app's own setting reads and
+; writes. A silent update never touches it, so it cannot undo a choice made in the app.
+[Registry]
+Root: HKCU; Subkey: "{#RunKey}"; ValueType: string; ValueName: "{#MyAppName}"; ValueData: """{app}\{#MyAppExeName}"" --minimized"; Tasks: startupicon; Check: InteractiveSetup
+
+; The update installers the app downloaded for itself.
+[UninstallDelete]
+Type: filesandordirs; Name: "{localappdata}\{#MyAppName}\Updates"
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent unchecked
 Filename: "{app}\{#MyAppExeName}"; Parameters: "--minimized"; Flags: nowait; Check: RestartMuted
 
 [Code]
+const
+  MutedMutex = 'Local\Muted.Desktop.Singleton';
+
 function RestartMuted: Boolean;
 begin
   Result := ExpandConstant('{param:RESTARTMUTED|0}') = '1';
+end;
+
+function InteractiveSetup: Boolean;
+begin
+  Result := not WizardSilent;
+end;
+
+{ Earlier installers started Muted with a shortcut in the Startup folder, which the
+  switch in the app knew nothing about. Turn it into the Run value the app uses. }
+procedure MoveStartupShortcut;
+var
+  Shortcut: String;
+begin
+  Shortcut := ExpandConstant('{userstartup}\{#MyAppName}.lnk');
+  if FileExists(Shortcut) then
+  begin
+    RegWriteStringValue(HKEY_CURRENT_USER, '{#RunKey}', '{#MyAppName}',
+      '"' + ExpandConstant('{app}\{#MyAppExeName}') + '" --minimized');
+    DeleteFile(Shortcut);
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    MoveStartupShortcut;
+end;
+
+{ Muted lives in the tray, so it is usually still running when somebody uninstalls it. }
+function InitializeUninstall: Boolean;
+var
+  ResultCode: Integer;
+  Attempts: Integer;
+begin
+  Result := True;
+  if not CheckForMutexes(MutedMutex) then
+    exit;
+
+  if not UninstallSilent then
+  begin
+    if MsgBox('Muted is still running. Close it and go on with the uninstall?',
+      mbConfirmation, MB_OKCANCEL) <> IDOK then
+    begin
+      Result := False;
+      exit;
+    end;
+  end;
+
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/IM {#MyAppExeName} /F', '', SW_HIDE,
+    ewWaitUntilTerminated, ResultCode);
+  Attempts := 0;
+  while CheckForMutexes(MutedMutex) and (Attempts < 20) do
+  begin
+    Sleep(250);
+    Attempts := Attempts + 1;
+  end;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  DataDir: String;
+begin
+  if CurUninstallStep = usUninstall then
+  begin
+    RegDeleteValue(HKEY_CURRENT_USER, '{#RunKey}', '{#MyAppName}');
+    DeleteFile(ExpandConstant('{userstartup}\{#MyAppName}.lnk'));
+  end;
+
+  if (CurUninstallStep = usPostUninstall) and (not UninstallSilent) then
+  begin
+    DataDir := ExpandConstant('{localappdata}\{#MyAppName}');
+    if DirExists(DataDir) then
+    begin
+      if MsgBox('Also remove your Muted settings, profiles and logs?' + #13#10 + #13#10 +
+        'Choose No to keep them for a later install.',
+        mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+        DelTree(DataDir, True, True, True);
+    end;
+  end;
 end;

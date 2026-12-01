@@ -70,8 +70,11 @@ public sealed record AppSettings
     public float ShoutThresholdDb { get; init; } = -6f;
     public ShoutGuardMode ShoutGuardMode { get; init; } = ShoutGuardMode.Silence;
 
-    /// <summary>Lets Muted keep the boost and the gate right while you talk.</summary>
-    public bool AutoTuneEnabled { get; init; } = true;
+    /// <summary>
+    /// Lets Muted keep the boost and the gate right while you talk. Off unless the user
+    /// asks for it: a control that moves by itself should be a choice.
+    /// </summary>
+    public bool AutoTuneEnabled { get; init; }
 
     /// <summary>Holds other voices back once "Tune to my voice" has learned yours.</summary>
     public bool OnlyMyVoice { get; init; }
@@ -89,6 +92,11 @@ public sealed record AppSettings
     public bool StartMinimized { get; init; }
     public bool MinimizeToTray { get; init; } = true;
     public bool AutoRecoverDevices { get; init; } = true;
+
+    /// <summary>
+    /// An output the user marked as a virtual cable although Muted does not know its name.
+    /// </summary>
+    public string? TrustedOutputDeviceId { get; init; }
     public bool StartMuted { get; init; }
     public bool WasRunningOnExit { get; init; }
 

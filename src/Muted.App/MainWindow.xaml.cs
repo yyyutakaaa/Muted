@@ -78,6 +78,7 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
     private void Minimize_OnClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    private void Close_OnClick(object sender, RoutedEventArgs e) => Close();
     private void Advanced_OnClick(object sender, RoutedEventArgs e) => _viewModel.SelectedPage = AppPage.Advanced;
     private void Settings_OnClick(object sender, RoutedEventArgs e) => _viewModel.SelectedPage =
         _viewModel.SelectedPage == AppPage.Settings ? AppPage.Dashboard : AppPage.Settings;

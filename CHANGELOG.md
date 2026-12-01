@@ -11,8 +11,33 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+### Added
+
+- **A cable Muted does not know can be used.** Muted only started into an output
+  whose name it knew, such as VB-CABLE or VoiceMeeter. With any other virtual
+  cable there was no way in. Settings, Devices now shows "This is my virtual
+  cable" for an output Muted does not know; turn it on and Muted uses it.
+- **A close button and Quit.** The window has a close button next to Settings,
+  and Settings, Startup has a Quit row. Before, the only way to quit was the
+  tray menu.
+- Muted looks for updates every six hours while it runs, not only when it
+  starts. It tells you with a notice from the tray and does not open a window in
+  the middle of a call.
+- Uninstalling asks to close Muted when it is still running, turns off starting
+  with Windows, removes the downloaded update installers and offers to remove
+  your settings.
+
 ### Changed
 
+- **"Keep tuning while I talk" is off unless you turn it on.** It was on for
+  everyone and changed the microphone level and the voice gate by itself. If you
+  already use Muted, your setting stays as it is. Its description now says what
+  it does: it can turn the microphone down and back up, and it saves what it
+  changes.
+- **Starting with Windows is one switch.** The box in the installer and the
+  setting in the app were two separate things that did not know about each
+  other. The installer now sets the same switch as Settings, Startup, and an
+  update never changes it. A shortcut from an earlier install is taken over.
 - **Muted is MIT licensed again.** The 0.10.0 betas carried the PolyForm
   Noncommercial License, which left open whether you could use Muted in a call
   for your work or on a stream you earn money with. You can. Every release from
@@ -40,6 +65,8 @@ workflow puts that section at the top of the GitHub release notes.
 - An unexpected error in the window no longer closes Muted and cuts your
   microphone. Muted says where the log is and keeps running; only a run of errors
   still closes it.
+- The report from Check setup names the full version, such as 0.10.0-51201,
+  instead of only 0.10.0.
 - The Scoop and winget manifests named the PolyForm license for versions 0.9.1
   and 0.8.0, which were released under MIT.
 

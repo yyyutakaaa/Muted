@@ -84,6 +84,7 @@
                     <ToggleButton Style="{StaticResource PageIconToggleStyle}" IsChecked="{Binding IsSettingsPageOpen}" ToolTip="Settings: devices and the app itself" AutomationProperties.Name="Settings">
                         <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="18" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"/>
                     </ToggleButton>
+                    <Button Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="14" Width="42" Height="42" Style="{StaticResource TextButtonStyle}" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" Padding="0" Click="Close_OnClick" ToolTip="Close the window. With Minimize to tray on, Muted keeps running in the tray." AutomationProperties.Name="Close window" Margin="8,0,0,0"/>
                 </StackPanel>
             </Grid>
             <ScrollViewer x:Name="PageScroll" Grid.Row="1" VerticalScrollBarVisibility="Visible" HorizontalContentAlignment="Stretch" Padding="0,0,8,0">
