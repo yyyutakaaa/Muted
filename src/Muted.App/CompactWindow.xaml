@@ -98,11 +98,6 @@
                                    IsActive="{Binding IsRunning}"
                                    VoiceProbability="{Binding VoiceProbability}" />
 
-            <controls:LevelMeter Height="8"
-                                 Margin="0,12,0,0"
-                                 Level="{Binding InputLevel, Mode=OneWay}"
-                                 AutomationProperties.Name="Input level meter" />
-
             <Grid Margin="0,16,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />

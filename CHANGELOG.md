@@ -20,6 +20,11 @@ workflow puts that section at the top of the GitHub release notes.
   microphone cannot be changed is in its tooltip again.
   Before setup, one line says what to do next, with a Set up devices button,
   instead of the same advice twice.
+- The rest of the app got the same pass. Every margin and padding sits on one
+  4 px grid, all motion uses one easing curve without the springy overshoot,
+  and short one-line captions end without a period.
+- The compact window shows only the waveform; the level meter under it showed
+  the same thing.
 - This beta also checks that 0.10.0-beta3 finds a newer beta on its own and
   installs it. Beta1 and beta2 compared only the version numbers, so they never
   offered beta3; install beta3 once by hand to get betas again.
