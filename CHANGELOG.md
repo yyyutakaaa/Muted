@@ -11,6 +11,10 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.11.0-11201] - 2026-12-01
+
+Beta 1 of 0.11.0, for testing before the stable release.
+
 ### Added
 
 - **A cable Muted does not know can be used.** Muted only started into an output
