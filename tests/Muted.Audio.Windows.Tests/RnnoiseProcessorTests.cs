@@ -1,3 +1,4 @@
+using Muted.Core.Audio;
 using Muted.Audio.Windows.Devices;
 using Muted.Audio.Windows.Dsp;
 
