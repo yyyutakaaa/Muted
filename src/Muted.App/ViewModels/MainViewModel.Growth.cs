@@ -738,14 +738,15 @@ internal sealed partial class MainViewModel
 
                 break;
             case RemoteCommand.Start:
-                if (!IsRunning && ToggleCommand.CanExecute(null))
+                // While reconnecting Muted is already trying; the toggle would stop that.
+                if (!IsRunning && !IsRecovering && ToggleCommand.CanExecute(null))
                 {
                     await ToggleAsync();
                 }
 
                 break;
             case RemoteCommand.Stop:
-                if (IsRunning && ToggleCommand.CanExecute(null))
+                if ((IsRunning || IsRecovering) && ToggleCommand.CanExecute(null))
                 {
                     await ToggleAsync();
                 }

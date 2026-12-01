@@ -11,6 +11,27 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Muted no longer gives up on a lost microphone.** Reconnecting stopped after six
+  attempts, about a minute, and never started again, even when the microphone came
+  back. It now keeps trying, quickly at first and then every 30 seconds, until the
+  device is back or you stop it. While it is reconnecting, the power button stops
+  the attempts.
+- **You are told when your microphone drops out.** A notice from the tray says the
+  microphone stopped and that Muted is reconnecting, and another one says it is
+  back. Before, Muted in the tray went silent without a word. A copy that starts
+  with Windows and finds its microphone or cable missing says so too.
+- A restart Muted does itself, for a profile or a new default microphone, is
+  retried when it fails instead of leaving Muted stopped.
+- **A damaged settings file no longer costs you your setup.** Muted keeps a copy
+  of the last settings that loaded, as settings.backup.json, and goes back to it
+  when settings.json cannot be read. The damaged file is kept as
+  settings.damaged.json, and Muted tells you what happened.
+- An unexpected error in the window no longer closes Muted and cuts your
+  microphone. Muted says where the log is and keeps running; only a run of errors
+  still closes it.
+
 ## [0.10.0-51201] - 2026-12-01
 
 Beta 5. From now on a beta is named with a code: the beta number, then the day

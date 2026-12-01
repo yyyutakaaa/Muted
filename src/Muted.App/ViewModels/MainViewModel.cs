@@ -28,7 +28,6 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 {
     private const string NoDevicesError = "Windows did not report any usable audio devices.";
     private const string DeviceReadError = "Audio devices could not be read.";
-    private const int MaximumRecoveryAttempts = 6;
     private const int TextTicksPerUpdate = 5;
 
     public const string VirtualCableUrl = "https://vb-audio.com/Cable/";
@@ -114,6 +113,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private bool _intendedRunning;
     private bool _isRecovering;
     private int _recoveryAttempt;
+    private bool _outageNotified;
 
     public MainViewModel(
         RealtimeAudioEngine engine,
@@ -135,7 +135,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
         ToggleCommand = new AsyncRelayCommand(
             ToggleAsync,
-            () => !IsBusy && (IsRunning || (HasDevices && IsRoutingReady)));
+            () => !IsBusy && (IsRunning || IsRecovering || (HasDevices && IsRoutingReady)));
         ToggleMuteCommand = new RelayCommand(
             () => IsMuted = !IsMuted,
             () => IsRunning && !IsBusy);
@@ -556,7 +556,13 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     public bool IsRecovering
     {
         get => _isRecovering;
-        private set => SetProperty(ref _isRecovering, value);
+        private set
+        {
+            if (SetProperty(ref _isRecovering, value))
+            {
+                ToggleCommand.RaiseCanExecuteChanged();
+            }
+        }
     }
 
     public double InputLevel
@@ -1031,9 +1037,16 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             else
             {
                 ErrorMessage = "Previous audio devices are unavailable, so Muted stayed stopped.";
+                StartupNotice = "Your microphone or cable is missing, so Muted is not running.";
             }
         }
     }
+
+    /// <summary>
+    /// Set when Muted could not pick up where it left off. The tray shows it once it
+    /// exists, because a copy that starts minimized has no window to say it in.
+    /// </summary>
+    public string? StartupNotice { get; private set; }
 
     private void LoadSettings(AppSettings settings)
     {
@@ -1131,8 +1144,17 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         if (IsRunning)
         {
             _intendedRunning = false;
+            _outageNotified = false;
             CancelRecovery();
             await StopAsync();
+        }
+        else if (IsRecovering)
+        {
+            // Reconnecting has no end of its own, so the power button is its off switch.
+            _intendedRunning = false;
+            _outageNotified = false;
+            CancelRecovery();
+            StatusText = "Stopped";
         }
         else
         {
@@ -1279,9 +1301,9 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             _isApplyingProfile = false;
         }
 
-        if (wasRunning)
+        if (wasRunning && !await StartAsync())
         {
-            await StartAsync();
+            RecoverAfterFailedRestart();
         }
 
         await TrySaveAsync();
@@ -1610,6 +1632,12 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
         _recoveryAttempt = 0;
         IsRecovering = false;
+        if (_outageNotified)
+        {
+            _outageNotified = false;
+            NotificationRequested?.Invoke(this, "Your microphone is back. Muted is cleaning it again.");
+        }
+
         await TrySaveAsync();
         return true;
     }
@@ -1774,7 +1802,10 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
 
         RefreshDevicesCore(newDefault.Id, SelectedOutput?.Id);
-        await StartAsync();
+        if (!await StartAsync())
+        {
+            RecoverAfterFailedRestart();
+        }
     }
 
     private void OnEngineStateChanged(object? sender, AudioEngineState state) =>
@@ -1804,7 +1835,13 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         {
             _log.Write(exception, "Realtime audio pipeline");
             ErrorMessage = FriendlyAudioError(exception);
-            if (_intendedRunning && AutoRecoverDevices)
+            if (!_intendedRunning)
+            {
+                return;
+            }
+
+            NotifyOutage();
+            if (AutoRecoverDevices)
             {
                 TriggerRecovery(RecoveryDelay());
             }
@@ -1833,16 +1870,46 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             QueueSave();
         }, null);
 
-    private TimeSpan RecoveryDelay() => TimeSpan.FromSeconds(Math.Min(16, 1 << _recoveryAttempt));
+    private TimeSpan RecoveryDelay() => RecoveryBackoff.Delay(_recoveryAttempt);
 
-    private void TriggerRecovery(TimeSpan delay)
+    /// <summary>
+    /// Muted mostly sits in the tray, so a microphone that drops out has to say so
+    /// there. Once per outage: the retries that follow stay quiet.
+    /// </summary>
+    private void NotifyOutage()
     {
-        if (_recoveryAttempt >= MaximumRecoveryAttempts)
+        if (_outageNotified)
         {
-            IsRecovering = false;
             return;
         }
 
+        _outageNotified = true;
+        NotificationRequested?.Invoke(this, AutoRecoverDevices
+            ? "Your microphone stopped. Muted keeps trying to reconnect."
+            : "Your microphone stopped. Open Muted to start it again.");
+    }
+
+    /// <summary>
+    /// A restart Muted did itself, for a profile or a new default microphone, did not
+    /// come back up. Treat it like a lost device instead of staying silent.
+    /// </summary>
+    private void RecoverAfterFailedRestart()
+    {
+        if (!_intendedRunning)
+        {
+            return;
+        }
+
+        NotifyOutage();
+        if (AutoRecoverDevices)
+        {
+            TriggerRecovery(RecoveryDelay());
+        }
+    }
+
+    // There is no last attempt: Muted keeps trying until the device is back or you stop it.
+    private void TriggerRecovery(TimeSpan delay)
+    {
         IsRecovering = true;
         StatusText = "Reconnecting…";
         _recoveryTimer.Stop();

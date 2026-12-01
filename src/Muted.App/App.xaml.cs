@@ -26,6 +26,10 @@ public partial class App : System.Windows.Application
     private int _exitRequested;
     private bool _showedTrayHint;
 
+    // Three errors in half a minute is no longer a stray one.
+    private readonly ErrorBurst _uiErrors = new(limit: 3, window: TimeSpan.FromSeconds(30));
+    private bool _uiErrorDialogOpen;
+
     protected override async void OnStartup(StartupEventArgs eventArgs)
     {
         base.OnStartup(eventArgs);
@@ -61,6 +65,10 @@ public partial class App : System.Windows.Application
 
             var settingsStore = new JsonSettingsStore();
             var settings = await settingsStore.LoadAsync();
+            if (settingsStore.LoadNotice is { } loadNotice)
+            {
+                _log.WriteMessage(loadNotice);
+            }
 
             _theme = new ThemeService(Resources, Dispatcher);
             _theme.Changed += OnThemeChanged;
@@ -114,6 +122,10 @@ public partial class App : System.Windows.Application
             _tray.ExitRequested += (_, _) => Dispatcher.Invoke(RequestExit);
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             UpdateTrayState();
+            if ((settingsStore.LoadNotice ?? _viewModel.StartupNotice) is { } startupNotice)
+            {
+                _tray.ShowBalloon("Muted", startupNotice);
+            }
 
             var commandLineMinimized = eventArgs.Args.Any(argument =>
                 string.Equals(argument, "--minimized", StringComparison.OrdinalIgnoreCase));
@@ -481,11 +493,48 @@ public partial class App : System.Windows.Application
     {
         _log?.Write(eventArgs.Exception, "Unhandled UI error");
         eventArgs.Handled = true;
-        System.Windows.MessageBox.Show(
-            "Muted encountered an unexpected error and will close.",
-            "Muted",
-            MessageBoxButton.OK,
-            MessageBoxImage.Error);
+
+        // The audio runs on its own threads. One error in the window is no reason to
+        // cut the microphone in the middle of a call; a run of them is.
+        var tooMany = _uiErrors.Register(Environment.TickCount64);
+        if (_uiErrorDialogOpen || Volatile.Read(ref _exitRequested) != 0)
+        {
+            // A message box is already up; this one is in the log and has been counted.
+            return;
+        }
+
+        var logPath = System.IO.Path.Combine(AppPaths.DataDirectory, "Muted.log");
+        _uiErrorDialogOpen = true;
+        try
+        {
+            if (!tooMany)
+            {
+                System.Windows.MessageBox.Show(
+                    "Something went wrong in Muted's window. Your microphone keeps running." +
+                    $"{Environment.NewLine}{Environment.NewLine}The details are in {logPath}",
+                    "Muted",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+
+            // Errors that arrived while that message was open count as well.
+            if (!_uiErrors.IsOver)
+            {
+                return;
+            }
+
+            System.Windows.MessageBox.Show(
+                "Muted keeps running into errors and will close." +
+                $"{Environment.NewLine}{Environment.NewLine}The details are in {logPath}",
+                "Muted",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+        finally
+        {
+            _uiErrorDialogOpen = false;
+        }
+
         RequestExit();
     }
 
