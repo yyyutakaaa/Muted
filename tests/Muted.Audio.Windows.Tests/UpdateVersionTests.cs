@@ -31,6 +31,21 @@ public sealed class UpdateVersionTests
     [InlineData("v0.10.0", "0.10.0")]
     public void TheSameReleaseIsNotAnUpdate(string first, string second) => Assert.Equal(0, Compare(first, second));
 
+    // The running build reports four numbers, like 0.10.0.0; tags parse to three.
+    [Theory]
+    [InlineData("v0.10.0-beta4", "beta3", 1)]
+    [InlineData("v0.10.0-beta3", "beta3", 0)]
+    [InlineData("v0.10.0-beta2", "beta3", -1)]
+    [InlineData("v0.10.0", "beta3", 1)]
+    [InlineData("v0.9.1", "beta3", -1)]
+    public void ComparesATagWithTheRunningBuild(string tag, string runningSuffix, int expected)
+    {
+        Assert.True(UpdateService.TryParseVersion(tag, out var tagVersion));
+        Assert.Equal(expected, Math.Sign(UpdateService.CompareReleases(
+            tagVersion, UpdateService.ReleaseSuffix(tag),
+            new Version(0, 10, 0, 0), runningSuffix)));
+    }
+
     [Theory]
     [InlineData("v0.10.0-beta2", "beta2")]
     [InlineData("0.10.0-beta2+24c93f6", "beta2")]

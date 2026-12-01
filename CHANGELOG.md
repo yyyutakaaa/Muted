@@ -11,6 +11,13 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+### Fixed
+
+- Beta updates are offered again. A beta of the same version, such as beta4 for
+  someone on beta3, was always seen as older, because the running build counts
+  four version numbers and a release tag three. From this version on, the next
+  beta is found. Copies on beta1 to beta4 still have to install it once by hand.
+
 ## [0.10.0-beta4] - 2026-12-01
 
 ### Changed

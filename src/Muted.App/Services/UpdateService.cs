@@ -360,7 +360,10 @@ internal sealed class UpdateService
     /// </summary>
     internal static int CompareReleases(Version first, string firstSuffix, Version second, string secondSuffix)
     {
-        var byNumbers = first.CompareTo(second);
+        // Only the three numbers count. The running build reports four (0.10.0.0) and a
+        // tag parses to three (0.10.0), and Version ranks a missing fourth number below
+        // 0, which made every beta of the same numbers look older than the one running.
+        var byNumbers = ThreeNumbers(first).CompareTo(ThreeNumbers(second));
         if (byNumbers != 0)
         {
             return byNumbers;
@@ -386,6 +389,9 @@ internal sealed class UpdateService
         var byName = string.Compare(firstName, secondName, StringComparison.OrdinalIgnoreCase);
         return byName != 0 ? byName : firstNumber.CompareTo(secondNumber);
     }
+
+    private static Version ThreeNumbers(Version version) =>
+        new(version.Major, version.Minor, Math.Max(version.Build, 0));
 
     private static (string Name, long Number) SplitSuffix(string suffix)
     {
