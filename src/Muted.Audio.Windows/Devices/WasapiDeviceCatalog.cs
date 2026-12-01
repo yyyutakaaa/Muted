@@ -51,6 +51,30 @@ public sealed class WasapiDeviceCatalog : IMMNotificationClient, IDisposable
         return markers.Any(marker => name.Contains(marker, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>
+    /// The microphone to use: the wanted one when it is there, otherwise the Windows
+    /// default or the first one, but never the recording side of a virtual cable.
+    /// When the real microphone disappears Windows makes the cable the default, and
+    /// a cable as input would feed Muted its own output.
+    /// </summary>
+    public static AudioDeviceInfo? PickInput(
+        IReadOnlyList<AudioDeviceInfo> inputs,
+        string? wantedId,
+        bool followDefault)
+    {
+        if (!followDefault && wantedId is not null)
+        {
+            var wanted = inputs.FirstOrDefault(device => device.Id == wantedId);
+            if (wanted is not null)
+            {
+                return wanted;
+            }
+        }
+
+        return inputs.FirstOrDefault(device => device.IsDefault && !IsLikelyVirtualCable(device.Name))
+            ?? inputs.FirstOrDefault(device => !IsLikelyVirtualCable(device.Name));
+    }
+
     private IReadOnlyList<AudioDeviceInfo> Enumerate(DataFlow flow, AudioDeviceKind kind)
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);

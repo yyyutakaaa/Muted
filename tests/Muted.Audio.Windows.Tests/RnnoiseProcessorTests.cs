@@ -85,4 +85,35 @@ public sealed class RnnoiseProcessorTests
     {
         Assert.Equal(expected, WasapiDeviceCatalog.IsLikelyVirtualCable(name));
     }
+
+    private static readonly AudioDeviceInfo Cable =
+        new("cable", "CABLE Output (VB-Audio Virtual Cable)", AudioDeviceKind.Input, IsDefault: true);
+
+    private static readonly AudioDeviceInfo Podcast =
+        new("podcast", "Microphone (PD200X Podcast Microphone)", AudioDeviceKind.Input);
+
+    private static readonly AudioDeviceInfo Webcam =
+        new("webcam", "Microphone (HD Webcam)", AudioDeviceKind.Input);
+
+    [Fact]
+    public void PickInput_TakesTheChosenMicrophone()
+    {
+        Assert.Equal(Podcast, WasapiDeviceCatalog.PickInput([Cable, Podcast, Webcam], "podcast", followDefault: false));
+    }
+
+    [Fact]
+    public void PickInput_NeverFallsBackToTheCable()
+    {
+        // The microphone is unplugged and Windows made the cable the default.
+        Assert.Null(WasapiDeviceCatalog.PickInput([Cable], "podcast", followDefault: false));
+        Assert.Null(WasapiDeviceCatalog.PickInput([Cable], null, followDefault: true));
+        Assert.Equal(Webcam, WasapiDeviceCatalog.PickInput([Cable, Webcam], "podcast", followDefault: false));
+    }
+
+    [Fact]
+    public void PickInput_FollowsTheDefaultWhenAsked()
+    {
+        var defaultWebcam = Webcam with { IsDefault = true };
+        Assert.Equal(defaultWebcam, WasapiDeviceCatalog.PickInput([Podcast, defaultWebcam], "podcast", followDefault: true));
+    }
 }

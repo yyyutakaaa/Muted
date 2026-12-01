@@ -52,6 +52,10 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private bool _startMinimized;
     private bool _autoRecoverDevices = true;
     private string? _trustedOutputDeviceId;
+
+    // The microphone the user chose. It stays the one to go back to while it is
+    // unplugged and another microphone stands in for it.
+    private string? _wantedInputId;
     private bool _startMuted;
     private bool _followDefaultInput;
     private AppTheme _theme = AppTheme.System;
@@ -251,7 +255,13 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         get => _selectedInput;
         set
         {
-            if (SetProperty(ref _selectedInput, value) && _initialized)
+            var changed = SetProperty(ref _selectedInput, value);
+            if (changed && !_isRefreshingDevices && value is not null)
+            {
+                _wantedInputId = value.Id;
+            }
+
+            if (changed && _initialized)
             {
                 if (!_isRefreshingDevices)
                 {
@@ -1622,6 +1632,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         try
         {
             LoadSettings(new AppSettings());
+            _wantedInputId = null;
             RefreshDevicesCore(null, null, null, null);
         }
         finally
@@ -1747,11 +1758,16 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 OutputDevices.Add(output);
             }
 
-            SelectedInput = FollowDefaultInput
-                ? inputs.FirstOrDefault(device => device.IsDefault) ?? inputs.FirstOrDefault()
-                : inputs.FirstOrDefault(device => device.Id == preferredInputId)
-                    ?? inputs.FirstOrDefault(device => device.IsDefault)
-                    ?? inputs.FirstOrDefault();
+            // A caller passes the microphone it wants, or the current one. The current
+            // one may be a stand-in for an unplugged microphone, and that must not
+            // replace the microphone the user chose.
+            if (preferredInputId is not null &&
+                (_wantedInputId is null || preferredInputId != _selectedInput?.Id))
+            {
+                _wantedInputId = preferredInputId;
+            }
+
+            SelectedInput = WasapiDeviceCatalog.PickInput(inputs, _wantedInputId, FollowDefaultInput);
 
             SelectedOutput = outputs.FirstOrDefault(device => device.Id == preferredOutputId)
                 ?? outputs.FirstOrDefault(device => WasapiDeviceCatalog.IsLikelyVirtualCable(device.Name))
@@ -1823,6 +1839,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 {
                     Interlocked.Exchange(ref _deferredDeviceRefresh, 1);
                     await FollowDefaultInputIfChangedAsync();
+                    await ReturnToChosenInputAsync();
                 }
             }
             finally
@@ -1830,6 +1847,46 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 Interlocked.Exchange(ref _refreshPending, 0);
             }
         }, null);
+    }
+
+    /// <summary>
+    /// Goes back to the chosen microphone when it returns while another one stands in.
+    /// </summary>
+    private async Task ReturnToChosenInputAsync()
+    {
+        if (FollowDefaultInput || !IsRunning || _isApplyingProfile ||
+            _wantedInputId is null || _wantedInputId == SelectedInput?.Id)
+        {
+            return;
+        }
+
+        AudioDeviceInfo? chosen;
+        try
+        {
+            chosen = _deviceCatalog.GetInputDevices().FirstOrDefault(device => device.Id == _wantedInputId);
+        }
+        catch (Exception exception)
+        {
+            _log.Write(exception, "Look for the chosen microphone");
+            return;
+        }
+
+        if (chosen is null)
+        {
+            return;
+        }
+
+        _log.WriteMessage($"The chosen microphone is back: {chosen.Name}.");
+        if (!await StopAsync())
+        {
+            return;
+        }
+
+        RefreshDevicesCore(chosen.Id, SelectedOutput?.Id);
+        if (!await StartAsync())
+        {
+            RecoverAfterFailedRestart();
+        }
     }
 
     /// <summary>Moves a running pipeline over to the new Windows default microphone.</summary>
@@ -1843,7 +1900,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         AudioDeviceInfo? newDefault;
         try
         {
-            newDefault = _deviceCatalog.GetInputDevices().FirstOrDefault(device => device.IsDefault);
+            newDefault = WasapiDeviceCatalog.PickInput(_deviceCatalog.GetInputDevices(), null, followDefault: true);
         }
         catch (Exception exception)
         {
@@ -2097,7 +2154,8 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     private AppSettings BuildSettings(bool? wasRunning = null) => WithOnlyMyVoiceSettings(WithGrowthSettings(WithVoiceSettings(new AppSettings
     {
-        InputDeviceId = SelectedInput?.Id,
+        // The chosen microphone, also while it is unplugged and another one stands in.
+        InputDeviceId = FollowDefaultInput ? SelectedInput?.Id : _wantedInputId ?? SelectedInput?.Id,
         OutputDeviceId = SelectedOutput?.Id,
         FollowDefaultInput = FollowDefaultInput,
         SuppressionEnabled = SuppressionEnabled,

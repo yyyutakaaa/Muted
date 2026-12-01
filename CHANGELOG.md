@@ -11,6 +11,14 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Muted no longer takes the virtual cable as its microphone.** When your
+  microphone was unplugged or switched off, Windows made the cable the default
+  and Muted switched to it, so it listened to its own output and never went back.
+  Muted now only stands in with another real microphone, waits when there is
+  none, and returns to the microphone you chose as soon as it is back.
+
 ## [0.11.0-11201] - 2026-12-01
 
 Beta 1 of 0.11.0, for testing before the stable release.
