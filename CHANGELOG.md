@@ -11,6 +11,14 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.10.0-beta4] - 2026-12-01
+
+### Changed
+
+- Nothing in the app itself. This beta checks that 0.10.0-beta3 finds a newer beta
+  on its own and installs it. Beta1 and beta2 compared only the version numbers,
+  so they never offered beta3; install beta3 once by hand to get betas again.
+
 ## [0.10.0-beta3] - 2026-11-28
 
 ### Changed
