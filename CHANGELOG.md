@@ -13,6 +13,10 @@ workflow puts that section at the top of the GitHub release notes.
 
 ### Fixed
 
+- Releases no longer fail at random on the speech-quality test. Its scores depend on
+  the processor of the build machine, and the allowed drop in voice quality is now
+  0.15 instead of 0.05, just above the largest drop measured across machines.
+
 - Beta updates are offered again. A beta of the same version, such as beta4 for
   someone on beta3, was always seen as older, because the running build counts
   four version numbers and a release tag three. From this version on, the next
