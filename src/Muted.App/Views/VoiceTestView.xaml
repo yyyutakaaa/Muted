@@ -3,7 +3,7 @@
     <StackPanel>
         <TextBlock x:Name="TitleText" Text="Voice test" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
         <WrapPanel>
-            <Button Margin="0,0,10,8" AutomationProperties.Name="Record or stop a voice test">
+            <Button Margin="0,0,12,8" AutomationProperties.Name="Record or stop a voice test">
                 <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource TextButtonStyle}">
                         <Setter Property="Content" Value="Record a test"/>
@@ -17,10 +17,10 @@
                     </Style>
                 </Button.Style>
             </Button>
-            <Button Content="{Binding PlayPauseText}" Command="{Binding PlayPauseClipCommand}" Style="{StaticResource TextButtonStyle}" Margin="0,0,10,8"/>
+            <Button Content="{Binding PlayPauseText}" Command="{Binding PlayPauseClipCommand}" Style="{StaticResource TextButtonStyle}" Margin="0,0,12,8"/>
             <TextBlock Text="{Binding VoiceTestStateText}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite"/>
         </WrapPanel>
-        <Expander x:Name="Details" Header="Playback and saving" Foreground="{DynamicResource TextMutedBrush}" Margin="0,6,0,0">
+        <Expander x:Name="Details" Header="Playback and saving" Foreground="{DynamicResource TextMutedBrush}" Margin="0,8,0,0">
             <StackPanel Margin="0,12,0,0">
                 <Grid Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
@@ -38,7 +38,7 @@
                             ToolTip="One file: the same take without Muted, a short pause, then with Muted."/>
                     <Button Content="Save diagnosis WAV…" Command="{Binding SaveClipCommand}" Style="{StaticResource TextButtonStyle}" Margin="0,0,8,8"/>
                 </WrapPanel>
-                <TextBlock Text="{Binding FeatureStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,6,0,8"/>
+                <TextBlock Text="{Binding FeatureStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,8,0,8"/>
                 <TextBlock Text="Tests stay in memory until deleted or Muted closes. Only Save writes a WAV file locally." TextWrapping="Wrap"/>
             </StackPanel>
         </Expander>

@@ -15,7 +15,7 @@
         </Grid.ColumnDefinitions>
 
         <StackPanel x:Name="Menu" Margin="0,0,16,0">
-            <TextBlock x:Name="MenuTitle" Text="Settings" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="14,4,0,8"/>
+            <TextBlock x:Name="MenuTitle" Text="Settings" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="16,4,0,8"/>
                 <RadioButton x:Name="DevicesNav" GroupName="SettingsMenu" Style="{StaticResource NavItemStyle}" Content="Devices" Tag="&#xE772;" Checked="Menu_OnChecked" AutomationProperties.Name="Devices"/>
                 <RadioButton x:Name="StartupNav" GroupName="SettingsMenu" Style="{StaticResource NavItemStyle}" Content="Startup" Tag="&#xE7E8;" Checked="Menu_OnChecked" AutomationProperties.Name="Startup and window"/>
                 <RadioButton x:Name="IndicatorsNav" GroupName="SettingsMenu" Style="{StaticResource NavItemStyle}" Content="Indicators" Tag="&#xEA8F;" Checked="Menu_OnChecked" AutomationProperties.Name="Indicators and sounds"/>
@@ -36,8 +36,8 @@
                             <controls:SettingRow Title="Microphone" Stacked="True">
                                 <ComboBox ItemsSource="{Binding InputDevices}" SelectedItem="{Binding SelectedInput}" DisplayMemberPath="DisplayName" IsEnabled="{Binding CanSelectInput}" AutomationProperties.Name="Microphone" />
                             </controls:SettingRow>
-                            <controls:SettingRow Margin="0,14,0,0" Title="Follow the Windows default microphone"
-                                                 Description="Switches along whenever Windows changes its default input.">
+                            <controls:SettingRow Margin="0,16,0,0" Title="Follow the Windows default microphone"
+                                                 Description="Switches along whenever Windows changes its default input">
                                 <CheckBox Style="{StaticResource ToggleStyle}" IsChecked="{Binding FollowDefaultInput}" AutomationProperties.Name="Follow the Windows default microphone" />
                             </controls:SettingRow>
                             <Rectangle Style="{StaticResource RowDividerStyle}" />
@@ -46,13 +46,13 @@
                                                  Stacked="True">
                                 <ComboBox ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding SelectedOutput}" DisplayMemberPath="DisplayName" IsEnabled="{Binding IsStopped}" AutomationProperties.Name="Virtual cable output" />
                             </controls:SettingRow>
-                            <TextBlock Margin="0,10,0,0" TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}"
-                                       Text="A virtual cable is needed to send your clear voice to other apps."
+                            <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{DynamicResource WarningBrush}"
+                                       Text="A virtual cable is needed to send your clear voice to other apps"
                                        Visibility="{Binding NeedsVirtualCableSetup, Converter={StaticResource BoolToVisibility}}" />
-                            <TextBlock Margin="0,10,0,0" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}"
+                            <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}"
                                        Text="{Binding ErrorMessage}"
                                        Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
-                            <WrapPanel Margin="0,14,0,0">
+                            <WrapPanel Margin="0,16,0,0">
                                 <Button Content="Rescan devices" Command="{Binding RescanDevicesCommand}" Style="{StaticResource TextButtonStyle}" Margin="0,0,8,0" />
                                 <Button Content="Get a virtual cable" Command="{Binding OpenCableDownloadCommand}" Style="{StaticResource TextButtonStyle}"
                                         Visibility="{Binding NeedsVirtualCableSetup, Converter={StaticResource BoolToVisibility}}" />
@@ -65,7 +65,7 @@
                             </controls:SettingRow>
                             <Rectangle Style="{StaticResource RowDividerStyle}" />
                             <controls:SettingRow Title="Reconnect automatically"
-                                                 Description="If a device disappears mid-call, keep retrying until it comes back instead of staying silent.">
+                                                 Description="If a device disappears mid-call, keep retrying until it comes back instead of staying silent">
                                 <CheckBox Style="{StaticResource ToggleStyle}" IsChecked="{Binding AutoRecoverDevices}" AutomationProperties.Name="Reconnect automatically" />
                             </controls:SettingRow>
                         </StackPanel>
@@ -74,26 +74,26 @@
                 <!-- ===================== Startup and window ===================== -->
                 <StackPanel x:Name="StartupSection" motion:Reveal.Delay="0" Visibility="Collapsed">
                     <TextBlock Text="Startup and window" Style="{StaticResource SectionTitleStyle}"/>
-                    <TextBlock Text="How Muted starts and where it goes when you close it." Style="{StaticResource SectionIntroStyle}"/>
+                    <TextBlock Text="How Muted starts and where it goes when you close it" Style="{StaticResource SectionIntroStyle}"/>
                     <Border Style="{StaticResource SettingsCardStyle}">
                         <StackPanel>
-                            <controls:SettingRow Title="Start with Windows" Description="Launch Muted automatically when you sign in.">
+                            <controls:SettingRow Title="Start with Windows" Description="Launch Muted automatically when you sign in">
                                 <CheckBox Style="{StaticResource ToggleStyle}" IsChecked="{Binding StartWithWindows}" AutomationProperties.Name="Start with Windows" />
                             </controls:SettingRow>
                             <Rectangle Style="{StaticResource RowDividerStyle}" />
-                            <controls:SettingRow Title="Start minimized" Description="Open in the tray instead of showing the window.">
+                            <controls:SettingRow Title="Start minimized" Description="Open in the tray instead of showing the window">
                                 <CheckBox Style="{StaticResource ToggleStyle}" IsChecked="{Binding StartMinimized}" AutomationProperties.Name="Start minimized" />
                             </controls:SettingRow>
                             <Rectangle Style="{StaticResource RowDividerStyle}" />
-                            <controls:SettingRow Title="Start muted" Description="Begin every session with the microphone muted.">
+                            <controls:SettingRow Title="Start muted" Description="Begin every session with the microphone muted">
                                 <CheckBox Style="{StaticResource ToggleStyle}" IsChecked="{Binding StartMuted}" AutomationProperties.Name="Start muted" />
                             </controls:SettingRow>
                             <Rectangle Style="{StaticResource RowDividerStyle}" />
-                            <controls:SettingRow Title="Minimize to tray" Description="Keep filtering in the background when the window closes.">
+                            <controls:SettingRow Title="Minimize to tray" Description="Keep filtering in the background when the window closes">
                                 <CheckBox Style="{StaticResource ToggleStyle}" IsChecked="{Binding MinimizeToTray}" AutomationProperties.Name="Minimize to tray" />
                             </controls:SettingRow>
                             <Rectangle Style="{StaticResource RowDividerStyle}" />
-                            <controls:SettingRow Title="Compact window" Description="A small always-on-top panel with just the meter and a mute button.">
+                            <controls:SettingRow Title="Compact window" Description="A small always-on-top panel with just the meter and a mute button">
                                 <CheckBox Style="{StaticResource ToggleStyle}" IsChecked="{Binding CompactMode}" AutomationProperties.Name="Compact window" />
                             </controls:SettingRow>
                         </StackPanel>
@@ -102,7 +102,7 @@
                 <!-- ===================== Indicators and sounds ===================== -->
                 <StackPanel x:Name="IndicatorsSection" motion:Reveal.Delay="0" Visibility="Collapsed">
                     <TextBlock Text="Indicators and sounds" Style="{StaticResource SectionTitleStyle}"/>
-                    <TextBlock Text="How Muted shows that it hears you, and when it warns you." Style="{StaticResource SectionIntroStyle}"/>
+                    <TextBlock Text="How Muted shows that it hears you, and when it warns you" Style="{StaticResource SectionIntroStyle}"/>
                     <Border Style="{StaticResource SettingsCardStyle}">
                         <StackPanel>
                             <controls:SettingRow Title="In-game indicator"
@@ -113,19 +113,19 @@
                                 <ComboBox MinWidth="160" ItemsSource="{Binding OverlayPositions}" SelectedItem="{Binding OverlayPosition}" AutomationProperties.Name="Indicator position" />
                             </controls:SettingRow>
                             <Rectangle Style="{StaticResource RowDividerStyle}" />
-                            <controls:SettingRow Title="Speaking activity in the tray" Description="The tray icon lights up while you talk.">
+                            <controls:SettingRow Title="Speaking activity in the tray" Description="The tray icon lights up while you talk">
                                 <CheckBox Style="{StaticResource ToggleStyle}" IsChecked="{Binding SpeakingTrayEnabled}" AutomationProperties.Name="Show speaking activity in the tray" />
                             </controls:SettingRow>
                             <Rectangle Style="{StaticResource RowDividerStyle}" />
-                            <controls:SettingRow Title="Muted reminder" Description="A notice when you talk while you muted yourself.">
+                            <controls:SettingRow Title="Muted reminder" Description="A notice when you talk while you muted yourself">
                                 <CheckBox Style="{StaticResource ToggleStyle}" IsChecked="{Binding MuteReminderEnabled}" AutomationProperties.Name="Remind me when I speak while muted" />
                             </controls:SettingRow>
                             <Rectangle Style="{StaticResource RowDividerStyle}" />
-                            <controls:SettingRow Title="Push-to-talk sounds" Description="A short click when push to talk opens and closes, on your headphones or speakers.">
+                            <controls:SettingRow Title="Push-to-talk sounds" Description="A short click when push to talk opens and closes, on your headphones or speakers">
                                 <CheckBox Style="{StaticResource ToggleStyle}" IsChecked="{Binding PushToTalkSoundsEnabled}" AutomationProperties.Name="Play push-to-talk sounds" />
                             </controls:SettingRow>
                             <Rectangle Style="{StaticResource RowDividerStyle}" />
-                            <controls:SettingRow Title="Performance warnings" Description="A notice when the processing falls behind or the audio drops out.">
+                            <controls:SettingRow Title="Performance warnings" Description="A notice when the processing falls behind or the audio drops out">
                                 <CheckBox Style="{StaticResource ToggleStyle}" IsChecked="{Binding HealthWarningsEnabled}" AutomationProperties.Name="Warn about processing load and dropouts" />
                             </controls:SettingRow>
                         </StackPanel>
@@ -134,10 +134,10 @@
                 <!-- ===================== Appearance ===================== -->
                 <StackPanel x:Name="AppearanceSection" motion:Reveal.Delay="0" Visibility="Collapsed">
                     <TextBlock Text="Appearance" Style="{StaticResource SectionTitleStyle}"/>
-                    <TextBlock Text="Dark or light, and Muted's violet or your own Windows colour." Style="{StaticResource SectionIntroStyle}"/>
+                    <TextBlock Text="Dark or light, and Muted's violet or your own Windows colour" Style="{StaticResource SectionIntroStyle}"/>
                     <Border Style="{StaticResource SettingsCardStyle}">
                         <StackPanel>
-                            <controls:SettingRow Title="Theme" Description="Follow Windows switches the moment Windows does." Stacked="True">
+                            <controls:SettingRow Title="Theme" Description="Follow Windows switches the moment Windows does" Stacked="True">
                                 <StackPanel Orientation="Horizontal">
                                     <RadioButton Style="{StaticResource PillRadioStyle}" GroupName="AppTheme" Content="Follow Windows" Margin="0,0,8,0"
                                                  IsChecked="{Binding Theme, Converter={StaticResource EnumToBoolean}, ConverterParameter=System}" AutomationProperties.Name="Follow the Windows theme" />
@@ -148,7 +148,7 @@
                                 </StackPanel>
                             </controls:SettingRow>
                             <Rectangle Style="{StaticResource RowDividerStyle}" />
-                            <controls:SettingRow Title="Use the Windows accent colour" Description="Replaces Muted's violet with the highlight colour you picked in Windows.">
+                            <controls:SettingRow Title="Use the Windows accent colour" Description="Replaces Muted's violet with the highlight colour you picked in Windows">
                                 <CheckBox Style="{StaticResource ToggleStyle}" IsChecked="{Binding UseSystemAccentColor}" AutomationProperties.Name="Use the Windows accent colour" />
                             </controls:SettingRow>
                         </StackPanel>
@@ -157,7 +157,7 @@
                 <!-- ===================== Updates ===================== -->
                 <StackPanel x:Name="UpdatesSection" motion:Reveal.Delay="0" Visibility="Collapsed">
                     <TextBlock Text="Updates" Style="{StaticResource SectionTitleStyle}"/>
-                    <TextBlock Text="New versions of Muted, straight from GitHub." Style="{StaticResource SectionIntroStyle}"/>
+                    <TextBlock Text="New versions of Muted, straight from GitHub" Style="{StaticResource SectionIntroStyle}"/>
                     <Border Style="{StaticResource SettingsCardStyle}">
                         <StackPanel>
                             <controls:SettingRow Title="Software updates" Description="{Binding UpdateStatusText}">
@@ -180,7 +180,7 @@
                 <!-- ===================== Help ===================== -->
                 <StackPanel x:Name="HelpSection" motion:Reveal.Delay="0" Visibility="Collapsed">
                     <TextBlock Text="Help" Style="{StaticResource SectionTitleStyle}"/>
-                    <TextBlock Text="Setting up your call apps, checking your setup, and starting over." Style="{StaticResource SectionIntroStyle}"/>
+                    <TextBlock Text="Setting up your call apps, checking your setup, and starting over" Style="{StaticResource SectionIntroStyle}"/>
                     <Border Style="{StaticResource SettingsCardStyle}">
                         <StackPanel>
                             <Expander Header="Set up your call apps" IsExpanded="{Binding ShowSetupGuide, Mode=OneWay}">
@@ -190,22 +190,22 @@
                                     <TextBlock Text="2. Microphone in, cable out" FontWeight="SemiBold" />
                                     <TextBlock Text="{Binding SetupRoutingText}" Style="{StaticResource CaptionStyle}" TextWrapping="Wrap" Margin="0,4,0,12" />
                                     <TextBlock Text="3. Switch Muted on" FontWeight="SemiBold" />
-                                    <TextBlock Text="Use the power button on the home screen, then record a voice test." Style="{StaticResource CaptionStyle}" TextWrapping="Wrap" Margin="0,4,0,12" />
+                                    <TextBlock Text="Use the power button on the home screen, then record a voice test" Style="{StaticResource CaptionStyle}" TextWrapping="Wrap" Margin="0,4,0,12" />
                                     <TextBlock Text="4. Select the cable in your call app" FontWeight="SemiBold" />
                                     <TextBlock Text="{Binding SetupCallAppText}" Style="{StaticResource CaptionStyle}" TextWrapping="Wrap" Margin="0,4,0,12" />
                                     <Button Content="Finish setup" Command="{Binding FinishSetupCommand}" Style="{StaticResource TextButtonStyle}" HorizontalAlignment="Left" />
                                 </StackPanel>
                             </Expander>
                             <Rectangle Style="{StaticResource RowDividerStyle}" />
-                            <controls:SettingRow Title="Check setup" Description="Tests your microphone, cable, Windows format and live signal, and helps you report a problem.">
+                            <controls:SettingRow Title="Check setup" Description="Tests your microphone, cable, Windows format and live signal, and helps you report a problem">
                                 <Button Style="{StaticResource TextButtonStyle}" Content="Open" Click="Diagnostics_OnClick" AutomationProperties.Name="Open the setup check" />
                             </controls:SettingRow>
                             <Rectangle Style="{StaticResource RowDividerStyle}" />
-                            <controls:SettingRow Title="Settings and logs" Description="settings.json and Muted.log live in your local app data folder.">
+                            <controls:SettingRow Title="Settings and logs" Description="settings.json and Muted.log live in your local app data folder">
                                 <Button Style="{StaticResource TextButtonStyle}" Command="{Binding OpenLogFolderCommand}" Content="Open folder" AutomationProperties.Name="Open the Muted data folder" />
                             </controls:SettingRow>
                             <Rectangle Style="{StaticResource RowDividerStyle}" />
-                            <controls:SettingRow Title="Reset everything" Description="Puts every setting, profile and shortcut back to its default.">
+                            <controls:SettingRow Title="Reset everything" Description="Puts every setting, profile and shortcut back to its default">
                                 <Button Style="{StaticResource TextButtonStyle}" Foreground="{DynamicResource DangerBrush}" BorderBrush="{DynamicResource DangerBorderBrush}" Command="{Binding ResetSettingsCommand}" Content="Reset" AutomationProperties.Name="Reset all settings" />
                             </controls:SettingRow>
                         </StackPanel>
@@ -214,7 +214,7 @@
                 <!-- ===================== About ===================== -->
                 <StackPanel x:Name="AboutSection" motion:Reveal.Delay="0" Visibility="Collapsed">
                     <TextBlock Text="About" Style="{StaticResource SectionTitleStyle}"/>
-                    <TextBlock Text="The version you run, and who made what." Style="{StaticResource SectionIntroStyle}"/>
+                    <TextBlock Text="The version you run, and who made what" Style="{StaticResource SectionIntroStyle}"/>
                     <views:AboutView/>
                 </StackPanel>
             </Grid>

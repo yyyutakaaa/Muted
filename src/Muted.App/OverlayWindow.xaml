@@ -15,8 +15,8 @@
         FontFamily="Segoe UI Variable Text, Segoe UI">
     <!-- Always dark: it sits on top of games, not on top of Muted's own theme. -->
     <Border x:Name="Pill"
-            Margin="6"
-            Padding="10,5,12,5"
+            Margin="8"
+            Padding="12,4,12,4"
             CornerRadius="14"
             Background="#D9101015"
             BorderThickness="1">
@@ -46,7 +46,7 @@
                     </Style>
                 </Ellipse.Style>
             </Ellipse>
-            <TextBlock Margin="7,0,0,0"
+            <TextBlock Margin="8,0,0,0"
                        VerticalAlignment="Center"
                        FontSize="12"
                        FontWeight="SemiBold"

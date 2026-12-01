@@ -5,19 +5,19 @@
              xmlns:controls="clr-namespace:Muted.App.Controls"
              Foreground="{DynamicResource TextBrush}">
     <StackPanel>
-        <StackPanel x:Name="Header" Margin="0,14,0,20" infrastructure:Reveal.Delay="0">
+        <StackPanel x:Name="Header" Margin="0,16,0,20" infrastructure:Reveal.Delay="0">
             <TextBlock Style="{StaticResource PageTitleStyle}" Text="Shortcuts" />
-            <TextBlock Margin="0,5,0,0"
+            <TextBlock Margin="0,4,0,0"
                        Style="{StaticResource CaptionStyle}"
                        Text="Work anywhere in Windows, including inside a full-screen game. Muted never swallows the key, so it still reaches whatever you are using." />
         </StackPanel>
 
-        <Border Style="{StaticResource CardStyle}" Padding="22,8,22,18">
+        <Border Style="{StaticResource CardStyle}" Padding="24,8,24,20">
             <StackPanel>
                 <ItemsControl ItemsSource="{Binding Hotkeys}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Padding="0,14" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                            <Border Padding="0,16" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -28,7 +28,7 @@
 
                                     <StackPanel Grid.Column="0" Margin="0,0,16,0" VerticalAlignment="Center">
                                         <TextBlock FontSize="14" FontWeight="SemiBold" Text="{Binding Title}" />
-                                        <TextBlock Margin="0,3,0,0"
+                                        <TextBlock Margin="0,4,0,0"
                                                    Style="{StaticResource CaptionStyle}"
                                                    TextWrapping="Wrap"
                                                    Text="{Binding Hint}" />
@@ -46,7 +46,7 @@
                                             Margin="8,0,0,0"
                                             VerticalAlignment="Center"
                                             Style="{StaticResource TextButtonStyle}"
-                                            Padding="10,8"
+                                            Padding="12,8"
                                             Command="{Binding DataContext.ClearHotkeyCommand,
                                                 RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                             CommandParameter="{Binding}"
@@ -57,7 +57,7 @@
                                     </Button>
 
                                     <CheckBox Grid.Column="3"
-                                              Margin="14,0,0,0"
+                                              Margin="16,0,0,0"
                                               VerticalAlignment="Center"
                                               Style="{StaticResource ToggleStyle}"
                                               IsChecked="{Binding Enabled}"
@@ -69,7 +69,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <Border Margin="0,14,0,0">
+                <Border Margin="0,16,0,0">
                     <StackPanel Orientation="Horizontal">
                         <Ellipse Width="8" Height="8" VerticalAlignment="Center">
                             <Ellipse.Style>
@@ -83,7 +83,7 @@
                                 </Style>
                             </Ellipse.Style>
                         </Ellipse>
-                        <TextBlock Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Margin="12,0,0,0" VerticalAlignment="Center">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionStyle}">
                                     <Setter Property="Text" Value="No shortcut is assigned, so Muted is not listening for keys." />
@@ -100,7 +100,7 @@
             </StackPanel>
         </Border>
 
-        <Border Style="{StaticResource CardStyle}" Margin="0,16,0,24" Padding="22">
+        <Border Style="{StaticResource CardStyle}" Margin="0,16,0,24" Padding="24">
             <StackPanel>
                 <TextBlock Style="{StaticResource CardTitleStyle}" Text="How push to talk behaves" />
                 <TextBlock Margin="0,8,0,0"

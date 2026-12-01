@@ -15,7 +15,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Surface" CornerRadius="8" Background="Transparent" Padding="12,10" BorderThickness="1" BorderBrush="Transparent">
+                        <Border x:Name="Surface" CornerRadius="8" Background="Transparent" Padding="12,12" BorderThickness="1" BorderBrush="Transparent">
                             <ContentPresenter HorizontalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -52,7 +52,7 @@
 
         <DockPanel Margin="0,0,16,0">
             <!-- Whether Muted is on, quietly, with a way to switch it. Home has the big button. -->
-            <StackPanel x:Name="StatusLine" DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="14,12,0,4">
+            <StackPanel x:Name="StatusLine" DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="16,12,0,4">
                 <Ellipse Width="8" Height="8" VerticalAlignment="Center">
                     <Ellipse.Style>
                         <Style TargetType="Ellipse">
@@ -65,16 +65,16 @@
                         </Style>
                     </Ellipse.Style>
                 </Ellipse>
-                <TextBlock Text="{Binding ProcessingStatusText}" Style="{StaticResource CaptionStyle}" Margin="8,0,10,0" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding ProcessingStatusText}" Style="{StaticResource CaptionStyle}" Margin="8,0,12,0" VerticalAlignment="Center"/>
                 <Button Style="{StaticResource LinkButtonStyle}" Content="{Binding ProcessingShortAction}" Command="{Binding ToggleCommand}" VerticalAlignment="Center"
                         AutomationProperties.Name="{Binding ProcessingActionText}"/>
             </StackPanel>
             <StackPanel x:Name="Menu">
-                <TextBlock x:Name="MenuTitle" Text="Your sound" Style="{StaticResource MenuGroupTitle}" Margin="14,4,0,8"/>
+                <TextBlock x:Name="MenuTitle" Text="Your sound" Style="{StaticResource MenuGroupTitle}" Margin="16,4,0,8"/>
                 <RadioButton x:Name="SoundNav" GroupName="AdvancedMenu" Style="{StaticResource NavItemStyle}" Content="Sound" Tag="&#xE767;" Checked="Menu_OnChecked" AutomationProperties.Name="Sound"/>
                 <RadioButton x:Name="VoiceNav" GroupName="AdvancedMenu" Style="{StaticResource NavItemStyle}" Content="Your voice" Tag="&#xE720;" Checked="Menu_OnChecked" AutomationProperties.Name="Your voice"/>
                 <RadioButton x:Name="ChainNav" GroupName="AdvancedMenu" Style="{StaticResource NavItemStyle}" Content="Processing" Tag="&#xE9E9;" Checked="Menu_OnChecked" AutomationProperties.Name="Processing chain"/>
-                <TextBlock x:Name="MoreTitle" Text="Tools" Style="{StaticResource MenuGroupTitle}" Margin="14,18,0,8"/>
+                <TextBlock x:Name="MoreTitle" Text="Tools" Style="{StaticResource MenuGroupTitle}" Margin="16,20,0,8"/>
                 <RadioButton x:Name="TestNav" GroupName="AdvancedMenu" Style="{StaticResource NavItemStyle}" Content="Voice test" Tag="&#xE768;" Checked="Menu_OnChecked" AutomationProperties.Name="Voice test"/>
                 <RadioButton x:Name="ProfilesNav" GroupName="AdvancedMenu" Style="{StaticResource NavItemStyle}" Content="Profiles" Tag="&#xE8F1;" Checked="Menu_OnChecked" AutomationProperties.Name="Profiles"/>
                 <RadioButton x:Name="HearNav" GroupName="AdvancedMenu" Style="{StaticResource NavItemStyle}" Content="What you hear" Tag="&#xE7F6;" Checked="Menu_OnChecked" AutomationProperties.Name="Clean what you hear"/>
@@ -112,7 +112,7 @@
                             <!-- The three models, only meaningful while Studio Voice is on. -->
                             <StackPanel Visibility="{Binding StudioVoice, Converter={StaticResource BoolToVisibility}}">
                                 <Rectangle Style="{StaticResource RowDividerStyle}"/>
-                                <TextBlock Text="Model" Style="{StaticResource CaptionStyle}" Margin="0,0,0,10"/>
+                                <TextBlock Text="Model" Style="{StaticResource CaptionStyle}" Margin="0,0,0,12"/>
                                 <Border Background="{DynamicResource SurfaceRaisedBrush}" CornerRadius="9">
                                     <Grid x:Name="ModelTrack" SizeChanged="Track_OnSizeChanged" RadioButton.Checked="Track_OnChecked">
                                         <Border HorizontalAlignment="Left" Background="{DynamicResource AccentBrush}" CornerRadius="8">
@@ -136,7 +136,7 @@
                                         </UniformGrid>
                                     </Grid>
                                 </Border>
-                                <TextBlock Text="{Binding StudioModelSummary}" TextWrapping="Wrap" Style="{StaticResource CaptionStyle}" Margin="0,10,0,0"/>
+                                <TextBlock Text="{Binding StudioModelSummary}" TextWrapping="Wrap" Style="{StaticResource CaptionStyle}" Margin="0,12,0,0"/>
                                 <Rectangle Style="{StaticResource RowDividerStyle}"/>
                                 <controls:SettingRow Title="Natural room tone"
                                                      Description="Keeps a faint sound of your room, also between your words, instead of dead silence. You sound more natural and people can tell you are still there.">
@@ -176,8 +176,8 @@
                                     </UniformGrid>
                                 </Grid>
                             </Border>
-                            <TextBlock Text="{Binding NoiseRemovalDescription}" Style="{StaticResource CaptionStyle}" TextWrapping="Wrap" Margin="0,10,0,0"/>
-                            <Expander Header="Fine-tune" Margin="0,14,0,0">
+                            <TextBlock Text="{Binding NoiseRemovalDescription}" Style="{StaticResource CaptionStyle}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                            <Expander Header="Fine-tune" Margin="0,16,0,0">
                                 <controls:SettingRow Margin="0,12,0,0"
                                                      Title="Strength"
                                                      Stacked="True"
@@ -208,7 +208,7 @@
                 <!-- ===================== Your voice ===================== -->
                 <StackPanel x:Name="VoiceSection" motion:Reveal.Delay="0" Visibility="Collapsed">
                     <TextBlock Text="Your voice" Style="{StaticResource SectionTitleStyle}"/>
-                    <TextBlock Text="Let Muted measure your voice and set everything for you, and learn how you sound." Style="{StaticResource SectionIntroStyle}"/>
+                    <TextBlock Text="Let Muted measure your voice and set everything for you, and learn how you sound" Style="{StaticResource SectionIntroStyle}"/>
                     <views:VoiceTuningView/>
                 </StackPanel>
 
@@ -222,7 +222,7 @@
                 <!-- ===================== Voice test ===================== -->
                 <StackPanel x:Name="TestSection" motion:Reveal.Delay="0" Visibility="Collapsed">
                     <TextBlock Text="Voice test" Style="{StaticResource SectionTitleStyle}"/>
-                    <TextBlock Text="Record a few seconds and hear what others hear, or listen to yourself live." Style="{StaticResource SectionIntroStyle}"/>
+                    <TextBlock Text="Record a few seconds and hear what others hear, or listen to yourself live" Style="{StaticResource SectionIntroStyle}"/>
                     <Border Style="{StaticResource SettingsCardStyle}">
                         <views:VoiceTestView ShowTitle="False"/>
                     </Border>
@@ -237,7 +237,7 @@
                                 <controls:SettingRow Title="Volume" Stacked="True" ValueText="{Binding MonitorVolumeText}">
                                     <Slider Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" Value="{Binding MonitorVolume}" AutomationProperties.Name="Hear yourself volume"/>
                                 </controls:SettingRow>
-                                <Border Margin="0,16,0,0" Padding="12,10" CornerRadius="10"
+                                <Border Margin="0,16,0,0" Padding="12,12" CornerRadius="10"
                                         Background="{DynamicResource WarningSurfaceBrush}" BorderBrush="{DynamicResource WarningBrush}" BorderThickness="1"
                                         Visibility="{Binding MonitorFeedbackWarning, Converter={StaticResource BoolToVisibility}}">
                                     <TextBlock Foreground="{DynamicResource WarningBrush}" FontSize="12" TextWrapping="Wrap"
@@ -251,7 +251,7 @@
                 <!-- ===================== Profiles ===================== -->
                 <StackPanel x:Name="ProfilesSection" motion:Reveal.Delay="0" Visibility="Collapsed">
                     <TextBlock Text="Profiles" Style="{StaticResource SectionTitleStyle}"/>
-                    <TextBlock Text="Presets, your saved setups, and switching between them by themselves." Style="{StaticResource SectionIntroStyle}"/>
+                    <TextBlock Text="Presets, your saved setups, and switching between them by themselves" Style="{StaticResource SectionIntroStyle}"/>
                     <views:ProfilesView/>
                 </StackPanel>
 
@@ -266,18 +266,18 @@
                                 <CheckBox Style="{StaticResource ToggleStyle}" IsChecked="{Binding ListeningEnabled}" AutomationProperties.Name="Clean what you hear"/>
                             </controls:SettingRow>
                             <Rectangle Style="{StaticResource RowDividerStyle}"/>
-                            <controls:SettingRow Title="Listen to" Description="The recording side of the cable your call app plays into." Stacked="True">
+                            <controls:SettingRow Title="Listen to" Description="The recording side of the cable your call app plays into" Stacked="True">
                                 <ComboBox ItemsSource="{Binding InputDevices}" SelectedItem="{Binding ListeningInput}" DisplayMemberPath="DisplayName" AutomationProperties.Name="Device to clean"/>
                             </controls:SettingRow>
                             <Rectangle Style="{StaticResource RowDividerStyle}"/>
-                            <controls:SettingRow Title="Play on" Description="Headphones recommended." Stacked="True">
+                            <controls:SettingRow Title="Play on" Description="Headphones recommended" Stacked="True">
                                 <ComboBox ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding ListeningOutput}" DisplayMemberPath="DisplayName" AutomationProperties.Name="Device to play the cleaned sound on"/>
                             </controls:SettingRow>
                             <Rectangle Style="{StaticResource RowDividerStyle}"/>
                             <controls:SettingRow Title="Strength" Stacked="True" ValueText="{Binding ListeningStrengthText}">
                                 <Slider Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" Value="{Binding ListeningStrength}" AutomationProperties.Name="How much of what you hear is cleaned"/>
                             </controls:SettingRow>
-                            <TextBlock Margin="0,14,0,0" TextWrapping="Wrap" Text="{Binding ListeningStatus}" AutomationProperties.LiveSetting="Polite"/>
+                            <TextBlock Margin="0,16,0,0" TextWrapping="Wrap" Text="{Binding ListeningStatus}" AutomationProperties.LiveSetting="Polite"/>
                             <TextBlock Margin="0,4,0,0" Style="{StaticResource CaptionStyle}" Text="{Binding ListeningReductionText}"/>
                         </StackPanel>
                     </Border>
@@ -286,7 +286,7 @@
                 <!-- ===================== Shortcuts ===================== -->
                 <StackPanel x:Name="ShortcutsSection" motion:Reveal.Delay="0" Visibility="Collapsed">
                     <TextBlock Text="Shortcuts" Style="{StaticResource SectionTitleStyle}"/>
-                    <TextBlock Text="Work anywhere in Windows, even in a full-screen game." Style="{StaticResource SectionIntroStyle}"/>
+                    <TextBlock Text="Work anywhere in Windows, even in a full-screen game" Style="{StaticResource SectionIntroStyle}"/>
                     <views:ShortcutsView ShowHeader="False"/>
                 </StackPanel>
             </Grid>

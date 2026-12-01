@@ -73,11 +73,11 @@ internal sealed partial class MainViewModel
         : !HasDevices || !IsRoutingReady ? "Choose your devices" : "Stopped";
 
     /// <summary>A short line under the headline, only when there is something to do.</summary>
-    public string HomeDetail => IsRecovering ? "Waiting for your microphone."
-        : IsRunning && IsEffectivelyMuted ? "Nobody hears you."
+    public string HomeDetail => IsRecovering ? "Waiting for your microphone"
+        : IsRunning && IsEffectivelyMuted ? "Nobody hears you"
         : IsRunning || IsBusy || HasError ? ""
-        : NeedsVirtualCableSetup ? "Install a virtual cable, such as the free VB-CABLE."
-        : NeedsDeviceSetup ? "Pick the virtual cable in Settings."
+        : NeedsVirtualCableSetup ? "Install a virtual cable, such as the free VB-CABLE"
+        : NeedsDeviceSetup ? "Pick the virtual cable in Settings"
         : "";
 
     /// <summary>Not running and not ready to: the home screen offers the way to Settings.</summary>

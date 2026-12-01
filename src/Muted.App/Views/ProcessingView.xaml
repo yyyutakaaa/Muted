@@ -55,7 +55,7 @@
                 </DockPanel>
             </Expander.Header>
             <StackPanel>
-                <TextBlock Style="{StaticResource CaptionStyle}" TextWrapping="Wrap" Text="Turns the room down whenever you are not talking, so it does not come through between your words." />
+                <TextBlock Style="{StaticResource CaptionStyle}" TextWrapping="Wrap" Text="Turns the room down whenever you are not talking, so it does not come through between your words" />
                 <StackPanel Visibility="{Binding VoiceGateEnabled, Converter={StaticResource BoolToVisibility}}">
                     <Rectangle Style="{StaticResource RowDividerStyle}" />
                     <controls:SettingRow Title="Threshold"
@@ -101,7 +101,7 @@
                 </controls:SettingRow>
                 <Rectangle Style="{StaticResource RowDividerStyle}" />
                 <controls:SettingRow Title="High-pass filter"
-                                     Description="Removes desk thumps and rumble below the speech band, which the noise removal leaves alone.">
+                                     Description="Removes desk thumps and rumble below the speech band, which the noise removal leaves alone">
                     <CheckBox Style="{StaticResource ToggleStyle}" IsChecked="{Binding HighPassEnabled}" AutomationProperties.Name="High-pass filter" />
                 </controls:SettingRow>
                 <controls:SettingRow Margin="0,12,0,0"
@@ -154,7 +154,7 @@
                                          TipExpect="Too low and it cuts you off while you talk normally. Too high and shouts get through. Tune to my voice suggests a value.">
                         <StackPanel>
                             <Slider Minimum="-30" Maximum="0" SmallChange="1" LargeChange="3" Value="{Binding ShoutThresholdDb}" AutomationProperties.Name="Shout guard loudness limit" />
-                            <TextBlock Margin="0,6,0,0" Style="{StaticResource CaptionStyle}">
+                            <TextBlock Margin="0,8,0,0" Style="{StaticResource CaptionStyle}">
                                 <Run Text="Input level now:" />
                                 <Run Text="{Binding InputLevelDb, Mode=OneWay}" />
                             </TextBlock>
@@ -182,7 +182,7 @@
             </Expander.Header>
             <StackPanel>
                 <TextBlock Style="{StaticResource CaptionStyle}" TextWrapping="Wrap"
-                           Text="A full, close-up and smooth sound, as if you are talking straight into their ear." />
+                           Text="A full, close-up and smooth sound, as if you are talking straight into their ear" />
                 <StackPanel Visibility="{Binding VoiceCharacterEnabled, Converter={StaticResource BoolToVisibility}}">
                     <Rectangle Style="{StaticResource RowDividerStyle}" />
                     <controls:SettingRow Title="Warmth" Stacked="True" ValueText="{Binding WarmthText}"
@@ -191,25 +191,25 @@
                                          TipExpect="A little makes you sound fuller. Too much sounds boomy or muddy, especially on a deep voice.">
                         <Slider Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" Value="{Binding Warmth}" AutomationProperties.Name="Voice warmth" />
                     </controls:SettingRow>
-                    <controls:SettingRow Margin="0,14,0,0" Title="Proximity" Stacked="True" ValueText="{Binding ProximityText}"
+                    <controls:SettingRow Margin="0,16,0,0" Title="Proximity" Stacked="True" ValueText="{Binding ProximityText}"
                                          TipWhat="Adds the bass bump you hear when someone speaks close to a microphone, and takes a little harshness out of the upper mids."
                                          TipBest="You want a close-up, radio-host sound."
                                          TipExpect="A close and intimate voice. Too much sounds boxy.">
                         <Slider Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" Value="{Binding Proximity}" AutomationProperties.Name="Voice proximity" />
                     </controls:SettingRow>
-                    <controls:SettingRow Margin="0,14,0,0" Title="Smoothness" Stacked="True" ValueText="{Binding SmoothnessText}"
+                    <controls:SettingRow Margin="0,16,0,0" Title="Smoothness" Stacked="True" ValueText="{Binding SmoothnessText}"
                                          TipWhat="Softens the high end and turns down sharp S sounds."
                                          TipBest="Your S and T sounds are harsh or whistle."
                                          TipExpect="A calmer, less piercing voice. Too much sounds dull or muffled.">
                         <Slider Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" Value="{Binding Smoothness}" AutomationProperties.Name="Voice smoothness" />
                     </controls:SettingRow>
-                    <controls:SettingRow Margin="0,14,0,0" Title="Compression" Stacked="True" ValueText="{Binding CompressionText}"
+                    <controls:SettingRow Margin="0,16,0,0" Title="Compression" Stacked="True" ValueText="{Binding CompressionText}"
                                          TipWhat="Evens out the loud and quiet parts of your speech."
                                          TipBest="You go from soft to loud, or move around in front of the microphone."
                                          TipExpect="A steadier volume. Too much sounds flat and lifeless.">
                         <Slider Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" Value="{Binding Compression}" AutomationProperties.Name="Voice compression" />
                     </controls:SettingRow>
-                    <controls:SettingRow Margin="0,14,0,0" Title="Saturation" Stacked="True" ValueText="{Binding SaturationText}"
+                    <controls:SettingRow Margin="0,16,0,0" Title="Saturation" Stacked="True" ValueText="{Binding SaturationText}"
                                          TipWhat="Adds a little warm, tube-like distortion."
                                          TipBest="You want a fuller, livelier voice. A touch is enough."
                                          TipExpect="More adds grit and, near the top, obvious distortion.">
@@ -235,7 +235,7 @@
                                  Stacked="True"
                                  ValueText="{Binding LatencyText}"
                                  IsEnabled="{Binding IsStopped}"
-                                 Description="Stop processing to change it."
+                                 Description="Stop processing to change it"
                                  TipWhat="How much audio Muted collects before it sends it on."
                                  TipBest="Leave it at 40 ms. Raise it if you hear crackling or dropouts."
                                  TipExpect="Lower means less delay but needs a steadier PC. Higher is safer but adds delay. The noise removal itself always adds 20 ms.">

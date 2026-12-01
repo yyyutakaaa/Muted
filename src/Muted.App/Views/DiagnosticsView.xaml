@@ -4,42 +4,42 @@
              xmlns:infrastructure="clr-namespace:Muted.App.Infrastructure"
              Foreground="{DynamicResource TextBrush}">
     <StackPanel>
-        <Grid Margin="0,14,0,20" infrastructure:Reveal.Delay="0">
+        <Grid Margin="0,16,0,20" infrastructure:Reveal.Delay="0">
             <StackPanel>
                 <TextBlock Style="{StaticResource PageTitleStyle}" Text="Setup check" />
-                <TextBlock Margin="0,5,0,0"
+                <TextBlock Margin="0,4,0,0"
                            Style="{StaticResource CaptionStyle}"
-                           Text="Checks your microphone, virtual cable, Windows format, RNNoise and live signal." />
+                           Text="Checks your microphone, virtual cable, Windows format, RNNoise and live signal" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <Button Style="{StaticResource TextButtonStyle}"
-                        Padding="14,10"
+                        Padding="16,12"
                         Command="{Binding CopyDiagnosticsCommand}"
                         Content="Copy report"
                         ToolTip="Copy the results as text, ready to paste into a bug report"
                         AutomationProperties.Name="Copy the diagnostic report" />
-                <Button Margin="10,0,0,0"
+                <Button Margin="12,0,0,0"
                         Style="{StaticResource TextButtonStyle}"
-                        Padding="14,10"
+                        Padding="16,12"
                         Command="{Binding ReportProblemCommand}"
                         Content="Report a problem"
                         ToolTip="Opens a GitHub bug report in your browser with these results filled in. Nothing is sent until you submit it."
                         AutomationProperties.Name="Report a problem on GitHub" />
-                <Button Margin="10,0,0,0"
+                <Button Margin="12,0,0,0"
                         Style="{StaticResource AccentButtonStyle}"
                         Command="{Binding RunDiagnosticsCommand}"
                         Content="Run checks" />
             </StackPanel>
         </Grid>
 
-        <Border Style="{StaticResource CardStyle}" Padding="22">
+        <Border Style="{StaticResource CardStyle}" Padding="24">
             <StackPanel>
                 <TextBlock Style="{StaticResource CardTitleStyle}" Text="{Binding DiagnosticStatus}" />
-                <TextBlock Margin="0,5,0,0"
+                <TextBlock Margin="0,4,0,0"
                            Style="{StaticResource CaptionStyle}"
                            Text="Speak normally during the signal test. Muted may start briefly and stops again when the test finishes." />
 
-                <ItemsControl Margin="0,6,0,0" ItemsSource="{Binding DiagnosticChecks}">
+                <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding DiagnosticChecks}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Border Padding="0,12" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
@@ -74,7 +74,7 @@
                                     </TextBlock>
                                     <StackPanel Grid.Column="1">
                                         <TextBlock FontSize="14" FontWeight="SemiBold" Text="{Binding Title}" />
-                                        <TextBlock Margin="0,3,0,0"
+                                        <TextBlock Margin="0,4,0,0"
                                                    Style="{StaticResource CaptionStyle}"
                                                    TextWrapping="Wrap"
                                                    Text="{Binding Detail}" />
@@ -87,7 +87,7 @@
             </StackPanel>
         </Border>
 
-        <Border Style="{StaticResource CardStyle}" Margin="0,16,0,0" Padding="22">
+        <Border Style="{StaticResource CardStyle}" Margin="0,16,0,0" Padding="24">
             <StackPanel>
                 <TextBlock Style="{StaticResource CardTitleStyle}" Text="Live pipeline" />
                 <Grid Margin="0,16,0,0">
@@ -112,15 +112,15 @@
             </StackPanel>
         </Border>
 
-        <Border Style="{StaticResource CardStyle}" Margin="0,16,0,24" Padding="22">
+        <Border Style="{StaticResource CardStyle}" Margin="0,16,0,24" Padding="24">
             <StackPanel>
                 <TextBlock Style="{StaticResource CardTitleStyle}" Text="Statistics" />
                 <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" Text="{Binding SessionText}" />
-                <DockPanel Margin="0,10,0,0">
-                    <Button DockPanel.Dock="Right" Style="{StaticResource TextButtonStyle}" Content="Reset totals" Command="{Binding ResetLifetimeCommand}" Margin="12,0,0,0" Padding="10,6" VerticalAlignment="Top" />
+                <DockPanel Margin="0,12,0,0">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource TextButtonStyle}" Content="Reset totals" Command="{Binding ResetLifetimeCommand}" Margin="12,0,0,0" Padding="12,8" VerticalAlignment="Top" />
                     <TextBlock Text="{Binding LifetimeText}" TextWrapping="Wrap" />
                 </DockPanel>
-                <TextBlock Style="{StaticResource CaptionStyle}" Margin="0,10,0,0" TextWrapping="Wrap"
+                <TextBlock Style="{StaticResource CaptionStyle}" Margin="0,12,0,0" TextWrapping="Wrap"
                            Text="The session covers the current or last audio run. The totals add up every run and are stored in the settings file as numbers only. No audio is stored." />
             </StackPanel>
         </Border>

@@ -11,11 +11,11 @@
                 <TextBlock Style="{StaticResource SettingsCardIntroStyle}"
                            Text="A starting point for the whole chain. Natural keeps pauses open, Gaming uses a tighter gate, Podcast levels your voice, Meeting adds echo cancellation and Warm Radio gives a full, close-up voice. Applying one briefly restarts running audio." />
                 <WrapPanel Margin="0,12,0,0">
-                    <Button Style="{StaticResource TextButtonStyle}" Content="Natural" Command="{Binding NaturalPresetCommand}" Margin="0,0,8,8" Padding="14,8" />
-                    <Button Style="{StaticResource TextButtonStyle}" Content="Gaming" Command="{Binding GamingPresetCommand}" Margin="0,0,8,8" Padding="14,8" />
-                    <Button Style="{StaticResource TextButtonStyle}" Content="Podcast" Command="{Binding PodcastPresetCommand}" Margin="0,0,8,8" Padding="14,8" />
-                    <Button Style="{StaticResource TextButtonStyle}" Content="Meeting" Command="{Binding MeetingPresetCommand}" Margin="0,0,8,8" Padding="14,8" />
-                    <Button Style="{StaticResource TextButtonStyle}" Content="Warm Radio" Command="{Binding WarmRadioPresetCommand}" Margin="0,0,8,8" Padding="14,8" />
+                    <Button Style="{StaticResource TextButtonStyle}" Content="Natural" Command="{Binding NaturalPresetCommand}" Margin="0,0,8,8" Padding="16,8" />
+                    <Button Style="{StaticResource TextButtonStyle}" Content="Gaming" Command="{Binding GamingPresetCommand}" Margin="0,0,8,8" Padding="16,8" />
+                    <Button Style="{StaticResource TextButtonStyle}" Content="Podcast" Command="{Binding PodcastPresetCommand}" Margin="0,0,8,8" Padding="16,8" />
+                    <Button Style="{StaticResource TextButtonStyle}" Content="Meeting" Command="{Binding MeetingPresetCommand}" Margin="0,0,8,8" Padding="16,8" />
+                    <Button Style="{StaticResource TextButtonStyle}" Content="Warm Radio" Command="{Binding WarmRadioPresetCommand}" Margin="0,0,8,8" Padding="16,8" />
                 </WrapPanel>
             </StackPanel>
         </Border>
@@ -26,7 +26,7 @@
                 <TextBlock Style="{StaticResource SettingsCardTitleStyle}" Text="Saved profiles" />
                 <TextBlock Style="{StaticResource SettingsCardIntroStyle}"
                            Text="Your devices and the whole chain under one name. Pick one to apply it; the tray menu lists them too. An imported profile keeps your own microphone and cable." />
-                <Grid Margin="0,14,0,0">
+                <Grid Margin="0,16,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -41,7 +41,7 @@
                     <Button x:Name="ProfileMenuButton"
                             Grid.Column="1"
                             Width="40" Height="40"
-                            Margin="10,0,0,0"
+                            Margin="12,0,0,0"
                             Padding="0"
                             Style="{StaticResource TextButtonStyle}"
                             Click="ProfileMenuButton_OnClick"
@@ -71,7 +71,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBox MaxLength="40" Text="{Binding NewProfileName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="New profile name" />
-                        <Button Grid.Column="1" Margin="10,0,0,0" Style="{StaticResource TextButtonStyle}" Padding="14,8" Command="{Binding SaveProfileCommand}" Content="Save" />
+                        <Button Grid.Column="1" Margin="12,0,0,0" Style="{StaticResource TextButtonStyle}" Padding="16,8" Command="{Binding SaveProfileCommand}" Content="Save" />
                     </Grid>
                 </controls:SettingRow>
             </StackPanel>
@@ -87,9 +87,9 @@
                 <ItemsControl Margin="0,12,0,0" ItemsSource="{Binding AutoProfileRules}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Padding="0,10" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
+                            <Border Padding="0,12" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
                                 <DockPanel>
-                                    <Button DockPanel.Dock="Right" Style="{StaticResource TextButtonStyle}" Content="Remove" Padding="10,4"
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource TextButtonStyle}" Content="Remove" Padding="12,4"
                                             Command="{Binding DataContext.RemoveAutoProfileRuleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             CommandParameter="{Binding}" />
                                     <TextBlock VerticalAlignment="Center" Text="{Binding Description}" />
@@ -112,9 +112,9 @@
                               AutomationProperties.Name="Program name" />
                     <ComboBox Grid.Column="2" ItemsSource="{Binding Profiles}" SelectedItem="{Binding NewRuleProfile}" DisplayMemberPath="Name"
                               AutomationProperties.Name="Profile to switch to" />
-                    <Button Grid.Column="3" Margin="10,0,0,0" Style="{StaticResource TextButtonStyle}" Content="Add" Padding="14,8" Command="{Binding AddAutoProfileRuleCommand}" />
+                    <Button Grid.Column="3" Margin="12,0,0,0" Style="{StaticResource TextButtonStyle}" Content="Add" Padding="16,8" Command="{Binding AddAutoProfileRuleCommand}" />
                 </Grid>
-                <TextBlock Margin="0,10,0,0" Style="{StaticResource CaptionStyle}" TextWrapping="Wrap" Text="{Binding AutoProfileStatus}" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Margin="0,12,0,0" Style="{StaticResource CaptionStyle}" TextWrapping="Wrap" Text="{Binding AutoProfileStatus}" AutomationProperties.LiveSetting="Polite" />
             </StackPanel>
         </Border>
     </StackPanel>

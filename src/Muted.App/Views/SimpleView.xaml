@@ -82,7 +82,7 @@
             </Button.Template>
         </Button>
         <!-- The headline is the state itself, so the biggest words on the screen are true. -->
-        <TextBlock Text="{Binding HomeHeadline}" FontSize="32" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,30,0,8" AutomationProperties.LiveSetting="Polite">
+        <TextBlock Text="{Binding HomeHeadline}" FontSize="32" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,32,0,8" AutomationProperties.LiveSetting="Polite">
             <TextBlock.Style>
                 <Style TargetType="TextBlock">
                     <Style.Triggers>
@@ -94,12 +94,12 @@
             </TextBlock.Style>
         </TextBlock>
         <TextBlock Text="{Binding HomeDetail}" FontSize="15" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="440" Foreground="{DynamicResource TextMutedBrush}" Visibility="{Binding HasHomeDetail, Converter={StaticResource BoolToVisibility}}"/>
-        <controls:BarWaveform Scope="{Binding Scope}" IsActive="{Binding IsRunning}" Accent="{DynamicResource AccentBrush}" Idle="{DynamicResource TextMutedBrush}" Height="52" MaxWidth="330" Margin="32,30,32,28"/>
+        <controls:BarWaveform Scope="{Binding Scope}" IsActive="{Binding IsRunning}" Accent="{DynamicResource AccentBrush}" Idle="{DynamicResource TextMutedBrush}" Height="52" MaxWidth="330" Margin="32,32,32,28"/>
         <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="16" Padding="20,16" MaxWidth="460">
             <StackPanel>
-                <TextBlock Text="Microphone" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,6"/>
+                <TextBlock Text="Microphone" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,8"/>
                 <ComboBox ItemsSource="{Binding InputDevices}" SelectedItem="{Binding SelectedInput}" DisplayMemberPath="DisplayName" IsEnabled="{Binding CanSelectInput}" AutomationProperties.Name="Microphone" ToolTip="{Binding MicrophoneLockedText}" ToolTipService.ShowOnDisabled="True"/>
-                <DockPanel Margin="0,14,0,0" ToolTip="{Binding StudioVoiceStatusText}">
+                <DockPanel Margin="0,16,0,0" ToolTip="{Binding StudioVoiceStatusText}">
                     <CheckBox DockPanel.Dock="Right" IsChecked="{Binding StudioVoice}" Style="{StaticResource ToggleStyle}" AutomationProperties.Name="Studio Voice"/>
                     <TextBlock VerticalAlignment="Center"><Run Text="Studio Voice"/><Run Text="  · noise and room echo" Foreground="{DynamicResource TextMutedBrush}"/></TextBlock>
                 </DockPanel>
@@ -109,10 +109,10 @@
                 Visibility="{Binding NeedsDeviceSetup, Converter={StaticResource BoolToVisibility}}"/>
         <Button Content="Test your voice" Click="Test_OnClick" HorizontalAlignment="Center" Style="{StaticResource TextButtonStyle}" Padding="28,12" Margin="0,24,0,0"/>
         <views:VoiceTestView x:Name="TestArea" Visibility="Collapsed" Margin="0,16,0,0"/>
-        <Border Margin="0,16,0,0" Padding="14" CornerRadius="10" Background="{DynamicResource DangerSurfaceBrush}" Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}">
+        <Border Margin="0,16,0,0" Padding="16" CornerRadius="10" Background="{DynamicResource DangerSurfaceBrush}" Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}">
             <StackPanel>
                 <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap"/>
-                <Button Content="Choose devices in Settings" Click="Settings_OnClick" Style="{StaticResource TextButtonStyle}" Margin="0,10,0,0"/>
+                <Button Content="Choose devices in Settings" Click="Settings_OnClick" Style="{StaticResource TextButtonStyle}" Margin="0,12,0,0"/>
             </StackPanel>
         </Border>
     </StackPanel>

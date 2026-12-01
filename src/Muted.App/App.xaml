@@ -41,8 +41,8 @@
                                     <ControlTemplate TargetType="ToggleButton">
                                         <Grid Background="Transparent">
                                             <Border x:Name="HoverTint" CornerRadius="8" Background="{DynamicResource TextBrush}" Opacity="0" />
-                                            <StackPanel Orientation="Horizontal" Margin="6,8">
-                                                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE76C;" FontSize="10" Margin="0,0,10,0" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                                            <StackPanel Orientation="Horizontal" Margin="8,8">
+                                                <TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE76C;" FontSize="10" Margin="0,0,12,0" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
                                                     <TextBlock.RenderTransform>
                                                         <RotateTransform x:Name="ChevronTurn" />
                                                     </TextBlock.RenderTransform>
@@ -155,7 +155,7 @@
                                 BorderBrush="{DynamicResource BorderStrongBrush}"
                                 BorderThickness="1"
                                 CornerRadius="8"
-                                Padding="11,8"
+                                Padding="12,8"
                                 Opacity="0"
                                 RenderTransformOrigin="0.5,0">
                             <Border.RenderTransform>
@@ -197,14 +197,14 @@
             <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="CornerRadius" Value="16" />
-            <Setter Property="Padding" Value="18" />
+            <Setter Property="Padding" Value="20" />
         </Style>
 
         <Style x:Key="InsetCardStyle" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="CornerRadius" Value="12" />
-            <Setter Property="Padding" Value="14,12" />
+            <Setter Property="Padding" Value="16,12" />
         </Style>
 
         <Style x:Key="PageTitleStyle" TargetType="TextBlock">
@@ -286,7 +286,7 @@
             <Setter Property="Background" Value="{DynamicResource SurfaceRaisedBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="12,7" />
+            <Setter Property="Padding" Value="12,8" />
             <Setter Property="MinHeight" Value="40" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Template">
@@ -352,10 +352,10 @@
                                    AllowsTransparency="True"
                                    Focusable="False"
                                    PopupAnimation="Fade">
-                                <Border Margin="0,5,0,0"
+                                <Border Margin="0,4,0,0"
                                         MinWidth="{Binding ActualWidth, ElementName=DropDownToggle}"
                                         MaxHeight="280"
-                                        Padding="5"
+                                        Padding="4"
                                         Background="{DynamicResource SurfaceRaisedBrush}"
                                         BorderBrush="{DynamicResource BorderBrush}"
                                         BorderThickness="1"
@@ -379,7 +379,7 @@
         <Style TargetType="ComboBoxItem">
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="Padding" Value="12,8" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -539,7 +539,7 @@
         <Style TargetType="CheckBox">
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Margin" Value="0,3" />
+            <Setter Property="Margin" Value="0,4" />
             <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
             <Setter Property="Template">
                 <Setter.Value>
@@ -572,7 +572,7 @@
                                 </Border>
                             </Grid>
                             <ContentPresenter Grid.Column="1"
-                                              Margin="10,0,0,0"
+                                              Margin="12,0,0,0"
                                               VerticalAlignment="Center"
                                               RecognizesAccessKey="True" />
                         </Grid>
@@ -586,10 +586,10 @@
                                         <Storyboard>
                                             <DoubleAnimation Storyboard.TargetName="Fill" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12" />
                                             <DoubleAnimation Storyboard.TargetName="FillScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.26">
-                                                <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.8" /></DoubleAnimation.EasingFunction>
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
                                             </DoubleAnimation>
                                             <DoubleAnimation Storyboard.TargetName="FillScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.26">
-                                                <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.8" /></DoubleAnimation.EasingFunction>
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
                                             </DoubleAnimation>
                                         </Storyboard>
                                     </BeginStoryboard>
@@ -628,7 +628,7 @@
                                     CornerRadius="12"
                                     Opacity="0" />
                             <Ellipse x:Name="ThumbGlow"
-                                     Width="18" Height="18" Margin="3"
+                                     Width="18" Height="18" Margin="4"
                                      HorizontalAlignment="Left"
                                      Fill="{DynamicResource AccentBrush}"
                                      Opacity="0"
@@ -641,7 +641,7 @@
                                 </Ellipse.RenderTransform>
                             </Ellipse>
                             <Ellipse x:Name="Thumb"
-                                     Width="18" Height="18" Margin="3"
+                                     Width="18" Height="18" Margin="4"
                                      HorizontalAlignment="Left"
                                      Fill="{DynamicResource ToggleThumbBrush}"
                                      RenderTransformOrigin="0.5,0.5">
@@ -660,7 +660,7 @@
                                                              To="{StaticResource ToggleThumbTravel}"
                                                              Duration="0:0:0.28">
                                                 <DoubleAnimation.EasingFunction>
-                                                    <BackEase EasingMode="EaseOut" Amplitude="0.9" />
+                                                    <CubicEase EasingMode="EaseOut" />
                                                 </DoubleAnimation.EasingFunction>
                                             </DoubleAnimation>
                                             <DoubleAnimation Storyboard.TargetName="GlowShift"
@@ -668,7 +668,7 @@
                                                              To="{StaticResource ToggleThumbTravel}"
                                                              Duration="0:0:0.28">
                                                 <DoubleAnimation.EasingFunction>
-                                                    <BackEase EasingMode="EaseOut" Amplitude="0.9" />
+                                                    <CubicEase EasingMode="EaseOut" />
                                                 </DoubleAnimation.EasingFunction>
                                             </DoubleAnimation>
                                             <DoubleAnimation Storyboard.TargetName="TrackOn"
@@ -707,7 +707,7 @@
                                                              To="0"
                                                              Duration="0:0:0.24">
                                                 <DoubleAnimation.EasingFunction>
-                                                    <BackEase EasingMode="EaseOut" Amplitude="0.5" />
+                                                    <CubicEase EasingMode="EaseOut" />
                                                 </DoubleAnimation.EasingFunction>
                                             </DoubleAnimation>
                                             <DoubleAnimation Storyboard.TargetName="GlowShift"
@@ -715,7 +715,7 @@
                                                              To="0"
                                                              Duration="0:0:0.24">
                                                 <DoubleAnimation.EasingFunction>
-                                                    <BackEase EasingMode="EaseOut" Amplitude="0.5" />
+                                                    <CubicEase EasingMode="EaseOut" />
                                                 </DoubleAnimation.EasingFunction>
                                             </DoubleAnimation>
                                             <DoubleAnimation Storyboard.TargetName="TrackOn"
@@ -740,7 +740,7 @@
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="14,8" />
+            <Setter Property="Padding" Value="16,8" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
             <Setter Property="Template">
@@ -808,14 +808,14 @@
                                                              Storyboard.TargetProperty="ScaleX"
                                                              To="1" Duration="0:0:0.24">
                                                 <DoubleAnimation.EasingFunction>
-                                                    <BackEase EasingMode="EaseOut" Amplitude="0.6" />
+                                                    <CubicEase EasingMode="EaseOut" />
                                                 </DoubleAnimation.EasingFunction>
                                             </DoubleAnimation>
                                             <DoubleAnimation Storyboard.TargetName="ButtonScale"
                                                              Storyboard.TargetProperty="ScaleY"
                                                              To="1" Duration="0:0:0.24">
                                                 <DoubleAnimation.EasingFunction>
-                                                    <BackEase EasingMode="EaseOut" Amplitude="0.6" />
+                                                    <CubicEase EasingMode="EaseOut" />
                                                 </DoubleAnimation.EasingFunction>
                                             </DoubleAnimation>
                                         </Storyboard>
@@ -837,7 +837,7 @@
             <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource BackgroundBrush}" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Padding" Value="18,10" />
+            <Setter Property="Padding" Value="20,12" />
         </Style>
 
         <Style x:Key="HotkeyBoxStyle" TargetType="controls:HotkeyBox" BasedOn="{StaticResource TextButtonStyle}">
@@ -862,7 +862,7 @@
                         <Border x:Name="NavSurface"
                                 Background="Transparent"
                                 CornerRadius="10"
-                                Padding="14,10"
+                                Padding="16,12"
                                 Margin="0,2">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -914,7 +914,7 @@
                                                              Storyboard.TargetProperty="ScaleY"
                                                              To="1" Duration="0:0:0.32">
                                                 <DoubleAnimation.EasingFunction>
-                                                    <BackEase EasingMode="EaseOut" Amplitude="1.1" />
+                                                    <CubicEase EasingMode="EaseOut" />
                                                 </DoubleAnimation.EasingFunction>
                                             </DoubleAnimation>
                                         </Storyboard>
@@ -952,7 +952,7 @@
                                 BorderBrush="{DynamicResource BorderBrush}"
                                 BorderThickness="1"
                                 CornerRadius="9"
-                                Padding="14,7"
+                                Padding="16,8"
                                 Margin="0,0,8,0">
                             <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}" />
                         </Border>
@@ -1024,7 +1024,7 @@
                                 BorderBrush="{DynamicResource BorderStrongBrush}"
                                 BorderThickness="1"
                                 CornerRadius="10"
-                                Padding="5"
+                                Padding="4"
                                 MinWidth="210">
                             <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" />
                         </Border>
@@ -1040,7 +1040,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="MenuItem">
-                        <Border x:Name="ItemSurface" Background="Transparent" CornerRadius="7" Padding="10,7">
+                        <Border x:Name="ItemSurface" Background="Transparent" CornerRadius="7" Padding="12,8">
                             <ContentPresenter ContentSource="Header" TextElement.Foreground="{TemplateBinding Foreground}" />
                         </Border>
                         <ControlTemplate.Triggers>
@@ -1061,7 +1061,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Separator">
-                        <Border Height="1" Margin="6,5" Background="{DynamicResource BorderBrush}" />
+                        <Border Height="1" Margin="8,4" Background="{DynamicResource BorderBrush}" />
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -1070,7 +1070,7 @@
         <!-- Every settings page is built from the same three pieces: a card, a card
              title, and SettingRows split by a divider. -->
         <Style x:Key="SettingsCardStyle" TargetType="Border" BasedOn="{StaticResource CardStyle}">
-            <Setter Property="Padding" Value="22,20" />
+            <Setter Property="Padding" Value="24,20" />
             <Setter Property="Margin" Value="0,0,0,16" />
         </Style>
 
@@ -1096,7 +1096,7 @@
         <Style x:Key="SectionIntroStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionStyle}">
             <Setter Property="FontSize" Value="14" />
             <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Margin" Value="0,6,0,20" />
+            <Setter Property="Margin" Value="0,8,0,20" />
         </Style>
 
         <!-- A settings card that folds shut. The header holds the card's title, a one-line
@@ -1117,7 +1117,7 @@
                                               AutomationProperties.Name="Show or hide this card">
                                     <ToggleButton.Template>
                                         <ControlTemplate TargetType="ToggleButton">
-                                            <Border x:Name="HeaderSurface" Background="Transparent" CornerRadius="16" Padding="22,18">
+                                            <Border x:Name="HeaderSurface" Background="Transparent" CornerRadius="16" Padding="24,20">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*" />
@@ -1154,7 +1154,7 @@
                                         </ControlTemplate>
                                     </ToggleButton.Template>
                                 </ToggleButton>
-                                <StackPanel x:Name="Body" Margin="22,0,22,20" Visibility="Collapsed">
+                                <StackPanel x:Name="Body" Margin="24,0,24,20" Visibility="Collapsed">
                                     <Rectangle Style="{StaticResource RowDividerStyle}" Margin="0,0,0,16" />
                                     <ContentPresenter />
                                 </StackPanel>
@@ -1193,7 +1193,7 @@
         <Style x:Key="CardHeaderTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource CardTitleStyle}" />
 
         <Style x:Key="CardHeaderSummaryStyle" TargetType="TextBlock" BasedOn="{StaticResource CaptionStyle}">
-            <Setter Property="Margin" Value="0,3,0,0" />
+            <Setter Property="Margin" Value="0,4,0,0" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
 
@@ -1234,7 +1234,7 @@
                                     </StackPanel>
                                 </DockPanel>
                                 <TextBlock x:Name="Description"
-                                           Margin="0,3,0,0"
+                                           Margin="0,4,0,0"
                                            Style="{StaticResource CaptionStyle}"
                                            TextWrapping="Wrap"
                                            Text="{TemplateBinding Description}" />

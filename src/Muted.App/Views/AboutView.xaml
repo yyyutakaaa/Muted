@@ -8,12 +8,12 @@
         <StackPanel>
             <StackPanel Orientation="Horizontal">
                 <Image Width="40" Height="40" Source="pack://siteoforigin:,,,/icon.ico" Stretch="Uniform" />
-                <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
                     <TextBlock Style="{StaticResource CardTitleStyle}" Text="Muted" />
                     <TextBlock x:Name="VersionText" Margin="0,2,0,0" Style="{StaticResource CaptionStyle}" />
                 </StackPanel>
             </StackPanel>
-            <TextBlock Margin="0,14,0,0"
+            <TextBlock Margin="0,16,0,0"
                        Style="{StaticResource CaptionStyle}"
                        LineHeight="20"
                        TextWrapping="Wrap"
@@ -21,7 +21,7 @@
             <Rectangle Style="{StaticResource RowDividerStyle}" />
             <controls:SettingRow Title="Support Muted"
                                  Description="Muted is free and always will be. If it's useful to you, a coffee helps keep it maintained.">
-                <Button Style="{StaticResource TextButtonStyle}" Padding="16,9" Click="SupportButton_OnClick" Content="Buy me a coffee"
+                <Button Style="{StaticResource TextButtonStyle}" Padding="16,8" Click="SupportButton_OnClick" Content="Buy me a coffee"
                         AutomationProperties.Name="Support Muted on Buy Me a Coffee" />
             </controls:SettingRow>
             <Rectangle Style="{StaticResource RowDividerStyle}" />

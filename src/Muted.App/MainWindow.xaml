@@ -49,8 +49,8 @@
                                 </Trigger.EnterActions>
                                 <Trigger.ExitActions>
                                     <BeginStoryboard><Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="IconScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.26"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.7"/></DoubleAnimation.EasingFunction></DoubleAnimation>
-                                        <DoubleAnimation Storyboard.TargetName="IconScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.26"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.7"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="IconScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.26"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction></DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="IconScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.26"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction></DoubleAnimation>
                                     </Storyboard></BeginStoryboard>
                                 </Trigger.ExitActions>
                             </Trigger>
@@ -63,7 +63,7 @@
     </Window.Resources>
     <Border Background="{DynamicResource BackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="16">
         <Grid>
-        <Grid Margin="26,16,26,24">
+        <Grid Margin="28,16,28,24">
             <Grid.RowDefinitions>
                 <RowDefinition Height="48"/>
                 <RowDefinition Height="*"/>
@@ -90,7 +90,7 @@
                 <ContentControl x:Name="PageHost" HorizontalContentAlignment="Stretch"/>
             </ScrollViewer>
         </Grid>
-        <TextBlock x:Name="VersionLabel" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,14,5" FontSize="11" LineHeight="13" TextAlignment="Right" IsHitTestVisible="False" Style="{StaticResource CaptionStyle}" AutomationProperties.Name="Muted version"/>
+        <TextBlock x:Name="VersionLabel" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,4" FontSize="11" LineHeight="13" TextAlignment="Right" IsHitTestVisible="False" Style="{StaticResource CaptionStyle}" AutomationProperties.Name="Muted version"/>
         </Grid>
     </Border>
 </Window>
