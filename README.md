@@ -23,9 +23,9 @@ free, no account, no cloud, no telemetry.
 The home screen is the only thing most people need. The Advanced page has the
 rest.
 
-| Sound | Processing | Fine-tune |
+| Sound | Processing | Profiles |
 |-------|------------|-----------|
-| <img src="docs/images/sound.webp" alt="The Sound page: Studio Voice with the Classic, Balanced and Maximum models, voice level and echo cancellation" width="260"> | <img src="docs/images/processing.webp" alt="The Processing page: noise suppression, echo cancellation, voice gate, microphone boost and Tune to my voice" width="260"> | <img src="docs/images/finetune.webp" alt="The Fine-tune page: preset, input and output gain, high-pass filter, limiter, noise reduction strength and gate settings" width="260"> |
+| <img src="docs/images/sound.webp" alt="The Sound page: Studio Voice with the Classic, Balanced and Maximum models, natural room tone, stepping down when the PC is busy and the voice level" width="260"> | <img src="docs/images/processing.webp" alt="The Processing page: echo cancellation, voice gate, levels, shout guard, warm radio voice and buffer size" width="260"> | <img src="docs/images/profiles.webp" alt="The Profiles page: presets, saved profiles and automatic profiles" width="260"> |
 
 The version number sits in the bottom right corner of the window, on every page.
 
