@@ -103,4 +103,4 @@ Compress-Archive -Path (Join-Path $output '*') -DestinationPath $archive -Compre
 
 Write-Host "Published Muted to $output"
 Write-Host "Archive: $archive"
-Write-Host ("Mode: " + $(if ($SelfContained) { 'self-contained' } else { 'framework-dependent (.NET 9 Desktop Runtime)' }))
+Write-Host ("Mode: " + $(if ($SelfContained) { 'self-contained' } else { 'framework-dependent (.NET 10 Desktop Runtime)' }))

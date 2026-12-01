@@ -34,6 +34,10 @@ workflow puts that section at the top of the GitHub release notes.
   already use Muted, your setting stays as it is. Its description now says what
   it does: it can turn the microphone down and back up, and it saves what it
   changes.
+- **Muted runs on .NET 10.** .NET 9, which the earlier versions carried inside
+  them, stopped getting security fixes in November 2026. Nothing changes in how
+  you install or use Muted; the runtime is still inside the installer and the
+  zip.
 - **Starting with Windows is one switch.** The box in the installer and the
   setting in the app were two separate things that did not know about each
   other. The installer now sets the same switch as Settings, Startup, and an
