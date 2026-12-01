@@ -27,7 +27,7 @@
             <Rectangle Style="{StaticResource RowDividerStyle}" />
             <TextBlock Style="{StaticResource CaptionStyle}"
                        TextWrapping="Wrap"
-                       Text="Source available under the PolyForm Noncommercial License 1.0.0. Bundled: RNNoise (BSD-3-Clause), NAudio (MIT), ONNX Runtime (MIT), DeepFilterNet (MIT), DPDFNet (Apache-2.0), Whisper (MIT) and WeSpeaker (Apache-2.0). See LICENSE and THIRD-PARTY-NOTICES.md." />
+                       Text="Open source under the MIT License. Bundled: RNNoise (BSD-3-Clause), NAudio (MIT), ONNX Runtime (MIT), DeepFilterNet (MIT), DPDFNet (Apache-2.0), Whisper (MIT) and WeSpeaker (Apache-2.0). See LICENSE.txt and THIRD-PARTY-NOTICES.md." />
         </StackPanel>
     </Border>
 </UserControl>

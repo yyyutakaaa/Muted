@@ -3,7 +3,7 @@
 [![Latest release](https://img.shields.io/github/v/release/yyyutakaaa/Muted)](https://github.com/yyyutakaaa/Muted/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/yyyutakaaa/Muted/total)](https://github.com/yyyutakaaa/Muted/releases)
 [![CI](https://github.com/yyyutakaaa/Muted/actions/workflows/ci.yml/badge.svg)](https://github.com/yyyutakaaa/Muted/actions/workflows/ci.yml)
-[![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial-violet)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-violet)](LICENSE)
 
 Muted is a small Windows app that runs your microphone through
 [RNNoise](https://github.com/xiph/rnnoise), locally, before Discord, Teams, or
@@ -36,7 +36,7 @@ The version number sits in the bottom right corner of the window, on every page.
 | Works on any PC, no RTX card      | yes   | no, needs RTX    | yes          |
 | No account or sign-in             | yes   | yes              | no           |
 | Free without time limits          | yes   | yes              | paid plans   |
-| Source code you can read          | yes   | no               | no           |
+| Open source                       | yes   | no               | no           |
 | Cleans your microphone            | yes   | yes              | yes          |
 | Cleans what you hear              | yes   | yes              | yes          |
 | Echo cancellation for speakers    | yes   | yes              | yes          |
@@ -168,15 +168,13 @@ it maintained: [buymeacoffee.com/yyyutakaaa](https://www.buymeacoffee.com/yyyuta
 
 ## License
 
-Muted is source available under the
-[PolyForm Noncommercial License 1.0.0](LICENSE). You can read the code, use
-Muted for yourself, and build on it for noncommercial purposes. Keep the
-copyright notice and a copy of the license with it. You may not use it
-commercially, or sell it, without my permission. For that, open a
-[discussion](https://github.com/yyyutakaaa/Muted/discussions) or contact me.
+Muted is open source under the [MIT License](LICENSE). Use it wherever you
+talk: at home, in calls for your work and on a stream you earn money with. You
+can read the code, change it and share it, as long as the copyright notice and
+the license stay with it.
 
-Versions up to and including 0.9.1 were released under the MIT License, and
-those releases stay MIT.
+The 0.10.0 betas carried the PolyForm Noncommercial License. Every release from
+here on is MIT again, like 0.9.1 and everything before it.
 
 RNNoise (BSD-3-Clause), NAudio (MIT) and the other bundled components keep their
 own licenses, see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and the
