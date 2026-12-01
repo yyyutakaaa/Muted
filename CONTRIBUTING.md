@@ -6,7 +6,7 @@ are all welcome.
 ## Before you start
 
 - **A bug?** Open a [bug report](https://github.com/yyyutakaaa/Muted/issues/new?template=bug_report.yml).
-  The quickest way is **Settings → Check setup → Report a problem** in the app,
+  The quickest way is **Settings → Help → Check setup → Report a problem** in the app,
   which fills in your setup for you.
 - **Stuck on setup?** Ask in [Discussions](https://github.com/yyyutakaaa/Muted/discussions).
   Most problems are the virtual cable or the 48 kHz format; see

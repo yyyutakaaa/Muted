@@ -5,7 +5,7 @@
 [![CI](https://github.com/yyyutakaaa/Muted/actions/workflows/ci.yml/badge.svg)](https://github.com/yyyutakaaa/Muted/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-violet)](LICENSE)
 
-Muted is a small Windows app that runs your microphone through
+Muted is a Windows app that runs your microphone through
 [RNNoise](https://github.com/xiph/rnnoise), locally, before Discord, Teams, or
 your game ever hears the signal. Fan noise, mic hiss, and keyboard clatter get
 filtered out along the way. Studio Voice goes further and takes out room
@@ -40,10 +40,19 @@ The version number sits in the bottom right corner of the window, on every page.
 | Cleans your microphone            | yes   | yes              | yes          |
 | Cleans what you hear              | yes   | yes              | yes          |
 | Echo cancellation for speakers    | yes   | yes              | yes          |
+| Works without a virtual cable     | no    | yes              | yes          |
+| Signed, no Windows warning        | no    | yes              | yes          |
 
-Muted needs a virtual audio cable, like the free VB-CABLE, because Windows only
-lets signed drivers add a new microphone. The setup guide inside the app walks
-you through it.
+Where Muted is the weaker choice: it needs a virtual audio cable, like the free
+VB-CABLE, because Windows only lets signed drivers add a new microphone. The
+setup guide inside the app walks you through it, but it is an extra step the
+others do not have. The installer is not code signed yet, so Windows warns
+before it runs (see [Install](#install)).
+
+If you only talk in Discord, the Krisp noise suppression built into Discord is
+already there and needs no setup. Muted is for when you want the same clean
+microphone in every app, including games and meetings, with nothing leaving
+your PC and no account.
 
 ## Install
 
@@ -58,6 +67,34 @@ you through it.
   ```
 
 - **Portable**: unzip `Muted-win-x64.zip` anywhere and run `Muted.exe`.
+
+The download is about 170 MB, because the AI models for Studio Voice, Tune to
+my voice and Only my voice are inside it. Nothing is downloaded later.
+
+### "Windows protected your PC"
+
+The installer is not code signed, so Windows SmartScreen shows a blue
+"Windows protected your PC" window the first time. Signing costs money or needs
+a project with more users than Muted has today; it is planned. Until then:
+
+1. Check that the file is the one from this repository. Every release has a
+   `Muted-Setup-x.y.z.exe.sha256` file next to the installer. In PowerShell:
+
+   ```powershell
+   Get-FileHash .\Muted-Setup-x.y.z.exe -Algorithm SHA256
+   ```
+
+   The hash must be the same as the one in the `.sha256` file.
+2. In the blue window, choose **More info**, then **Run anyway**.
+
+The installer and the app are built from this repository by GitHub Actions; the
+[release workflow](.github/workflows/release.yml) shows every step.
+
+### Uninstall
+
+Use **Settings → Apps** in Windows, or `scoop uninstall muted`. The uninstaller
+closes Muted, turns off starting with Windows and asks whether to remove your
+settings in `%LOCALAPPDATA%\Muted` as well.
 
 ## Getting started
 
@@ -79,7 +116,8 @@ virtual cable you've already installed, like [VB-CABLE](https://vb-audio.com/Cab
 
 Muted deliberately refuses to start into regular speakers or a headset.
 Without that guard, a missing cable at autostart could quietly feed your own
-output back into your microphone. Full setup, the 48 kHz requirement, and
+output back into your microphone. If Muted does not recognise your cable by
+its name, turn on **This is my virtual cable** under Settings → Devices. Full setup, the 48 kHz requirement, and
 troubleshooting live in [docs/VIRTUAL-CABLE.md](docs/VIRTUAL-CABLE.md).
 
 Turn off your call app's built-in noise suppression if you hear pumping or
@@ -97,8 +135,9 @@ one.
 - **Voice gate, automatic level, high-pass and a limiter**, plus a shout guard
   that catches a shout before its first loud sample.
 - **Tune to my voice**: a short calibration that sets boost, gate and limits for
-  you, and can keep adjusting while you talk. It listens to what you read, so it
-  moves on as soon as you are done.
+  you, and can keep adjusting while you talk if you turn that on. It listens to
+  what you read, so it moves on as soon as you are done. The sentence to read is
+  in English.
 - **Only my voice**: once the calibration has learned your voice, Muted holds
   other voices back, like the TV or someone behind you, while you are not
   talking.
@@ -137,8 +176,14 @@ Muted processes your audio on your own PC. It has no account and no telemetry,
 and it never uploads audio. Recordings stay in memory until you save one
 yourself.
 
+Tune to my voice stores a voice profile for Only my voice: a list of 512
+numbers that describes how your voice sounds, in `settings.json` in
+`%LOCALAPPDATA%\Muted` on your PC. It is not audio, it never leaves your PC, and
+calibrating again or Reset everything replaces or removes it.
+
 The only network request Muted makes on its own is the update check: when it
-starts, it asks the public GitHub API whether a newer release exists. That
+starts, and every six hours while it runs, it asks the public GitHub API whether
+a newer release exists. That
 request carries no personal data, only what every web request does, such as
 your IP address. Downloading an update happens only after you approve it.
 GitHub's [privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)
@@ -147,7 +192,7 @@ your browser; nothing is sent until you submit it yourself.
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome. In Muted, **Settings → Check
+Bug reports, ideas and pull requests are welcome. In Muted, **Settings → Help → Check
 setup → Report a problem** opens a bug report with your setup filled in. For questions, use
 [Discussions](https://github.com/yyyutakaaa/Muted/discussions).
 

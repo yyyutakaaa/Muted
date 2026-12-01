@@ -40,13 +40,18 @@ too.
 - Check **Settings → Privacy & security → Microphone** and allow desktop apps
   to use the microphone.
 - Restart your call app if you installed the cable after starting it.
-- Muted only starts into a recognised virtual cable. That stops it from
-  feeding your own sound back into your microphone when a saved cable is
-  missing and Windows falls back to your speakers.
-- Settings are stored in `%LOCALAPPDATA%\Muted\settings.json`. Delete that
-  file while Muted is closed to reset everything.
+- Muted only starts into a virtual cable. That stops it from feeding your own
+  sound back into your microphone when a saved cable is missing and Windows
+  falls back to your speakers. It knows VB-CABLE, VoiceMeeter, Virtual Audio
+  Cable and SteelSeries Sonar by name. For any other cable, pick it under
+  **Settings → Devices → Cable output** and turn on **This is my virtual
+  cable**.
+- If your microphone drops out, Muted keeps trying to reconnect and tells you
+  from the tray when it stops and when it is back.
+- Settings are stored in `%LOCALAPPDATA%\Muted\settings.json`. **Settings →
+  Help → Reset everything** starts over.
 - Errors are logged to `%LOCALAPPDATA%\Muted\Muted.log`.
-- Still stuck? Use **Settings → Check setup → Report a problem**, or ask in
+- Still stuck? Use **Settings → Help → Check setup → Report a problem**, or ask in
   [Discussions](https://github.com/yyyutakaaa/Muted/discussions).
 
 The cable driver is not bundled with Muted and falls under its vendor's

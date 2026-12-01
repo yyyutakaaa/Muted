@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Muted: free noise cancelling for your Windows microphone</title>
-  <meta name="description" content="Muted removes fan noise, hiss and keyboard clatter from your microphone with RNNoise, on your own PC, before Discord, Teams or your game hears it. Free, open source, no account.">
+  <meta name="description" content="Muted removes fan noise, hiss, keyboard clatter and room echo from your microphone, on your own PC, before Discord, Teams or your game hears it. Free, open source, no account.">
   <meta property="og:title" content="Muted: free noise cancelling for your Windows microphone">
-  <meta property="og:description" content="Local RNNoise noise suppression for Discord, Teams and games. Free, open source, no account, no cloud.">
-  <meta property="og:image" content="https://yyyutakaaa.github.io/Muted/images/muted-dashboard.png">
+  <meta property="og:description" content="Noise and room echo removed from your microphone, on your own PC, for Discord, Teams and games. Free, open source, no account, no cloud.">
+  <meta property="og:image" content="https://yyyutakaaa.github.io/Muted/images/home.webp">
   <style>
     :root {
       --bg: #08070c;
@@ -51,7 +51,7 @@
 <main>
   <div class="logo">muted<span>.</span></div>
   <h1>Your voice, without the fan, the hiss or the keyboard.</h1>
-  <p class="lead">Muted runs your microphone through RNNoise on your own PC, before Discord, Teams or your game hears it. It can clean what you hear from others too. Free and open source, with no account and no cloud.</p>
+  <p class="lead">Muted cleans your microphone on your own PC, before Discord, Teams or your game hears it. Studio Voice takes out room echo as well. Free and open source, with no account and no cloud.</p>
   <div class="actions">
     <a class="button primary" href="https://github.com/yyyutakaaa/Muted/releases/latest">Download for Windows</a>
     <a class="button" href="https://github.com/yyyutakaaa/Muted">Source on GitHub</a>
@@ -61,9 +61,11 @@
        alt="Muted's home screen with the power button, the microphone picker, the Studio Voice switch and a Test your voice button.">
 
   <div class="grid">
-    <div class="card"><h2>Any PC</h2><p>No RTX card needed. RNNoise runs on the CPU and adds 20 ms.</p></div>
+    <div class="card"><h2>Any PC</h2><p>No RTX card needed. Everything runs on the processor, and the standard noise removal adds 20 ms.</p></div>
+    <div class="card"><h2>Studio Voice</h2><p>AI noise removal that also takes the room out of your voice. Three models, from light to maximum detail.</p></div>
+    <div class="card"><h2>Only my voice</h2><p>Muted learns your voice and holds back the TV or someone behind you while you are not talking.</p></div>
     <div class="card"><h2>Speakers are fine</h2><p>Echo cancellation subtracts what your speakers play, so a headset is optional.</p></div>
-    <div class="card"><h2>Hear the difference</h2><p>Hold A/B, or save one file with your voice before and after.</p></div>
+    <div class="card"><h2>Hear the difference</h2><p>Record a voice test and save one file with your voice before and after.</p></div>
     <div class="card"><h2>Made for games</h2><p>Push to talk, a mute indicator on top of your game, and profiles that switch per game.</p></div>
   </div>
 
@@ -75,6 +77,9 @@
     <li><strong>In your call app</strong>, choose <code>CABLE Output</code> as the microphone.</li>
   </ol>
   <p class="lead">Or with Scoop: <code>scoop bucket add muted https://github.com/yyyutakaaa/Muted</code> then <code>scoop install muted/muted</code>.</p>
+
+  <h2>About the Windows warning</h2>
+  <p class="lead">The installer is not code signed yet, so Windows shows "Windows protected your PC" the first time. Choose <strong>More info</strong>, then <strong>Run anyway</strong>. Every release comes with a SHA-256 checksum, and the <a href="https://github.com/yyyutakaaa/Muted#windows-protected-your-pc">README</a> shows how to check it first.</p>
 
   <footer><a href="https://github.com/yyyutakaaa/Muted/blob/master/LICENSE">MIT licensed</a>. RNNoise by Xiph.org. Muted is free and always will be; a <a href="https://www.buymeacoffee.com/yyyutakaaa">coffee</a> helps keep it maintained. <a href="https://github.com/yyyutakaaa/Muted#privacy">Privacy</a></footer>
 </main>

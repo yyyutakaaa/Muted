@@ -102,6 +102,24 @@ happen outside the realtime chain. Playback uses a separate WASAPI render path
 to a listening device and mutes the microphone output for the duration. Without
 an export, a clip only lives in memory.
 
+## Studio Voice and the speech models
+
+Studio Voice replaces RNNoise's output with one of three ONNX models, run on the
+processor with ONNX Runtime: DeepFilterNet3 (`DeepFilterProcessor`) and DPDFNet 2
+and 8 (`DpdfNetProcessor`). `StudioVoiceHost` loads a model in the background,
+crossfades when the model changes, and steps down from DPDFNet 8 to DPDFNet 2
+while frames come late. RNNoise keeps running next to it: its speech probability
+drives the voice gate, and it is the fallback when a model cannot load. The
+models add 50 ms of delay.
+
+Two more models run outside the realtime path, under `Speech`: Whisper tiny.en
+(`WhisperRecognizer`) hears the sentence during Tune to my voice, and WeSpeaker
+CAM++ (`SpeakerEmbedder`, `SpeakerVerifier`) turns a voice into 512 numbers for
+Only my voice.
+
+Every model file has a `.sha256` next to it. The build and the release check the
+files against those hashes, so a changed model never ships unnoticed.
+
 ## Echo cancellation
 
 The reference is a WASAPI loopback of the render endpoint the user listens to.

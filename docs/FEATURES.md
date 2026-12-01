@@ -41,7 +41,7 @@ each with its on/off switch in the header.
 
 ## Shortcuts
 
-Assign a push-to-talk key under **Advanced → Keyboard shortcuts** and Muted stays muted until you
+Assign a push-to-talk key under **Advanced → Shortcuts** and Muted stays muted until you
 hold it. Push to mute is the opposite. There are also shortcuts for mute,
 RNNoise, starting and stopping, and bringing the window back.
 
@@ -93,11 +93,22 @@ not run on DirectML at all.
 
 ### Tune to my voice and Only my voice
 
-Tune to my voice asks you to stay quiet for a moment, read a sentence aloud and
-then say one thing loudly. Whisper tiny.en listens on your PC and shows what it
-heard. Each step ends as soon as you are done: when the end of the sentence is
-heard, and when the loud phrase is said. If speech recognition can't run, a
-pause after enough speech ends a step. Nothing is uploaded.
+**Tune to my voice**, under Advanced, Your voice, is a guided calibration. It
+asks you to stay quiet for four seconds, read a sentence aloud and then say one
+thing loudly. Whisper tiny.en listens on your PC and shows what it heard, so the
+sentence is in English. Each step ends as soon as you are done: when the end of
+the sentence is heard, and when the loud phrase is said. If speech recognition
+can't run, a pause after enough speech ends a step. Nothing is uploaded.
+
+Muted records the raw microphone and RNNoise's speech probability in memory,
+then measures the room noise, your speech level and peaks, your pitch, how sharp
+your s sounds are and how much your level varies. From that it sets the voice
+gate, the high-pass, the shout limit (between your normal peaks and your shout)
+and the warm-voice amounts. It turns the microphone down when it is too hot
+(normal peaks below -3 dBFS) and never boosts it: quiet speech gets up to 6 dB
+of voice level after the noise removal instead, and when that is not enough
+Muted says how much to raise the microphone in the Windows sound settings. The
+result plays straight away; **Keep** or **Undo**.
 
 The calibration also learns how your voice sounds. That is a list of 512
 numbers, a voice embedding from WeSpeaker's CAM++ model, stored in your
@@ -114,21 +125,15 @@ comes along with yours. A new voice can get through for about a second before
 it is recognised. And when the check is unsure, it lets the sound through
 rather than cut you off. **Forget my voice** deletes the profile.
 
-**Tune to my voice** is a guided calibration: four seconds of silence, the
-sentence read normally, then one loud phrase. Muted records the raw microphone and
-RNNoise's speech probability in memory, then measures the room noise, your speech
-level and peaks, your pitch, how sharp your s sounds are and how much your level
-varies. From that it sets the microphone boost (speech at -22 dBFS, normal peaks
-below -3 dBFS), the voice gate, the high-pass, the shout limit (between your normal
-peaks and your shout) and the warm-voice amounts. The result plays straight away;
-**Keep** or **Undo**. Nothing leaves the computer.
-
-**Keep tuning while I talk** follows your speech level and the room while you talk,
-and every eight seconds at most nudges the microphone boost (up to 1.5 dB per step,
-never more than 6 dB from where it started) and the voice gate (up to 0.05 per
-step, within 0.2). It ignores moments when the shout guard is blocking, and never
-changes the shout guard or the warm voice. Applying a profile or calibrating sets a
-new starting point.
+**Keep tuning while I talk** is off unless you turn it on. It follows your speech
+level and the room while you talk, and every eight seconds at most nudges the
+microphone level (up to 1.5 dB per step, never more than 6 dB from where it
+started) and the voice gate (up to 0.05 per step, within 0.2). It can turn the
+microphone down and back up, but never adds boost you did not set yourself. The
+changes are saved like any other setting. It ignores moments when the shout guard
+is blocking, never changes the shout guard or the warm voice, and does nothing
+while Studio Voice is on. Applying a profile or calibrating sets a new starting
+point.
 
 **Warm radio voice** gives a full, close-up, smooth sound. Five sliders shape it:
 warmth (a low shelf around 150 Hz), proximity (a bump around 220 Hz and a slight dip
@@ -144,17 +149,18 @@ that far ahead and is fully closed before the first loud sample; it then holds f
 400 ms and fades back in over 150 ms. Presets never switch it off.
 
 Voice presets (Natural, Gaming, Podcast, Meeting and Warm Radio) are under
-**Advanced → Profiles, recording export and other tools**. Meeting enables
+**Advanced → Profiles**. Meeting enables
 levelling and echo cancellation when a listening device is available; check that the
 echo reference matches your speakers. Presets briefly restart running audio and can
 be customized using the existing profile controls. Echo settings are part of
 profiles.
 
-Import and export selected or all saved profiles as JSON. Device identifiers are
+Import and export selected or all saved profiles as JSON, from the menu next to
+the profile list. Device identifiers are
 excluded, imported profiles receive new identifiers, and duplicate names receive a
 suffix. Imports are validated before adding any profiles; the limit remains 20.
 
-With audio running, **Start recording** captures processed, post-mute audio until you
+Under **Advanced → Voice test**, with audio running, **Start recording** captures processed, post-mute audio until you
 press **Stop recording**, with a two-minute memory limit. The result can be played,
 paused, scrubbed on the timeline, rewound by 10 seconds, replayed from the start,
 deleted, and exported as WAV.
@@ -188,8 +194,7 @@ own, so this takes a second virtual cable (VB-CABLE A+B, or Voicemeeter):
 
 1. In Discord or Teams, set the **output** device to the second cable's
    playback side, for example `CABLE-A Input`.
-2. In Muted, under **Advanced → Profiles, recording export and other tools →
-   Clean what you hear**, pick that cable's recording side (`CABLE-A Output`)
+2. In Muted, under **Advanced → What you hear**, pick that cable's recording side (`CABLE-A Output`)
    to listen to, and your headphones to play on.
 3. Switch it on. The strength slider mixes in some of the original if you want
    it less strict.
@@ -198,19 +203,18 @@ This runs separately from your microphone, in mono, and adds about 20 ms.
 
 ## Before and after
 
-Record a take under **Advanced → Profiles, recording export and other tools →
-Microphone test & diagnosis**, then press **Save before/after WAV**. You get one file with the same moment twice: first
+Record a take under **Advanced → Voice test**, then press **Save before / after WAV**. You get one file with the same moment twice: first
 without Muted, then with it. Good for checking your setup, and for showing
 friends what it does.
 
 ## In-game indicator and automatic profiles
 
-**Settings → More preferences and tools → In-game indicator** puts a small *Live* or *Muted* pill on top of
+**Settings → Indicators → In-game indicator** puts a small *Live* or *Muted* pill on top of
 every window while audio runs, so you can see your mute state mid-game. Clicks
 go through it. Exclusive full-screen games draw over all windows, so use
 borderless or windowed mode to see it.
 
-**Advanced → Profiles, recording export and other tools → Automatic profiles**
+**Advanced → Profiles → Automatic profiles**
 switches to a profile while a program runs: Gaming while `valorant` runs, Meeting while `ms-teams` runs. When the program
 closes, the profile you had comes back.
 
@@ -234,7 +238,7 @@ Commands only reach a copy run by the same Windows user.
 
 RNNoise removes noise; it has no idea what your speakers are playing, so on
 its own it cannot stop the other side from hearing themselves. Echo
-cancellation can, and it lives under **Advanced → Sound**.
+cancellation can, and it lives under **Advanced → Processing**.
 
 Switch it on and pick the output you actually listen to. Muted takes a
 loopback of that device and learns, in about a second of sound, how it
@@ -252,8 +256,11 @@ once.
 ## Automatic updates
 
 Installed copies check the latest published GitHub release in the background
-when Muted starts. If a newer version exists, Muted asks before it downloads
-anything: install now, remind me later, or skip this version. A skipped
+when Muted starts, and every six hours while it runs. If a newer version exists
+at startup, Muted asks before it downloads anything: install now, remind me
+later, or skip this version. A version found while Muted is running is only
+announced with a notice from the tray, so no window opens in the middle of a
+call; **Settings → Updates → Check for updates** installs it. A skipped
 version stays quiet in the background but still shows up when you press
 **Check for updates** yourself. After approval it downloads the installer and
 its SHA-256 checksum, verifies it, installs silently, and restarts on the new
@@ -278,8 +285,9 @@ copies do not install updates.
 - has global shortcuts for push to talk, push to mute, mute, RNNoise and
   start/stop, which keep working inside full-screen games;
 - corrects clock drift sample by sample during long sessions;
-- reconnects on its own when a device disappears mid-call, and can follow the
-  Windows default microphone;
+- reconnects on its own when a device disappears mid-call, keeps trying until
+  it is back and tells you from the tray, and can follow the Windows default
+  microphone;
 - draws the real microphone signal as a live waveform, with dBFS meters that
   have peak hold and a clip indicator, plus a readout of how much noise
   RNNoise actually removed;
@@ -296,7 +304,8 @@ copies do not install updates.
 - checks virtual-cable routing, Windows sample formats, RNNoise availability,
   microphone signal, processing headroom and output stability, and copies the
   result as text for a bug report;
-- stores settings in `%LOCALAPPDATA%\Muted\settings.json` and logs errors to
+- stores settings in `%LOCALAPPDATA%\Muted\settings.json`, with a copy of the last
+  settings that loaded as `settings.backup.json`, and logs errors to
   `%LOCALAPPDATA%\Muted\Muted.log`, both reachable from Settings;
 - keeps running totals of how long it cleaned and how much noise it removed,
   as numbers in the settings file;
