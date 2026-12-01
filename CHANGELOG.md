@@ -11,6 +11,10 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.11.0-21201] - 2026-12-01
+
+Beta 2 of 0.11.0.
+
 ### Fixed
 
 - **Muted no longer takes the virtual cable as its microphone.** When your
