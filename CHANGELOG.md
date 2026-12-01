@@ -11,6 +11,20 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+### Changed
+
+- **Muted is MIT licensed again.** The 0.10.0 betas carried the PolyForm
+  Noncommercial License, which left open whether you could use Muted in a call
+  for your work or on a stream you earn money with. You can. Every release from
+  here on is MIT, like 0.9.1 and everything before it.
+- The license is now part of every copy, as LICENSE.txt in the installation
+  folder and in the portable zip. About pointed to a file that was not there.
+
+### Fixed
+
+- The Scoop and winget manifests named the PolyForm license for versions 0.9.1
+  and 0.8.0, which were released under MIT.
+
 ## [0.10.0-51201] - 2026-12-01
 
 Beta 5. From now on a beta is named with a code: the beta number, then the day

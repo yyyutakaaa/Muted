@@ -14,6 +14,7 @@ $requiredFiles = @(
     'rnnoise.dll',
     'rnnoise.dll.sha256',
     'README.md',
+    'LICENSE.txt',
     'THIRD-PARTY-NOTICES.md',
     'licenses\RNNoise.txt',
     'licenses\NAudio.txt',
