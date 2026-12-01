@@ -93,13 +93,12 @@
                 </Style>
             </TextBlock.Style>
         </TextBlock>
-        <TextBlock Text="{Binding HomeDetail}" FontSize="15" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="440" Foreground="{DynamicResource TextMutedBrush}"/>
+        <TextBlock Text="{Binding HomeDetail}" FontSize="15" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="440" Foreground="{DynamicResource TextMutedBrush}" Visibility="{Binding HasHomeDetail, Converter={StaticResource BoolToVisibility}}"/>
         <controls:BarWaveform Scope="{Binding Scope}" IsActive="{Binding IsRunning}" Accent="{DynamicResource AccentBrush}" Idle="{DynamicResource TextMutedBrush}" Height="52" MaxWidth="330" Margin="32,30,32,28"/>
         <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="16" Padding="20,16" MaxWidth="460">
             <StackPanel>
                 <TextBlock Text="Microphone" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,6"/>
-                <ComboBox ItemsSource="{Binding InputDevices}" SelectedItem="{Binding SelectedInput}" DisplayMemberPath="DisplayName" IsEnabled="{Binding CanSelectInput}" AutomationProperties.Name="Microphone"/>
-                <TextBlock Text="{Binding MicrophoneLockedText}" Style="{StaticResource CaptionStyle}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="{Binding CanSelectInput, Converter={StaticResource InverseBoolToVisibility}}"/>
+                <ComboBox ItemsSource="{Binding InputDevices}" SelectedItem="{Binding SelectedInput}" DisplayMemberPath="DisplayName" IsEnabled="{Binding CanSelectInput}" AutomationProperties.Name="Microphone" ToolTip="{Binding MicrophoneLockedText}" ToolTipService.ShowOnDisabled="True"/>
                 <DockPanel Margin="0,14,0,0" ToolTip="{Binding StudioVoiceStatusText}">
                     <CheckBox DockPanel.Dock="Right" IsChecked="{Binding StudioVoice}" Style="{StaticResource ToggleStyle}" AutomationProperties.Name="Studio Voice"/>
                     <TextBlock VerticalAlignment="Center"><Run Text="Studio Voice"/><Run Text="  · noise and room echo" Foreground="{DynamicResource TextMutedBrush}"/></TextBlock>

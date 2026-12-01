@@ -72,18 +72,18 @@ internal sealed partial class MainViewModel
         : HasError ? "Couldn't start"
         : !HasDevices || !IsRoutingReady ? "Choose your devices" : "Stopped";
 
-    /// <summary>The line under the headline: where the voice goes, or what to do next.</summary>
-    public string HomeDetail => IsRecovering ? "Your microphone dropped out. Muted picks it up again when it returns."
-        : IsRunning && IsEffectivelyMuted ? "Nobody hears you until you unmute."
-        : IsRunning && IsRoutingReady ? $"Discord and games hear you through {CableRecordingName}."
-        : IsRunning ? $"Sending to {SelectedOutput?.Name}."
-        : IsBusy || HasError ? ""
-        : !HasDevices || !IsRoutingReady ? "Muted needs your microphone and a virtual cable to send to."
-        : "Press the button to clean your mic.";
+    /// <summary>A short line under the headline, only when there is something to do.</summary>
+    public string HomeDetail => IsRecovering ? "Waiting for your microphone."
+        : IsRunning && IsEffectivelyMuted ? "Nobody hears you."
+        : IsRunning || IsBusy || HasError ? ""
+        : !HasDevices || !IsRoutingReady ? "Pick a microphone and a virtual cable."
+        : "";
 
-    /// <summary>Why the microphone picker is greyed out, said on screen instead of in a tooltip.</summary>
-    public string MicrophoneLockedText => FollowDefaultInput
-        ? "Follows the Windows default microphone. You can change that in Settings."
+    public bool HasHomeDetail => HomeDetail.Length > 0;
+
+    /// <summary>Why the microphone picker is greyed out, as its tooltip; none while it can be changed.</summary>
+    public string? MicrophoneLockedText => CanSelectInput ? null
+        : FollowDefaultInput ? "Follows the Windows default microphone. You can change that in Settings."
         : "Stop Muted to change the microphone.";
 
     // RNNoise has no model-strength knob: use distinct dry/wet blends.
@@ -123,6 +123,8 @@ internal sealed partial class MainViewModel
     {
         OnPropertyChanged(nameof(HomeHeadline));
         OnPropertyChanged(nameof(HomeDetail));
+        OnPropertyChanged(nameof(HasHomeDetail));
+        OnPropertyChanged(nameof(MicrophoneLockedText));
     }
 
     private void RedesignSourceChanged(object? sender, PropertyChangedEventArgs e)
