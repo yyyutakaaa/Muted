@@ -4,16 +4,16 @@ on:
   push:
     tags:
       - "v*.*.*"
-  # Pushing a branch named release/v1.2.3 or release/v1.2.3-beta1 releases that
-  # version from the branch head. Use it where pushing a tag is not possible.
-  branches:
-    - "release/v*"
+    # Pushing a branch named release/v1.2.3 or release/v1.2.3-51201 releases that
+    # version from the branch head. Use it where pushing a tag is not possible.
+    branches:
+      - "release/v*"
   # Lets a release be cut from the Actions tab when pushing a tag is not an
   # option. The tag is created here, from whatever this workflow checked out.
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to release, like 0.4.0 or 0.4.0-beta1"
+        description: "Version to release, like 0.4.0 or 0.4.0-51201"
         required: true
         type: string
 
