@@ -11,6 +11,10 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.11.0-31201] - 2026-12-01
+
+Beta 3 of 0.11.0.
+
 ### Fixed
 
 - The notice that your microphone stopped now also comes when Windows only
