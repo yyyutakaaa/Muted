@@ -27,6 +27,8 @@ internal enum AppPage
 internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 {
     private const string NoDevicesError = "Windows did not report any usable audio devices.";
+    private const string MicrophoneGoneError =
+        "Your microphone is not connected. Muted starts again as soon as it is back.";
     private const string DeviceReadError = "Audio devices could not be read.";
     private const int TextTicksPerUpdate = 5;
 
@@ -1104,6 +1106,15 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 _intendedRunning = true;
                 await StartAsync();
             }
+            else if (AutoRecoverDevices)
+            {
+                // Wait for the devices like after an outage, so plugging the microphone
+                // in is enough. The startup notice is the one message about it.
+                StartupNotice = "Your microphone or cable is missing. Muted starts as soon as it is back.";
+                _intendedRunning = true;
+                _outageNotified = true;
+                TriggerRecovery(RecoveryDelay());
+            }
             else
             {
                 ErrorMessage = "Previous audio devices are unavailable, so Muted stayed stopped.";
@@ -1789,9 +1800,13 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
             if (!HasDevices)
             {
-                ErrorMessage = NoDevicesError;
+                // A chosen microphone that is unplugged is not the same as a PC without
+                // audio devices, and it needs no trip to Settings.
+                ErrorMessage = SelectedInput is null && SelectedOutput is not null && _wantedInputId is not null
+                    ? MicrophoneGoneError
+                    : NoDevicesError;
             }
-            else if (ErrorMessage is NoDevicesError or DeviceReadError)
+            else if (ErrorMessage is NoDevicesError or DeviceReadError or MicrophoneGoneError)
             {
                 ErrorMessage = null;
             }
@@ -2028,6 +2043,9 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     // There is no last attempt: Muted keeps trying until the device is back or you stop it.
     private void TriggerRecovery(TimeSpan delay)
     {
+        // Every way into reconnecting says so once, also when Windows only took the
+        // device away and the audio never reported an error.
+        NotifyOutage();
         IsRecovering = true;
         StatusText = "Reconnecting…";
         _recoveryTimer.Stop();

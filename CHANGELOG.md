@@ -11,6 +11,16 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+### Fixed
+
+- The notice that your microphone stopped now also comes when Windows only
+  takes the device away, for example when you switch it off in the sound
+  settings. Before, Muted went to Reconnecting without a word.
+- While it waits for an unplugged microphone, Muted says that the microphone is
+  not connected, instead of "Windows did not report any usable audio devices".
+- A copy that starts while its microphone or cable is missing now waits for it
+  and starts by itself, like after an outage, instead of staying stopped.
+
 ## [0.11.0-21201] - 2026-12-01
 
 Beta 2 of 0.11.0.
