@@ -76,8 +76,12 @@ internal sealed partial class MainViewModel
     public string HomeDetail => IsRecovering ? "Waiting for your microphone."
         : IsRunning && IsEffectivelyMuted ? "Nobody hears you."
         : IsRunning || IsBusy || HasError ? ""
-        : !HasDevices || !IsRoutingReady ? "Pick a microphone and a virtual cable."
+        : NeedsVirtualCableSetup ? "Install a virtual cable, such as the free VB-CABLE."
+        : NeedsDeviceSetup ? "Pick the virtual cable in Settings."
         : "";
+
+    /// <summary>Not running and not ready to: the home screen offers the way to Settings.</summary>
+    public bool NeedsDeviceSetup => !IsRunning && !IsBusy && !HasError && !IsRecovering && (!HasDevices || !IsRoutingReady);
 
     public bool HasHomeDetail => HomeDetail.Length > 0;
 
@@ -124,6 +128,7 @@ internal sealed partial class MainViewModel
         OnPropertyChanged(nameof(HomeHeadline));
         OnPropertyChanged(nameof(HomeDetail));
         OnPropertyChanged(nameof(HasHomeDetail));
+        OnPropertyChanged(nameof(NeedsDeviceSetup));
         OnPropertyChanged(nameof(MicrophoneLockedText));
     }
 
@@ -165,6 +170,7 @@ internal sealed partial class MainViewModel
                 break;
             case nameof(IsEffectivelyMuted):
             case nameof(SelectedOutput):
+            case nameof(NeedsVirtualCableSetup):
                 RaiseHomeStatus();
                 break;
             case nameof(FollowDefaultInput):

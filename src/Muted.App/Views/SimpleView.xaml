@@ -105,10 +105,8 @@
                 </DockPanel>
             </StackPanel>
         </Border>
-        <StackPanel Visibility="{Binding NeedsVirtualCableSetup, Converter={StaticResource BoolToVisibility}}" Margin="0,16,0,0">
-            <TextBlock Text="Choose a virtual cable output to send your clear voice to other apps." TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}"/>
-            <Button Content="Set up devices" Click="Settings_OnClick" Style="{StaticResource TextButtonStyle}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
-        </StackPanel>
+        <Button Content="Set up devices" Click="Settings_OnClick" Style="{StaticResource TextButtonStyle}" HorizontalAlignment="Center" Margin="0,16,0,0"
+                Visibility="{Binding NeedsDeviceSetup, Converter={StaticResource BoolToVisibility}}"/>
         <Button Content="Test your voice" Click="Test_OnClick" HorizontalAlignment="Center" Style="{StaticResource TextButtonStyle}" Padding="28,12" Margin="0,24,0,0"/>
         <views:VoiceTestView x:Name="TestArea" Visibility="Collapsed" Margin="0,16,0,0"/>
         <Border Margin="0,16,0,0" Padding="14" CornerRadius="10" Background="{DynamicResource DangerSurfaceBrush}" Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}">

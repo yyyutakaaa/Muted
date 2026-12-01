@@ -18,6 +18,8 @@ workflow puts that section at the top of the GitHub release notes.
 - Less text on the home screen. While Muted runs, the headline is enough: the
   line about the cable and the note under the microphone are gone. Why the
   microphone cannot be changed is in its tooltip again.
+  Before setup, one line says what to do next, with a Set up devices button,
+  instead of the same advice twice.
 - This beta also checks that 0.10.0-beta3 finds a newer beta on its own and
   installs it. Beta1 and beta2 compared only the version numbers, so they never
   offered beta3; install beta3 once by hand to get betas again.
