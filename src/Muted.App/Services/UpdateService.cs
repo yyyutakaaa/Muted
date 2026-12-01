@@ -351,12 +351,22 @@ internal sealed class UpdateService
 
     /// <summary>Such as "0.10.0 beta2", or "0.10.0" for a release.</summary>
     internal static string ReleaseName(Version version, string suffix) =>
-        suffix.Length > 0 ? $"{version.ToString(3)} {suffix}" : version.ToString(3);
+        suffix.Length == 0 ? version.ToString(3)
+        : IsBetaCode(suffix) ? $"{version.ToString(3)}-{suffix}"
+        : $"{version.ToString(3)} {suffix}";
+
+    /// <summary>
+    /// A beta code: the beta number followed by the day as MMDD, so 51201 is beta 5 from
+    /// 1 December. Only digits, and it replaces the older names like beta4.
+    /// </summary>
+    internal static bool IsBetaCode(string suffix) =>
+        suffix.Length > 0 && suffix.All(char.IsAsciiDigit);
 
     /// <summary>
     /// Orders releases: by their numbers first; with the same numbers a release comes
     /// after all of its prereleases, and prereleases compare by name with their number
-    /// read as a number, so beta2 &lt; beta10 &lt; rc1.
+    /// read as a number, so beta2 &lt; beta10 &lt; rc1. Beta codes such as 51201 come after
+    /// those names and compare as numbers, so beta4 &lt; 51201 &lt; 61215 &lt; 101203.
     /// </summary>
     internal static int CompareReleases(Version first, string firstSuffix, Version second, string secondSuffix)
     {
@@ -382,6 +392,13 @@ internal sealed class UpdateService
         if (secondSuffix.Length == 0)
         {
             return -1;
+        }
+
+        var firstIsCode = IsBetaCode(firstSuffix);
+        var secondIsCode = IsBetaCode(secondSuffix);
+        if (firstIsCode != secondIsCode)
+        {
+            return firstIsCode ? 1 : -1;
         }
 
         var (firstName, firstNumber) = SplitSuffix(firstSuffix);

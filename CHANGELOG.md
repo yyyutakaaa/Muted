@@ -11,6 +11,11 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.10.0-51201] - 2026-12-01
+
+Beta 5. From now on a beta is named with a code: the beta number, then the day
+as MMDD. 51201 is beta 5 from 1 December.
+
 ### Fixed
 
 - Releases no longer fail at random on the speech-quality test. Its scores depend on
@@ -20,7 +25,7 @@ workflow puts that section at the top of the GitHub release notes.
 - Beta updates are offered again. A beta of the same version, such as beta4 for
   someone on beta3, was always seen as older, because the running build counts
   four version numbers and a release tag three. From this version on, the next
-  beta is found. Copies on beta1 to beta4 still have to install it once by hand.
+  beta is found. Copies on beta1 to beta4 have to install this one by hand.
 
 ## [0.10.0-beta4] - 2026-12-01
 
@@ -447,7 +452,10 @@ First public preview.
 - Device refresh on hotplug, tray mode and autostart.
 - An installer.
 
-[Unreleased]: https://github.com/yyyutakaaa/Muted/compare/v0.10.0-beta2...HEAD
+[Unreleased]: https://github.com/yyyutakaaa/Muted/compare/v0.10.0-51201...HEAD
+[0.10.0-51201]: https://github.com/yyyutakaaa/Muted/compare/v0.10.0-beta4...v0.10.0-51201
+[0.10.0-beta4]: https://github.com/yyyutakaaa/Muted/compare/v0.10.0-beta3...v0.10.0-beta4
+[0.10.0-beta3]: https://github.com/yyyutakaaa/Muted/compare/v0.10.0-beta2...v0.10.0-beta3
 [0.10.0-beta2]: https://github.com/yyyutakaaa/Muted/compare/v0.10.0-beta1...v0.10.0-beta2
 [0.10.0-beta1]: https://github.com/yyyutakaaa/Muted/compare/v0.9.1...v0.10.0-beta1
 [0.9.1]: https://github.com/yyyutakaaa/Muted/compare/v0.9.0...v0.9.1

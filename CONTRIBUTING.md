@@ -111,9 +111,12 @@ The workflow builds, tests and publishes the installer, the checksum and the
 portable zip, uses the changelog section as the release notes, and updates
 Scoop and winget.
 
-A tag with a suffix, like `v0.9.0-beta1`, becomes a prerelease. The build keeps
-the three numbers, and only the beta update channel offers it. Scoop and winget
-skip prereleases.
+A tag with a suffix becomes a prerelease. The build keeps the three numbers, and
+only the beta update channel offers it. Betas are named with a code: the beta
+number, then the day as MMDD, so `v0.10.0-51201` is beta 5 from 1 December. The
+code is only digits, so the update check reads it as one number and the next
+beta always has a higher one. Older betas used names like `v0.10.0-beta4`; the
+codes come after those. Scoop and winget skip prereleases.
 
 Two optional steps switch themselves on when their settings exist:
 

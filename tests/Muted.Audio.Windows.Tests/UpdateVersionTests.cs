@@ -20,6 +20,11 @@ public sealed class UpdateVersionTests
     [InlineData("v0.10.0-rc1", "v0.10.0-beta3")]
     [InlineData("v0.10.1-beta1", "v0.10.0")]
     [InlineData("v0.10.0-beta1", "v0.9.1")]
+    [InlineData("v0.10.0-51201", "v0.10.0-beta4")]
+    [InlineData("v0.10.0-61215", "v0.10.0-51201")]
+    [InlineData("v0.10.0-100105", "v0.10.0-91231")]
+    [InlineData("v0.10.0", "v0.10.0-51201")]
+    [InlineData("v0.10.1-11203", "v0.10.0-91231")]
     public void ANewerReleaseComesAfter(string newer, string older)
     {
         Assert.Equal(1, Compare(newer, older));
@@ -36,6 +41,8 @@ public sealed class UpdateVersionTests
     [InlineData("v0.10.0-beta4", "beta3", 1)]
     [InlineData("v0.10.0-beta3", "beta3", 0)]
     [InlineData("v0.10.0-beta2", "beta3", -1)]
+    [InlineData("v0.10.0-61215", "51201", 1)]
+    [InlineData("v0.10.0-beta4", "51201", -1)]
     [InlineData("v0.10.0", "beta3", 1)]
     [InlineData("v0.9.1", "beta3", -1)]
     public void ComparesATagWithTheRunningBuild(string tag, string runningSuffix, int expected)

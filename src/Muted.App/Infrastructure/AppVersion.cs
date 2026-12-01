@@ -27,8 +27,10 @@ internal static class AppVersion
     /// <summary>"Beta" or "Stable", for the corner of the window.</summary>
     public static string Channel => IsBeta ? "Beta" : "Stable";
 
-    /// <summary>Such as "0.10.0 beta1" or "0.10.0".</summary>
-    public static string Display => IsBeta ? $"{Number} {Suffix}" : Number;
+    /// <summary>Such as "0.10.0-51201", "0.10.0 beta1" or "0.10.0".</summary>
+    public static string Display => !IsBeta ? Number
+        : Suffix.All(char.IsAsciiDigit) ? $"{Number}-{Suffix}"
+        : $"{Number} {Suffix}";
 
     /// <summary>The line under the version in the corner, such as "Beta · c6bd6a6".</summary>
     public static string ChannelAndBuild => Build.Length > 0 ? $"{Channel} · {Build}" : Channel;
