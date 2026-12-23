@@ -78,7 +78,9 @@ echo cancellation (optional) → input gain → high-pass (optional)
   the gain ramps to its new value within the frame, without zipper noise.
 - The limiter first finds the peak of the whole frame and the gain it needs, so
   the 0.97 ceiling is never exceeded. A per-sample safety covers the 1.5 ms
-  attack.
+  attack. Automatic level, the voice character and the output gain may go above
+  full scale: clipping there would leave the limiter nothing to save. The only
+  clamp sits behind the limiter, for when it is off.
 - The reduction figure compares the RMS before and after RNNoise; that is what
   the UI shows as "noise removed".
 - An optional second render path sends the same frame to a monitor output. That
@@ -108,7 +110,8 @@ Studio Voice replaces RNNoise's output with one of three ONNX models, run on the
 processor with ONNX Runtime: DeepFilterNet3 (`DeepFilterProcessor`) and DPDFNet 2
 and 8 (`DpdfNetProcessor`). `StudioVoiceHost` loads a model in the background,
 crossfades when the model changes, and steps down from DPDFNet 8 to DPDFNet 2
-while frames come late. RNNoise keeps running next to it: its speech probability
+while frames come late. Every model opens through `OnnxModel`, which switches ONNX
+Runtime's Windows telemetry off first. RNNoise keeps running next to it: its speech probability
 drives the voice gate, and it is the fallback when a model cannot load. The
 models add 50 ms of delay.
 
@@ -142,10 +145,16 @@ definition ahead of its own echo, and a causal filter is enough.
   suppressed across the band based on the ratio between the residual error and
   the estimated echo. During double talk your own voice dominates that ratio,
   so nothing happens there.
-- Loopback delivers nothing while nothing plays. The reference buffer then runs
-  dry, the filter gets silence, and without excitation it doesn't adapt. When it
-  falls more than eighty milliseconds behind, the buffer is trimmed, because a
-  reference that lags describes audio older than the echo that needs to go.
+- `EventDrivenLoopbackCapture` lets Windows signal new speaker sound, about every
+  10 ms. NAudio's own loopback class polls every 50 ms, and those lumps were
+  often later than the echo they belonged to.
+- Loopback delivers nothing while nothing plays. The reference then runs dry,
+  the filter gets silence, and without excitation it doesn't adapt.
+- `EchoReferenceQueue` measures how far the reference runs behind the
+  microphone. More than 30 ms, or more than 10 ms during a whole second, is not
+  jitter, so it skips ahead: a reference that lags describes audio older than
+  the echo that needs to go. Audio that both sides wait for, because the
+  processing thread was held up, does not count as lag.
 
 .NET has no FFT, so there is one in `Muted.Core.Dsp.Fft`: radix-2, in place,
 with precomputed twiddles and no allocation per call.

@@ -58,7 +58,8 @@ the home screen, or under Advanced, Sound.
 You pick one of three models:
 
 - **Classic** uses DeepFilterNet3. It is the lightest.
-- **Balanced** uses DPDFNet 2.
+- **Balanced** uses DPDFNet 2 and is the one you start with. It also removes noise
+  that sits in the same band as your voice.
 - **Maximum** uses DPDFNet 8. It uses the most processor and keeps the most
   detail.
 
@@ -76,13 +77,14 @@ the PC is busy** on, which is the default, Balanced then takes over until there
 is room again, and the status line says so. With Studio Voice on, Muted also
 keeps 20 ms more audio in reserve to ride out a single late frame.
 
-With **Natural room tone** on, the default, the untouched signal comes back 20 dB
+With **Natural room tone** on, the default, the untouched signal comes back 30 dB
 down under Studio Voice: a faint room instead of dead silence, and more of the
 detail of your voice. The voice gate opens on RNNoise, which hears a word 40 to
 50 ms before it reaches the gate, and stays open while Studio Voice confirms the
-voice, so the first syllable after a pause is never cut off. A closed gate turns
-the sound down by 30 dB instead of muting it, or by 10 dB with room tone on so
-the room stays audible, and it fades rather than snaps.
+voice, so the first syllable after a pause is never cut off. When Studio Voice
+doubts halfway through a word, the hold time you set still counts. A closed gate
+turns the sound down by 30 dB instead of muting it, or by 10 dB with room tone
+on so the room stays audible, and it fades rather than snaps.
 
 Running the models on the graphics card was measured and left out. Per 10 ms
 frame the processor was faster, also with every core busy, because each frame
@@ -238,7 +240,9 @@ Commands only reach a copy run by the same Windows user.
 
 RNNoise removes noise; it has no idea what your speakers are playing, so on
 its own it cannot stop the other side from hearing themselves. Echo
-cancellation can, and it lives under **Advanced → Processing**.
+cancellation can, and it lives under **Advanced → Processing**. The Meeting
+preset switches it on when you listen on speakers and leaves it off for
+headphones, because then there is no echo to remove.
 
 Switch it on and pick the output you actually listen to. Muted takes a
 loopback of that device and learns, in about a second of sound, how it
