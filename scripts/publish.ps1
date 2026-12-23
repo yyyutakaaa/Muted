@@ -122,10 +122,11 @@ $hashEntries = foreach ($relativePath in @(
         'Muted.exe',
         'Muted.dll',
         'rnnoise.dll',
+        'dpdfnet.dll',
         'onnxruntime.dll',
-        'models\deepfilternet3.onnx',
-        'models\dpdfnet2_48khz_hr.onnx',
-        'models\dpdfnet8_48khz_hr.onnx') + $runtimeFiles) {
+        'models\dpdfnet2_48khz_hr.f32',
+        'models\dpdfnet8_48khz_hr.f32',
+        'models\dpdfnet2_48khz_hr.onnx') + $runtimeFiles) {
     $hash = (Get-FileHash -LiteralPath (Join-Path $output $relativePath) -Algorithm SHA256).Hash.ToLowerInvariant()
     "$hash  $relativePath"
 }

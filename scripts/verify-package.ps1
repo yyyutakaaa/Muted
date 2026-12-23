@@ -21,26 +21,28 @@ $requiredFiles = @(
     'THIRD-PARTY-NOTICES.md',
     'licenses\RNNoise.txt',
     'licenses\NAudio.txt',
-    'licenses\DeepFilterNet.txt',
     'licenses\DPDFNet.txt',
+    'licenses\MinGW-w64.txt',
     'licenses\ONNXRuntime.txt',
     'licenses\Whisper.txt',
     'licenses\WeSpeaker.txt',
+    'licenses\VoxLock.txt',
     'onnxruntime.dll',
-    'models\deepfilternet3.onnx',
-    'models\deepfilternet3.onnx.sha256',
+    'dpdfnet.dll',
+    'dpdfnet.dll.sha256',
+    'models\dpdfnet2_48khz_hr.f32',
+    'models\dpdfnet2_48khz_hr.f32.sha256',
+    'models\dpdfnet8_48khz_hr.f32',
+    'models\dpdfnet8_48khz_hr.f32.sha256',
     'models\dpdfnet2_48khz_hr.onnx',
-    'models\dpdfnet2_48khz_hr.onnx.sha256',
-    'models\dpdfnet8_48khz_hr.onnx',
-    'models\dpdfnet8_48khz_hr.onnx.sha256',
+    'models\dpdfnet2_48khz_hr.onnx.sha256'
+)
+
+# Downloaded when somebody first needs them. In the package they only make it bigger.
+$downloadedFiles = @(
     'models\whisper-tiny.en-encoder.onnx',
-    'models\whisper-tiny.en-encoder.onnx.sha256',
     'models\whisper-tiny.en-decoder.onnx',
-    'models\whisper-tiny.en-decoder.onnx.sha256',
-    'models\whisper-tiny.en-tokens.txt',
-    'models\whisper-tiny.en-tokens.txt.sha256',
-    'models\wespeaker-campplus.onnx',
-    'models\wespeaker-campplus.onnx.sha256'
+    'models\wespeaker-campplus.onnx'
 )
 
 if ($SelfContained) {
@@ -60,41 +62,32 @@ foreach ($relativePath in $requiredFiles) {
     }
 }
 
-$checksumPath = Join-Path $package 'rnnoise.dll.sha256'
-$checksumLine = (Get-Content -LiteralPath $checksumPath -TotalCount 1).Trim()
-if ($checksumLine -notmatch '^([0-9a-fA-F]{64})(?:\s|$)') {
-    throw 'rnnoise.dll.sha256 does not contain a valid SHA-256 value.'
+foreach ($relativePath in $downloadedFiles) {
+    if (Test-Path -LiteralPath (Join-Path $package $relativePath)) {
+        throw "$relativePath is a download and does not belong in the package."
+    }
 }
 
-$expectedHash = $Matches[1].ToLowerInvariant()
-$actualHash = (Get-FileHash -LiteralPath (Join-Path $package 'rnnoise.dll') -Algorithm SHA256).Hash.ToLowerInvariant()
-if ($actualHash -ne $expectedHash) {
-    throw "rnnoise.dll hash mismatch. Expected $expectedHash, got $actualHash."
-}
-
-# Studio Voice and speech models: every file that ships must be the one that was pinned.
-foreach ($modelFile in @(
-        'deepfilternet3.onnx',
-        'dpdfnet2_48khz_hr.onnx',
-        'dpdfnet8_48khz_hr.onnx',
-        'whisper-tiny.en-encoder.onnx',
-        'whisper-tiny.en-decoder.onnx',
-        'whisper-tiny.en-tokens.txt',
-        'wespeaker-campplus.onnx')) {
-    $modelPath = Join-Path $package "models\$modelFile"
-    $modelLine = (Get-Content -LiteralPath "$modelPath.sha256" -TotalCount 1).Trim()
-    if ($modelLine -notmatch '^([0-9a-fA-F]{64})(?:\s|$)') {
-        throw "$modelFile.sha256 does not contain a valid SHA-256 value."
+# Our own libraries and the models: every file that ships must be the one that was pinned.
+foreach ($pinnedFile in @(
+        'rnnoise.dll',
+        'dpdfnet.dll',
+        'models\dpdfnet2_48khz_hr.f32',
+        'models\dpdfnet8_48khz_hr.f32',
+        'models\dpdfnet2_48khz_hr.onnx')) {
+    $pinnedPath = Join-Path $package $pinnedFile
+    $checksumLine = (Get-Content -LiteralPath "$pinnedPath.sha256" -TotalCount 1).Trim()
+    if ($checksumLine -notmatch '^([0-9a-fA-F]{64})(?:\s|$)') {
+        throw "$pinnedFile.sha256 does not contain a valid SHA-256 value."
     }
 
-    $expectedModelHash = $Matches[1].ToLowerInvariant()
-    $actualModelHash = (Get-FileHash -LiteralPath $modelPath -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ($actualModelHash -ne $expectedModelHash) {
-        throw "$modelFile hash mismatch. Expected $expectedModelHash, got $actualModelHash."
+    $expectedHash = $Matches[1].ToLowerInvariant()
+    $actualHash = (Get-FileHash -LiteralPath $pinnedPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($actualHash -ne $expectedHash) {
+        throw "$pinnedFile hash mismatch. Expected $expectedHash, got $actualHash."
     }
 
-    Write-Host "Model $modelFile SHA-256: $actualModelHash"
+    Write-Host "$pinnedFile SHA-256: $actualHash"
 }
 
 Write-Host "Verified package at $package"
-Write-Host "RNNoise SHA-256: $actualHash"

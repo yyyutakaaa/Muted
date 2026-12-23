@@ -30,19 +30,6 @@
     <NeutralLanguage>en-US</NeutralLanguage>
   </PropertyGroup>
 
-  <ItemGroup Condition="Exists('..\Muted.Audio.Windows\runtimes\win-x64\native\rnnoise.dll')">
-    <Content Include="..\Muted.Audio.Windows\runtimes\win-x64\native\rnnoise.dll">
-      <Link>rnnoise.dll</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-    </Content>
-    <Content Include="..\Muted.Audio.Windows\runtimes\win-x64\native\rnnoise.dll.sha256">
-      <Link>rnnoise.dll.sha256</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-    </Content>
-  </ItemGroup>
-
   <ItemGroup>
     <Content Include="..\..\icon.ico">
       <Link>icon.ico</Link>
@@ -76,6 +63,16 @@
     </Content>
     <Content Include="..\..\licenses\WeSpeaker.txt">
       <Link>licenses\WeSpeaker.txt</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="..\..\licenses\VoxLock.txt">
+      <Link>licenses\VoxLock.txt</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="..\..\licenses\MinGW-w64.txt">
+      <Link>licenses\MinGW-w64.txt</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>

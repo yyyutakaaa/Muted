@@ -30,7 +30,8 @@
 
   <!-- The native libraries and models come along through the project reference. -->
   <ItemGroup>
-    <Content Include="fixtures\*.wav;fixtures\*.onnx" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="fixtures\**\*.wav;fixtures\**\*.onnx;fixtures\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\native\voxlock\pins.json" Link="fixtures\voxlock-pins.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

@@ -52,6 +52,15 @@ Name: "startupicon"; Description: "Start {#MyAppName} when Windows starts (you c
 [Files]
 Source: "{#MyPublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+; Models of earlier versions that nothing reads any more. The Whisper and CAM++ files an
+; older installer brought stay: Muted uses them and does not have to download them.
+[InstallDelete]
+Type: files; Name: "{app}\models\deepfilternet3.onnx"
+Type: files; Name: "{app}\models\deepfilternet3.onnx.sha256"
+Type: files; Name: "{app}\models\dpdfnet8_48khz_hr.onnx"
+Type: files; Name: "{app}\models\dpdfnet8_48khz_hr.onnx.sha256"
+Type: files; Name: "{app}\licenses\DeepFilterNet.txt"
+
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
@@ -62,9 +71,10 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 [Registry]
 Root: HKCU; Subkey: "{#RunKey}"; ValueType: string; ValueName: "{#MyAppName}"; ValueData: """{app}\{#MyAppExeName}"" --minimized"; Tasks: startupicon; Check: InteractiveSetup
 
-; The update installers the app downloaded for itself.
+; The update installers and models the app downloaded for itself.
 [UninstallDelete]
 Type: filesandordirs; Name: "{localappdata}\{#MyAppName}\Updates"
+Type: filesandordirs; Name: "{localappdata}\{#MyAppName}\Models"
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent unchecked
