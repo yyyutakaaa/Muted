@@ -11,6 +11,50 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+### Added
+
+- **A mute button on Home.** Until now you could only mute from the tray, the
+  compact window, the overlay or with a shortcut.
+- When noise removal is off, Home says so and has a button to turn it back on.
+
+### Changed
+
+- **Studio Voice starts with Balanced** instead of Classic. It removes more of
+  the noise that sits in the same band as your voice. If you are using Classic
+  now, you keep it.
+- Natural room tone is quieter: 30 dB down instead of 20 dB, so less of the
+  noise comes back.
+- Turning Studio Voice on also turns noise removal on, because without it Studio
+  Voice did nothing.
+- The Meeting preset only switches echo cancellation on when you listen on
+  speakers, and says what it did.
+
+### Fixed
+
+- **You stay muted.** Switching profiles, reconnecting or returning to your own
+  microphone could unmute you.
+- **Home no longer says "Cleaning your mic" while noise removal is off.**
+- When another microphone takes over for the one you unplugged, Muted says so
+  instead of "Your microphone is back", and says whether you are still muted.
+- Push to talk no longer stays open when Windows misses that you let go of the
+  key, for example when you lock your PC while you talk.
+- When Muted can't start together with Windows, it says so and keeps trying.
+  After an outage it also remembers that it should be running.
+- **Loud speech no longer crackles.** Peaks were cut off before they reached the
+  limiter; now the limiter turns them down.
+- Echo cancellation gets the sound of your speakers on time. It came in lumps of
+  50 ms, often later than the echo itself.
+- The voice gate no longer cuts words off in noise. It ignored the hold time you
+  set as soon as Studio Voice doubted.
+- Studio Voice also works on a PC without the Visual C++ runtime. The installer
+  now brings the files it needs.
+- ONNX Runtime, which runs the AI models, no longer reports usage through
+  Windows telemetry.
+- The standard noise removal needs less of your processor. RNNoise ran on a copy
+  of its weights that is only meant for debugging.
+- The updater accepts installers up to 500 MB, so a bigger version can never
+  leave you stuck on an old one.
+
 ## [0.11.0-31201] - 2026-12-01
 
 Beta 3 of 0.11.0.
