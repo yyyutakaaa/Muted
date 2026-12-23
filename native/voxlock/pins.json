@@ -1,0 +1,17 @@
+{
+  "upstream": {
+    "voxlock_chunk_int8.onnx": {
+      "url": "https://github.com/arbazsiddiqui/voxlock/releases/download/sherpa-onnx-models/voxlock_chunk_int8.onnx",
+      "sha256": "df61a9d0062b0adbcf1182302b1eb8b815f15ac47ea4923e8e164c1aff64121d"
+    },
+    "voxlock_enroll.onnx": {
+      "url": "https://github.com/arbazsiddiqui/voxlock/releases/download/sherpa-onnx-models/voxlock_enroll.onnx",
+      "sha256": "5d06048c156bb8cd422d29848e6d38fb26a7b39f6f7fd92eccf2a6ed1ce003c6"
+    }
+  },
+  "muted": {
+    "voxlock-learn.onnx": "5d06048c156bb8cd422d29848e6d38fb26a7b39f6f7fd92eccf2a6ed1ce003c6",
+    "voxlock-voice.onnx": "e1f7848b8a5c320cf1f163fe19739ba0a99b06ba034f6051b9cf390e6be22b4f",
+    "voxlock-chunk.onnx": "ff966efa8acd5ebc3c7452476daeedab897bc6b1186ef7c84807484bfbe0a97e"
+  }
+}

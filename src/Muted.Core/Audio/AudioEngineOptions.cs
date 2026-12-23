@@ -31,6 +31,26 @@ public enum StudioVoiceStatus
     Unavailable
 }
 
+/// <summary>Where the Meeting mode stands.</summary>
+public enum MeetingStatus
+{
+    Off,
+
+    /// <summary>It has no sample of your voice to go by.</summary>
+    NeedsVoice,
+    Loading,
+
+    /// <summary>On, and you are the only one it hears.</summary>
+    Listening,
+
+    /// <summary>Taking someone else's voice out.</summary>
+    Removing,
+
+    /// <summary>This PC cannot keep up; Maximum does the cleaning on its own.</summary>
+    TooSlow,
+    Unavailable
+}
+
 /// <summary>
 /// The AI models Studio Voice can clean with, both at 48 kHz mono. The numbers are in
 /// settings files; 0 was DeepFilterNet3, which Muted no longer has.
@@ -101,7 +121,9 @@ public sealed record SuppressionOptions(
     bool StudioRoomTone = true,
     bool OnlyMyVoice = false,
     float SpeakerStrictness = 0.5f,
-    Speech.VoiceProfile? VoiceProfile = null)
+    Speech.VoiceProfile? VoiceProfile = null,
+    bool Meeting = false,
+    Speech.VoiceSample? VoiceSample = null)
 {
     public SuppressionOptions Normalize() => this with
     {

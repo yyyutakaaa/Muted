@@ -1,7 +1,9 @@
 using Muted.Audio.Windows.Dsp;
 using Muted.Audio.Windows.Engine;
+using Muted.Audio.Windows.Meeting;
 using Muted.Core.Audio;
 using Muted.Core.Dsp;
+using Muted.Core.Speech;
 
 namespace Muted.Audio.Windows.Tests;
 
@@ -173,5 +175,63 @@ public sealed class VoiceCleanerTests
 
         Assert.False(cleaner.SteppedDown);
         Assert.True(cleaner.StudioActive);
+    }
+
+    /// <summary>Removes everything, like the real model does with someone else's voice.</summary>
+    private sealed class Silencer : IVoiceIsolator
+    {
+        public void Learn(ReadOnlySpan<float> sample16k)
+        {
+        }
+
+        public void Restart()
+        {
+        }
+
+        public void Process(ReadOnlySpan<float> input, Span<float> output) => output.Clear();
+
+        public void Dispose()
+        {
+        }
+    }
+
+    [Fact]
+    public void MeetingRunsOnItsOwnTimelineAndGivesItBack()
+    {
+        using var rnnoise = new RnnoiseProcessor();
+        using var host = new StudioVoiceHost(_ => new MarkedDelay(0.9f));
+        using var meeting = new MeetingVoice(() => new Silencer(), inline: true);
+        var sample = VoiceSample.FromRecording(Tone(350));
+        meeting.Configure(true, sample);
+        var cleaner = new VoiceCleaner(rnnoise, host, meeting);
+        var signal = Tone(50);
+        Settle(cleaner, host, Studio, signal);
+        var options = Studio with { Meeting = true, VoiceSample = sample };
+
+        void Run(int frames, SuppressionOptions with, float similarity)
+        {
+            for (var frame = 0; frame < frames; frame++)
+            {
+                cleaner.Process(signal.AsSpan(frame % 50 * Frame, Frame), with, 0.1f, false, similarity, frame % 40 == 0);
+            }
+        }
+
+        Run(50, options, 0.8f);
+        Assert.True(cleaner.MeetingTimeline);
+        Assert.Equal(IDenoiser.LatencySamples + MeetingVoice.DelaySamples, cleaner.LatencySamples);
+        Assert.Equal(signal[(34 * Frame)..(35 * Frame)], cleaner.Dry);
+        Assert.Equal(signal[34 * Frame] * 0.9f, cleaner.Wet[0], 5);
+        Assert.Equal(0.8f, cleaner.ConfirmProbability);
+
+        // Someone else: gone, and not back as room tone either.
+        Run(200, options, 0.1f);
+        var output = new float[Frame];
+        cleaner.Mix(options, output);
+        Assert.True(SoundScores.LevelDb(output) < SoundScores.LevelDb(signal) - 45);
+
+        Run(50, Studio, 0.1f);
+        Assert.False(cleaner.MeetingTimeline);
+        Assert.Equal(IDenoiser.LatencySamples, cleaner.LatencySamples);
+        Assert.Equal(signal[(44 * Frame)..(45 * Frame)], cleaner.Dry);
     }
 }

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.ExceptionServices;
 using Muted.Audio.Windows.Dsp;
+using Muted.Audio.Windows.Meeting;
 using Muted.Audio.Windows.Speech;
 using Muted.Core.Audio;
 using Muted.Core.Dsp;
@@ -62,7 +63,10 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
     // next to the one that is cleaning and crossfades when it has settled.
     private readonly StudioVoiceHost _studio = new();
 
-    // "Only my voice": the speaker check runs on its own thread, created on first use.
+    // Meeting's second model. It loads the first time the mode is chosen.
+    private readonly MeetingVoice _meeting = new();
+
+    // "Only my voice" and Meeting: the speaker check runs on its own thread, created on first use.
     private SpeakerVerifier? _speaker;
     private int _speakerBlocking;
     private long _studioResets;
@@ -180,6 +184,12 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
     /// <summary>True while a newly chosen model loads or settles next to the active one.</summary>
     public bool StudioVoiceSwitching => _studio.IsSwitching;
 
+    /// <summary>What Meeting is doing.</summary>
+    public MeetingStatus MeetingStatus => _meeting.Status;
+
+    /// <summary>Why Meeting cannot run, when it cannot.</summary>
+    public string? MeetingError => _meeting.Error;
+
     public event EventHandler<AudioEngineState>? StateChanged;
 
     public event EventHandler<Exception>? Faulted;
@@ -257,6 +267,7 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
             Volatile.Write(ref _options, options.Normalize());
             EnsureStudioVoice(options.Suppression);
             EnsureSpeakerCheck(options.Suppression);
+            EnsureMeeting(options.Suppression);
             Scope.Clear();
             Volatile.Write(ref _session, new SessionAccumulator());
             SetState(AudioEngineState.Starting);
@@ -324,6 +335,7 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
 
         EnsureStudioVoice(suppression);
         EnsureSpeakerCheck(suppression);
+        EnsureMeeting(suppression);
     }
 
     /// <summary>
@@ -332,7 +344,7 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
     /// </summary>
     private void EnsureSpeakerCheck(SuppressionOptions suppression)
     {
-        var wanted = suppression.OnlyMyVoice && suppression.VoiceProfile is not null;
+        var wanted = (suppression.OnlyMyVoice || suppression.Meeting) && suppression.VoiceProfile is not null;
         var speaker = Volatile.Read(ref _speaker);
         if (speaker is null)
         {
@@ -351,6 +363,11 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
 
         speaker.Configure(wanted, suppression.VoiceProfile);
     }
+
+    /// <summary>Loads or frees Meeting's model; that happens on its own thread.</summary>
+    private void EnsureMeeting(SuppressionOptions suppression) => _meeting.Configure(
+        suppression is { Meeting: true, StudioVoice: true, Enabled: true },
+        suppression.VoiceSample);
 
     /// <summary>
     /// Asks for the chosen Studio Voice model. It loads off the audio thread; until it
@@ -745,6 +762,7 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
         var studioReserve = false;
         var studioResets = 0L;
         VoiceCleaner? cleaner = null;
+        var speakerChecks = 0L;
         var lastLoad = 0f;
         var lastUnderruns = 0L;
         var voiceGate = new VoiceGate();
@@ -794,7 +812,7 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
                     continue;
                 }
 
-                cleaner ??= new VoiceCleaner(rnnoise, _studio);
+                cleaner ??= new VoiceCleaner(rnnoise, _studio, _meeting);
                 var started = Stopwatch.GetTimestamp();
 
                 // Echo first: the reference describes the raw sound in the room, so
@@ -829,7 +847,16 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
                 var shout = suppression.ShoutGuard ?? ShoutGuardOptions.Disabled;
 
                 var underruns = outputProvider.UnderrunSamples;
-                cleaner.Process(input, suppression, lastLoad, underruns > lastUnderruns);
+                var speaker = Volatile.Read(ref _speaker);
+                var checks = speaker?.Checks ?? 0;
+                cleaner.Process(
+                    input,
+                    suppression,
+                    lastLoad,
+                    underruns > lastUnderruns,
+                    speaker?.Similarity ?? float.NaN,
+                    checks != speakerChecks);
+                speakerChecks = checks;
                 lastUnderruns = underruns;
                 _studioSteppedDown = cleaner.SteppedDown;
                 Interlocked.Add(ref _studioResets, cleaner.StudioResets - studioResets);
@@ -859,15 +886,16 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
                 cleaner.Mix(suppression, mixed);
 
                 // The cleaned voice, before any gate, is what the calibration learns your
-                // voice from and what the speaker check compares with it.
-                Volatile.Read(ref _calibration)?.Write(rawFrame, mixed, voiceProbability);
-                var speaker = Volatile.Read(ref _speaker);
-                var onlyMyVoice = suppression.Enabled && suppression.OnlyMyVoice && speaker is { IsEnabled: true };
-                if (onlyMyVoice)
+                // voice from and what the speaker check compares with it. In Meeting that has
+                // to be the sound that still holds the other voice.
+                var voiceToCheck = cleaner.MeetingTimeline ? cleaner.BeforeMeeting : mixed;
+                Volatile.Read(ref _calibration)?.Write(rawFrame, voiceToCheck, voiceProbability);
+                if (speaker is { IsEnabled: true })
                 {
-                    speaker!.Push(mixed, cleaner.StrictProbability);
+                    speaker.Push(voiceToCheck, cleaner.MeetingTimeline ? cleaner.BeforeMeetingProbability : cleaner.StrictProbability);
                 }
 
+                var onlyMyVoice = suppression.Enabled && suppression.OnlyMyVoice && speaker is { IsEnabled: true };
                 voiceGate.Process(
                     mixed,
                     cleaner.EarlyProbability,
@@ -1412,6 +1440,7 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
         }
 
         _studio.Dispose();
+        _meeting.Dispose();
         Interlocked.Exchange(ref _speaker, null)?.Dispose();
 
         Task? faultTask;
