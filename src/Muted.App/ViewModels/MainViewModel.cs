@@ -45,6 +45,9 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private readonly SemaphoreSlim _saveGate = new(1, 1);
     private readonly DispatcherTimer _meterTimer;
     private readonly DispatcherTimer _recoveryTimer;
+    // What the user asked for. Only the user changes it; the restarts Muted does by itself
+    // go through RestartAsync and leave it alone.
+    private readonly MicrophoneIntent _intent = new();
     private AppSettings _settings = new();
     private AudioDeviceInfo? _selectedInput;
     private AudioDeviceInfo? _selectedOutput;
@@ -102,7 +105,6 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private bool _monitorEnabled;
     private double _monitorVolume = 0.6;
     private int _targetLatencyMilliseconds = 40;
-    private bool _isMuted;
     private bool _isBypassActive;
     private bool _pushToTalkHeld;
     private bool _pushToMuteHeld;
@@ -117,7 +119,6 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private string? _skippedUpdateVersion;
     private bool _uiVisible = true;
     private int _textTickCounter;
-    private bool _intendedRunning;
     private bool _isRecovering;
     private int _recoveryAttempt;
     private bool _outageNotified;
@@ -145,7 +146,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             () => !IsBusy && (IsRunning || IsRecovering || (HasDevices && IsRoutingReady)));
         ToggleMuteCommand = new RelayCommand(
             () => IsMuted = !IsMuted,
-            () => IsRunning && !IsBusy);
+            () => CanMute);
         ToggleSuppressionCommand = new RelayCommand(
             () => SuppressionEnabled = !SuppressionEnabled,
             () => !IsBusy);
@@ -515,6 +516,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 OnPropertyChanged(nameof(IsBusy));
                 OnPropertyChanged(nameof(IsStopped));
                 OnPropertyChanged(nameof(CanSelectInput));
+                OnPropertyChanged(nameof(CanMute));
                 OnPropertyChanged(nameof(IsVoiceDetected));
                 ToggleCommand.RaiseCanExecuteChanged();
                 ToggleMuteCommand.RaiseCanExecuteChanged();
@@ -535,6 +537,12 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     public bool IsBusy => EngineState is AudioEngineState.Starting or AudioEngineState.Stopping;
 
     public bool IsStopped => !IsRunning && !IsBusy;
+
+    /// <summary>
+    /// Muting works for as long as Muted is meant to run, so also while it reconnects or
+    /// restarts its audio. Otherwise a press in those seconds is lost without a word.
+    /// </summary>
+    public bool CanMute => IsRunning || IsRecovering || (IsBusy && _intent.WantsRunning);
 
     public bool CanSelectInput => IsStopped && !FollowDefaultInput;
 
@@ -625,7 +633,9 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         {
             if (SetProperty(ref _isRecovering, value))
             {
+                OnPropertyChanged(nameof(CanMute));
                 ToggleCommand.RaiseCanExecuteChanged();
+                ToggleMuteCommand.RaiseCanExecuteChanged();
             }
         }
     }
@@ -695,6 +705,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             {
                 OnPropertyChanged(nameof(SuppressionStatusText));
                 OnPropertyChanged(nameof(CanAdjustNoiseBlend));
+                RefreshStudioVoiceStatus();
             }
         }
     }
@@ -956,14 +967,13 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     public bool IsMuted
     {
-        get => _isMuted;
+        get => _intent.IsMuted;
         set
         {
-            if (SetProperty(ref _isMuted, value))
+            if (_intent.IsMuted != value)
             {
-                ApplySuppression();
-                OnPropertyChanged(nameof(MuteStatusText));
-                OnPropertyChanged(nameof(IsEffectivelyMuted));
+                _intent.IsMuted = value;
+                RaiseIsMutedChanged();
             }
         }
     }
@@ -988,6 +998,9 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         hotkey.Action == HotkeyAction.PushToTalk && hotkey.Enabled && hotkey.IsAssigned);
 
     public string MuteStatusText => IsEffectivelyMuted ? "Microphone muted" : "Microphone live";
+
+    /// <summary>What the mute button on the home screen does next.</summary>
+    public string MuteActionText => IsMuted ? "Unmute" : "Mute";
 
     public bool HotkeysActive
     {
@@ -1103,20 +1116,28 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             if ((savedInputAvailable || FollowDefaultInput) && savedOutputAvailable &&
                 HasDevices && IsRoutingReady)
             {
-                _intendedRunning = true;
-                await StartAsync();
+                UserStarts();
+                if (!await StartAsync())
+                {
+                    StartupNotice = AutoRecoverDevices
+                        ? "Your microphone could not start. Muted keeps trying."
+                        : "Your microphone could not start. Open Muted to start it again.";
+                    _outageNotified = true;
+                    RecoverAfterFailedRestart();
+                }
             }
             else if (AutoRecoverDevices)
             {
                 // Wait for the devices like after an outage, so plugging the microphone
                 // in is enough. The startup notice is the one message about it.
                 StartupNotice = "Your microphone or cable is missing. Muted starts as soon as it is back.";
-                _intendedRunning = true;
+                UserStarts();
                 _outageNotified = true;
                 TriggerRecovery(RecoveryDelay());
             }
             else
             {
+                UserStarts();
                 ErrorMessage = "Previous audio devices are unavailable, so Muted stayed stopped.";
                 StartupNotice = "Your microphone or cable is missing, so Muted is not running.";
             }
@@ -1155,7 +1176,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         _highPassEnabled = _settings.HighPassEnabled;
         _highPassFrequency = _settings.HighPassFrequency;
         _studioVoice = _settings.StudioVoice;
-        _studioModel = Enum.IsDefined(_settings.StudioModel) ? _settings.StudioModel : StudioModel.DeepFilterNet3;
+        _studioModel = _settings.StudioModel;
         _studioAutoStepDown = _settings.StudioAutoStepDown;
         _studioRoomTone = _settings.StudioRoomTone;
         RefreshStudioVoiceStatus();
@@ -1169,7 +1190,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         _monitorEnabled = _settings.MonitorEnabled;
         _monitorVolume = _settings.MonitorVolume;
         _targetLatencyMilliseconds = _settings.TargetLatencyMilliseconds;
-        _isMuted = _settings.StartMuted;
+        _intent.IsMuted = _settings.StartMuted;
         _skippedUpdateVersion = _settings.SkippedUpdateVersion;
 
         Profiles.Clear();
@@ -1210,7 +1231,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             nameof(AutoGainTargetText), nameof(EchoCancellationEnabled), nameof(EchoStrength),
             nameof(EchoStrengthText), nameof(MonitorEnabled), nameof(MonitorVolume),
             nameof(MonitorVolumeText), nameof(TargetLatencyMilliseconds), nameof(LatencyText),
-            nameof(IsMuted), nameof(MuteStatusText), nameof(IsEffectivelyMuted),
+            nameof(IsMuted), nameof(MuteActionText), nameof(MuteStatusText), nameof(IsEffectivelyMuted),
             nameof(SelectedProfile), nameof(ActiveProfileId), nameof(ActiveProfileName),
             nameof(CanSelectInput), nameof(IsPushToTalkArmed)
         ];
@@ -1225,24 +1246,61 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     {
         if (IsRunning)
         {
-            _intendedRunning = false;
+            UserStops();
             _outageNotified = false;
             CancelRecovery();
-            await StopAsync();
+            if (await StopAsync())
+            {
+                ForgetMute();
+            }
         }
         else if (IsRecovering)
         {
             // Reconnecting has no end of its own, so the power button is its off switch.
-            _intendedRunning = false;
+            UserStops();
+            ForgetMute();
             _outageNotified = false;
             CancelRecovery();
+            QueueSave();
             StatusText = "Stopped";
         }
         else
         {
-            _intendedRunning = true;
+            UserStarts();
             await StartAsync();
         }
+    }
+
+    private void UserStarts() => ChangeIntent(() => _intent.Start(StartMuted));
+
+    private void UserStops() => ChangeIntent(_intent.Stop);
+
+    /// <summary>Once the audio is really gone, the next start begins with the "Start muted" choice.</summary>
+    private void ForgetMute()
+    {
+        _pushToMuteHeld = false;
+        IsMuted = StartMuted;
+    }
+
+    private void ChangeIntent(Action change)
+    {
+        var wasMuted = _intent.IsMuted;
+        change();
+        OnPropertyChanged(nameof(CanMute));
+        ToggleMuteCommand.RaiseCanExecuteChanged();
+        if (wasMuted != _intent.IsMuted)
+        {
+            RaiseIsMutedChanged();
+        }
+    }
+
+    private void RaiseIsMutedChanged()
+    {
+        OnPropertyChanged(nameof(IsMuted));
+        OnPropertyChanged(nameof(MuteActionText));
+        ApplySuppression();
+        OnPropertyChanged(nameof(MuteStatusText));
+        OnPropertyChanged(nameof(IsEffectivelyMuted));
     }
 
     public void BeginBypass() => IsBypassActive = true;
@@ -1338,6 +1396,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         {
             if (!await StopAsync())
             {
+                RecoverAfterFailedRestart();
                 return;
             }
         }
@@ -1570,9 +1629,10 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
         finally
         {
-            if (startedForTest)
+            // During an outage the test can be what brings the microphone back; then it stays on.
+            if (startedForTest && !_intent.WantsRunning && await StopAsync())
             {
-                await StopAsync();
+                ForgetMute();
             }
 
             IsDiagnosticsRunning = false;
@@ -1632,7 +1692,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             return;
         }
 
-        _intendedRunning = false;
+        UserStops();
         CancelRecovery();
         if (IsRunning)
         {
@@ -1682,13 +1742,6 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
 
         ErrorMessage = null;
-        if (StartMuted && !IsRunning && !_isMuted)
-        {
-            _isMuted = true;
-            OnPropertyChanged(nameof(IsMuted));
-            RaiseMuteChanged();
-        }
-
         try
         {
             var options = new AudioEngineOptions(
@@ -1699,6 +1752,9 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 BuildMonitorOptions(),
                 BuildEchoOptions());
             await _engine.StartAsync(options);
+
+            // Muting works while the audio starts, so the options from before can be stale.
+            ApplySuppression();
         }
         catch (DllNotFoundException exception)
         {
@@ -1718,7 +1774,10 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         if (_outageNotified)
         {
             _outageNotified = false;
-            NotificationRequested?.Invoke(this, "Your microphone is back. Muted is cleaning it again.");
+            NotificationRequested?.Invoke(this, MicrophoneNotice.Returned(
+                SelectedInput?.Name ?? "Your microphone",
+                isStandIn: !FollowDefaultInput && _wantedInputId is not null && _wantedInputId != SelectedInput?.Id,
+                IsMuted));
         }
 
         await TrySaveAsync();
@@ -1738,10 +1797,26 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             return false;
         }
 
-        IsMuted = StartMuted;
-        _pushToMuteHeld = false;
         await TrySaveAsync();
         return true;
+    }
+
+    /// <summary>
+    /// Stops the audio, applies a change and starts it again. For everything Muted does by
+    /// itself: whether you are muted stays exactly as it was.
+    /// </summary>
+    private async Task RestartAsync(Action change)
+    {
+        if (await StopAsync())
+        {
+            change();
+            if (await StartAsync())
+            {
+                return;
+            }
+        }
+
+        RecoverAfterFailedRestart();
     }
 
     private void RefreshDevicesCore(
@@ -1845,7 +1920,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                     RefreshDevicesCore(SelectedInput?.Id, SelectedOutput?.Id);
 
                     // A device coming back is the best moment to retry a lost pipeline.
-                    if (_intendedRunning && AutoRecoverDevices && HasDevices && IsRoutingReady)
+                    if (_intent.WantsRunning && AutoRecoverDevices && HasDevices && IsRoutingReady)
                     {
                         TriggerRecovery(TimeSpan.FromMilliseconds(400));
                     }
@@ -1892,16 +1967,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
 
         _log.WriteMessage($"The chosen microphone is back: {chosen.Name}.");
-        if (!await StopAsync())
-        {
-            return;
-        }
-
-        RefreshDevicesCore(chosen.Id, SelectedOutput?.Id);
-        if (!await StartAsync())
-        {
-            RecoverAfterFailedRestart();
-        }
+        await RestartAsync(() => RefreshDevicesCore(chosen.Id, SelectedOutput?.Id));
     }
 
     /// <summary>Moves a running pipeline over to the new Windows default microphone.</summary>
@@ -1929,16 +1995,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
 
         _log.WriteMessage($"Following the new default microphone: {newDefault.Name}.");
-        if (!await StopAsync())
-        {
-            return;
-        }
-
-        RefreshDevicesCore(newDefault.Id, SelectedOutput?.Id);
-        if (!await StartAsync())
-        {
-            RecoverAfterFailedRestart();
-        }
+        await RestartAsync(() => RefreshDevicesCore(newDefault.Id, SelectedOutput?.Id));
     }
 
     private void OnEngineStateChanged(object? sender, AudioEngineState state) =>
@@ -1968,7 +2025,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         {
             _log.Write(exception, "Realtime audio pipeline");
             ErrorMessage = FriendlyAudioError(exception);
-            if (!_intendedRunning)
+            if (!_intent.WantsRunning)
             {
                 return;
             }
@@ -2028,7 +2085,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     /// </summary>
     private void RecoverAfterFailedRestart()
     {
-        if (!_intendedRunning)
+        if (!_intent.WantsRunning)
         {
             return;
         }
@@ -2063,7 +2120,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private async void OnRecoveryTick(object? sender, EventArgs eventArgs)
     {
         _recoveryTimer.Stop();
-        if (!_intendedRunning || !AutoRecoverDevices || IsRunning || IsBusy ||
+        if (!_intent.WantsRunning || !AutoRecoverDevices || IsRunning || IsBusy ||
             Volatile.Read(ref _disposed) != 0)
         {
             IsRecovering = false;
@@ -2170,7 +2227,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
     }
 
-    private AppSettings BuildSettings(bool? wasRunning = null) => WithOnlyMyVoiceSettings(WithGrowthSettings(WithVoiceSettings(new AppSettings
+    private AppSettings BuildSettings() => WithOnlyMyVoiceSettings(WithGrowthSettings(WithVoiceSettings(new AppSettings
     {
         // The chosen microphone, also while it is unplugged and another one stands in.
         InputDeviceId = FollowDefaultInput ? SelectedInput?.Id : _wantedInputId ?? SelectedInput?.Id,
@@ -2205,7 +2262,10 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         AutoRecoverDevices = AutoRecoverDevices,
         TrustedOutputDeviceId = _trustedOutputDeviceId,
         StartMuted = StartMuted,
-        WasRunningOnExit = wasRunning ?? IsRunning,
+
+        // Not whether audio runs this second: shutting down during an outage must not make
+        // the next start a silent one.
+        WasRunningOnExit = _intent.WantsRunning,
         Theme = Theme,
         UseSystemAccentColor = UseSystemAccentColor,
         CompactMode = CompactMode,
@@ -2263,9 +2323,9 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
     }
 
-    private async Task SaveAsync(bool? wasRunning = null)
+    private async Task SaveAsync()
     {
-        var snapshot = BuildSettings(wasRunning);
+        var snapshot = BuildSettings();
         var revision = Interlocked.Increment(ref _saveRevision);
         await _saveGate.WaitAsync();
         try
@@ -2407,7 +2467,6 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         _engine.Faulted -= OnEngineFaulted;
         _engine.MonitorFaulted -= OnMonitorFaulted;
         _engine.EchoFaulted -= OnEchoFaulted;
-        var wasRunning = IsRunning;
         try
         {
             await DisposeGrowthAsync();
@@ -2419,7 +2478,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
         try
         {
-            await SaveAsync(wasRunning);
+            await SaveAsync();
         }
         catch (Exception exception)
         {

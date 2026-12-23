@@ -9,7 +9,7 @@ namespace Muted.App.ViewModels;
 internal sealed partial class MainViewModel
 {
     private bool _studioVoice;
-    private StudioModel _studioModel = StudioModel.DeepFilterNet3;
+    private StudioModel _studioModel = StudioModel.DpdfNet2;
     private string _studioVoiceStatusText = string.Empty;
     private bool _studioVoiceUnavailable;
     private bool _studioAutoStepDown = true;
@@ -20,6 +20,12 @@ internal sealed partial class MainViewModel
         get => _studioVoice;
         set
         {
+            if (value)
+            {
+                // With noise removal switched off, Studio Voice would be on and clean nothing.
+                SuppressionEnabled = true;
+            }
+
             if (SetAudioProperty(ref _studioVoice, value))
             {
                 OnPropertyChanged(nameof(CanAdjustNoiseBlend));
@@ -105,6 +111,8 @@ internal sealed partial class MainViewModel
         var modelName = DisplayName(StudioModel);
         StudioVoiceStatusText = !StudioVoice
             ? "Replaces the standard noise removal with an AI model that also removes room echo."
+            : !SuppressionEnabled
+                ? "Noise removal is switched off, so this waits. Turn it back on from the home screen."
             : !IsRunning
                 ? $"{modelName} takes over all noise removal when processing starts."
                 : status switch
