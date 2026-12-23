@@ -94,9 +94,10 @@ public sealed class VoiceGate
         }
         else if (early && !_earlyRejected && ++_unconfirmedFrames > UnconfirmedLimitFrames)
         {
-            // The early detector heard something the confirming one never did.
+            // The early detector alone may not keep the gate open any longer. The hold of a
+            // confirmed word keeps running: in noise the confirming detector doubts halfway
+            // through words, and closing on that would cut them off.
             _earlyRejected = true;
-            _holdFramesRemaining = 0;
         }
 
         float target;

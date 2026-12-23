@@ -180,6 +180,28 @@ public sealed class DspTests
     }
 
     [Fact]
+    public void VoiceGate_KeepsItsHoldWhenOnlyTheConfirmingDetectorDoubts()
+    {
+        var gate = new VoiceGate();
+        GateFrame(gate, 0.9f, 0.9f);
+
+        // In noise Studio Voice's confidence sinks in the middle of a word while RNNoise
+        // still hears the voice. The hold you set has to carry you through that.
+        for (var frame = 0; frame < 25; frame++)
+        {
+            Assert.Equal(1f, GateFrame(gate, 0.9f, 0.3f));
+        }
+
+        // It is still a hold: a detector that never confirms again cannot keep the gate open.
+        for (var frame = 0; frame < 30; frame++)
+        {
+            GateFrame(gate, 0.9f, 0.3f);
+        }
+
+        Assert.Equal(VoiceGate.DefaultFloorGain, gate.Gain, 3);
+    }
+
+    [Fact]
     public void VoiceGate_ClosesSlowlyToAFloorInsteadOfSilence()
     {
         var gate = new VoiceGate();
