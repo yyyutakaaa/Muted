@@ -10,6 +10,7 @@ using System.Reflection;
 using System.Windows.Threading;
 using System.Windows.Controls;
 using Muted.App.Views;
+using Muted.Core.Audio;
 using Muted.Core.Settings;
 using NAudio.Wave;
 
@@ -105,6 +106,7 @@ public sealed class FeatureIntegrationTests
             window.Show();
             Pump();
             SaveWindow(window, "simple");
+            VerifyHomeWhileRunning(window, model);
             Assert.IsType<SimpleView>(((ContentControl)window.FindName("PageHost")).Content);
             foreach (var (mode, blend) in new[] { (NoiseRemovalMode.Gentle, .45), (NoiseRemovalMode.Balanced, .8), (NoiseRemovalMode.Strong, 1.0) })
             {
@@ -161,7 +163,7 @@ public sealed class FeatureIntegrationTests
             scroll.ScrollToBottom();
             Pump();
             SaveWindow(window, "advanced-voice-test");
-            var snapshot = (AppSettings)typeof(MainViewModel).GetMethod("BuildSettings", flags)!.Invoke(model, [null])!;
+            var snapshot = (AppSettings)typeof(MainViewModel).GetMethod("BuildSettings", flags)!.Invoke(model, null)!;
             Assert.False(snapshot.AdvancedMode);
             Assert.Equal(.8f, snapshot.WetMix);
             Assert.Equal((float)Math.Pow(10, .3), snapshot.OutputGain, 5);
@@ -199,6 +201,42 @@ public sealed class FeatureIntegrationTests
             disposal.GetAwaiter().GetResult();
         }
     }
+    /// <summary>
+    /// The home screen in the states a build without audio devices never reaches by itself.
+    /// </summary>
+    private static void VerifyHomeWhileRunning(Window window, MainViewModel model)
+    {
+        var engineState = typeof(MainViewModel).GetProperty(nameof(MainViewModel.EngineState))!;
+        var home = (SimpleView)((ContentControl)window.FindName("PageHost")).Content;
+        var mute = (System.Windows.Controls.Button)home.FindName("MuteButton");
+        Assert.False(mute.IsEnabled);
+
+        // The test PC has no sound card, and that error would colour the whole page.
+        typeof(MainViewModel).GetProperty(nameof(MainViewModel.ErrorMessage))!.SetValue(model, null);
+        engineState.SetValue(model, AudioEngineState.Running);
+        Pump();
+        SaveWindow(window, "simple-running");
+        Assert.True(mute.IsEnabled);
+        var place = mute.TranslatePoint(new Point(), window);
+
+        mute.Command.Execute(null);
+        Pump();
+        SaveWindow(window, "simple-muted");
+
+        // Muting adds a line of text, and the button has to stay under your mouse.
+        Assert.Equal(place, mute.TranslatePoint(new Point(), window));
+        Assert.True(model.IsMuted);
+        Assert.Equal("Your mic is muted", model.HomeHeadline);
+
+        mute.Command.Execute(null);
+        model.SuppressionEnabled = false;
+        Pump();
+        SaveWindow(window, "simple-noise-removal-off");
+        model.SuppressionEnabled = true;
+        engineState.SetValue(model, AudioEngineState.Stopped);
+        Pump();
+    }
+
     private static void Pump()
     {
         var frame = new DispatcherFrame();

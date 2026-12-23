@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Muted.Core.Support;
 
 namespace Muted.App.ViewModels;
 
@@ -64,26 +65,31 @@ internal sealed partial class MainViewModel
         : HasError ? "Unavailable"
         : !HasDevices || !IsRoutingReady ? "Choose devices" : "Stopped";
 
+    private HomeState HomeState => new(
+        IsRunning: IsRunning,
+        IsRecovering: IsRecovering,
+        IsBusy: IsBusy,
+        HasError: HasError,
+        IsReady: HasDevices && IsRoutingReady,
+        IsMuted: IsEffectivelyMuted,
+        WaitsForPushToTalk: IsPushToTalkArmed && !_pushToTalkHeld && !IsMuted && !_previewMuted,
+        RemovesNoise: SuppressionEnabled,
+        BusyText: StatusText);
+
     /// <summary>The big line on the home screen: what Muted is doing right now.</summary>
-    public string HomeHeadline => IsRecovering ? "Reconnecting…"
-        : IsRunning && IsEffectivelyMuted ? "Your mic is muted"
-        : IsRunning ? "Cleaning your mic"
-        : IsBusy ? StatusText
-        : HasError ? "Couldn't start"
-        : !HasDevices || !IsRoutingReady ? "Choose your devices" : "Stopped";
+    public string HomeHeadline => HomeStatus.Headline(HomeState);
 
     /// <summary>A short line under the headline, only when there is something to do.</summary>
-    public string HomeDetail => IsRecovering ? "Waiting for your microphone"
-        : IsRunning && IsEffectivelyMuted ? "Nobody hears you"
-        : IsRunning || IsBusy || HasError ? ""
+    public string HomeDetail => HomeStatus.Detail(HomeState) is { Length: > 0 } detail ? detail
+        : !NeedsDeviceSetup ? ""
         : NeedsVirtualCableSetup ? "Install a virtual cable, such as the free VB-CABLE"
-        : NeedsDeviceSetup ? "Pick the virtual cable in Settings"
-        : "";
+        : "Pick the virtual cable in Settings";
+
+    /// <summary>Noise removal is off while Muted runs, so the home screen offers to turn it on.</summary>
+    public bool OffersNoiseRemoval => IsRunning && !SuppressionEnabled;
 
     /// <summary>Not running and not ready to: the home screen offers the way to Settings.</summary>
     public bool NeedsDeviceSetup => !IsRunning && !IsBusy && !HasError && !IsRecovering && (!HasDevices || !IsRoutingReady);
-
-    public bool HasHomeDetail => HomeDetail.Length > 0;
 
     /// <summary>Why the microphone picker is greyed out, as its tooltip; none while it can be changed.</summary>
     public string? MicrophoneLockedText => CanSelectInput ? null
@@ -127,8 +133,8 @@ internal sealed partial class MainViewModel
     {
         OnPropertyChanged(nameof(HomeHeadline));
         OnPropertyChanged(nameof(HomeDetail));
-        OnPropertyChanged(nameof(HasHomeDetail));
         OnPropertyChanged(nameof(NeedsDeviceSetup));
+        OnPropertyChanged(nameof(OffersNoiseRemoval));
         OnPropertyChanged(nameof(MicrophoneLockedText));
     }
 
@@ -181,6 +187,7 @@ internal sealed partial class MainViewModel
                 OnPropertyChanged(nameof(NoiseRemoval));
                 OnPropertyChanged(nameof(NoiseRemovalDescription));
                 OnPropertyChanged(nameof(CanAdjustNoiseBlend));
+                RaiseHomeStatus();
                 break;
             case nameof(OutputGain):
                 OnPropertyChanged(nameof(VoiceLevelDb));

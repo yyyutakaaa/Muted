@@ -93,8 +93,31 @@
                 </Style>
             </TextBlock.Style>
         </TextBlock>
-        <TextBlock Text="{Binding HomeDetail}" FontSize="15" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="440" Foreground="{DynamicResource TextMutedBrush}" Visibility="{Binding HasHomeDetail, Converter={StaticResource BoolToVisibility}}"/>
-        <controls:BarWaveform Scope="{Binding Scope}" IsActive="{Binding IsRunning}" Accent="{DynamicResource AccentBrush}" Idle="{DynamicResource TextMutedBrush}" Height="52" MaxWidth="330" Margin="32,32,32,28"/>
+        <TextBlock Text="{Binding HomeDetail}" FontSize="15" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="440" Foreground="{DynamicResource TextMutedBrush}"/>
+        <!-- The line above keeps its place when it is empty, so these buttons never move. -->
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
+            <Button x:Name="MuteButton" Command="{Binding ToggleMuteCommand}" Style="{StaticResource TextButtonStyle}" Padding="24,12" MinWidth="132" ToolTip="Mute or unmute your microphone" AutomationProperties.Name="{Binding MuteActionText}">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                    <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="&#xE720;"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsMuted}" Value="True">
+                                        <Setter Property="Text" Value="&#xE74F;"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Text="{Binding MuteActionText}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+            <Button Content="Turn on noise removal" Command="{Binding ToggleSuppressionCommand}" Style="{StaticResource AccentButtonStyle}" Padding="24,12" Margin="12,0,0,0"
+                    Visibility="{Binding OffersNoiseRemoval, Converter={StaticResource BoolToVisibility}}"/>
+        </StackPanel>
+        <controls:BarWaveform Scope="{Binding Scope}" IsActive="{Binding IsRunning}" Accent="{DynamicResource AccentBrush}" Idle="{DynamicResource TextMutedBrush}" Height="52" MaxWidth="330" Margin="32,20,32,20"/>
         <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="16" Padding="20,16" MaxWidth="460">
             <StackPanel>
                 <TextBlock Text="Microphone" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,8"/>
