@@ -1,4 +1,5 @@
 using Muted.Audio.Windows.Dsp;
+using Muted.Audio.Windows.Meeting;
 using Muted.Core.Audio;
 using Muted.Core.Dsp;
 
@@ -7,16 +8,25 @@ namespace Muted.Audio.Windows.Engine;
 /// <summary>
 /// Takes one microphone frame and gives back the cleaned voice, the untouched sound of the
 /// same moment, and how sure the detectors are that it is a voice. RNNoise always runs; with
-/// Studio Voice on, one of its models does the cleaning. Belongs to the audio thread.
+/// Studio Voice on, one of its models does the cleaning, and in Meeting another model then
+/// takes out the voice of someone else. Belongs to the audio thread.
 /// </summary>
 /// <remarks>
 /// Every way of cleaning runs a fixed time behind the microphone: its timeline. Studio
 /// Voice has one timeline for all its models and for the standard noise removal that stands
 /// in while none of them runs, so loading, switching and stepping down never move the sound.
-/// Only switching Studio Voice itself on or off changes timelines; that is one crossfade.
+/// Meeting has its own, 100 ms later. Only switching Studio Voice or Meeting on or off
+/// changes timelines; that is one crossfade.
 /// </remarks>
-internal sealed class VoiceCleaner(RnnoiseProcessor rnnoise, StudioVoiceHost studio)
+internal sealed class VoiceCleaner(RnnoiseProcessor rnnoise, StudioVoiceHost studio, MeetingVoice? meeting = null)
 {
+    private enum Timeline
+    {
+        Standard,
+        Studio,
+        Meeting
+    }
+
     /// <summary>
     /// How loud the untouched signal comes back under Studio Voice with room tone on:
     /// 30 dB down. Over 60 noisy recordings that scored better than 20 dB, through DPDFNet 2
@@ -41,11 +51,17 @@ internal sealed class VoiceCleaner(RnnoiseProcessor rnnoise, StudioVoiceHost stu
     private readonly SampleDelayLine _standardDryDelay = new(RnnoiseProcessor.AlgorithmicDelaySamples);
     private readonly SampleDelayLine _studioDryDelay = new(IDenoiser.LatencySamples);
     private readonly SampleDelayLine _studioFallbackDelay = new(IDenoiser.LatencySamples - RnnoiseProcessor.AlgorithmicDelaySamples);
-    private readonly DelayedValue _voice = new(StudioProbabilityDelay);
+    private readonly float[] _meetingWet = new float[Frame];
+    private readonly float[] _meetingDry = new float[Frame];
+    private readonly float[] _meetingTone = new float[Frame];
+    private readonly DelayedValue _voice = new(StudioProbabilityDelay + MeetingVoice.DelayFrames);
+    private readonly DelayedValue _confirm = new(MeetingVoice.DelayFrames);
+    private readonly DelayedValue _strict = new(MeetingVoice.DelayFrames);
     private readonly StudioWatchdog _watchdog = new();
     private readonly StudioLoadGovernor _governor = new();
     private StudioModel? _asked;
     private bool _studioNeedsReset = true;
+    private Timeline _timeline;
 
     /// <summary>The untouched sound, lined up with <see cref="Wet"/>.</summary>
     public float[] Dry { get; } = new float[Frame];
@@ -53,11 +69,29 @@ internal sealed class VoiceCleaner(RnnoiseProcessor rnnoise, StudioVoiceHost stu
     /// <summary>The cleaned sound.</summary>
     public float[] Wet { get; } = new float[Frame];
 
+    /// <summary>
+    /// What room tone is made of: <see cref="Dry"/>, except while Meeting holds someone
+    /// else's voice back, because that voice must not return as room tone.
+    /// </summary>
+    private readonly float[] _tone = new float[Frame];
+
     /// <summary>How far both are behind the microphone.</summary>
     public int LatencySamples { get; private set; } = RnnoiseProcessor.AlgorithmicDelaySamples;
 
     /// <summary>True while the sound is on Studio Voice's timeline, whoever cleans it.</summary>
-    public bool StudioTimeline { get; private set; }
+    public bool StudioTimeline => _timeline != Timeline.Standard;
+
+    /// <summary>True while Meeting is the last step.</summary>
+    public bool MeetingTimeline => _timeline == Timeline.Meeting;
+
+    /// <summary>
+    /// The cleaned voice before Meeting touches it, on Studio Voice's timeline: what tells
+    /// whether someone else is talking.
+    /// </summary>
+    public float[] BeforeMeeting => _studioWet;
+
+    /// <summary>Belongs to <see cref="BeforeMeeting"/>: how sure it is that this is a voice.</summary>
+    public float BeforeMeetingProbability => _strict.Ago(0);
 
     /// <summary>True while a Studio Voice model cleans.</summary>
     public bool StudioActive { get; private set; }
@@ -87,7 +121,15 @@ internal sealed class VoiceCleaner(RnnoiseProcessor rnnoise, StudioVoiceHost stu
     /// <param name="options">What to clean with.</param>
     /// <param name="lastLoad">How long the previous frame took, as a share of its 10 ms.</param>
     /// <param name="underrun">True when the output ran dry since the previous frame.</param>
-    public void Process(ReadOnlySpan<float> input, SuppressionOptions options, float lastLoad, bool underrun)
+    /// <param name="similarity">How much the latest speech sounds like you, or NaN when unknown.</param>
+    /// <param name="freshSimilarity">True on the first frame after a new comparison.</param>
+    public void Process(
+        ReadOnlySpan<float> input,
+        SuppressionOptions options,
+        float lastLoad,
+        bool underrun,
+        float similarity = float.NaN,
+        bool freshSimilarity = false)
     {
         // Every delay line keeps running, so switching never misaligns the mix.
         _standardDryDelay.Process(input, _standardDry);
@@ -99,9 +141,13 @@ internal sealed class VoiceCleaner(RnnoiseProcessor rnnoise, StudioVoiceHost stu
         var wanted = options is { StudioVoice: true, Enabled: true };
         ChooseModel(options, wanted, lastLoad, underrun);
 
-        // One frame more after switching off, to fade away from.
-        var wasStudio = StudioTimeline;
-        if (wanted || wasStudio)
+        var previous = _timeline;
+        _timeline = !wanted ? Timeline.Standard
+            : options.Meeting && meeting is { IsReady: true } ? Timeline.Meeting
+            : Timeline.Studio;
+
+        // What was heard last runs one frame more after switching off, to fade away from.
+        if (wanted || previous != Timeline.Standard)
         {
             RunStudio(input);
         }
@@ -111,29 +157,45 @@ internal sealed class VoiceCleaner(RnnoiseProcessor rnnoise, StudioVoiceHost stu
             _studioNeedsReset = true;
         }
 
-        StudioTimeline = wanted;
-        if (wanted)
-        {
-            LatencySamples = IDenoiser.LatencySamples;
-            Deliver(_studioDry, _studioWet, _standardDry, _standardWet, fade: !wasStudio);
+        // RNNoise mistakes about one key click in five for speech; Studio Voice almost
+        // never does. RNNoise's head start opens the gate before a word arrives, and
+        // Studio Voice decides whether it stays open, so typing stays silent.
+        var alignedVoice = _voice.Ago(StudioProbabilityDelay);
+        _confirm.Push(StudioActive ? studio.SpeechConfidence : alignedVoice);
+        _strict.Push(StudioActive ? MathF.Min(alignedVoice, studio.SpeechConfidence) : alignedVoice);
 
-            // RNNoise mistakes about one key click in five for speech; Studio Voice almost
-            // never does. RNNoise's head start opens the gate before a word arrives, and
-            // Studio Voice decides whether it stays open, so typing stays silent.
-            EarlyProbability = VoiceProbability;
-            ConfirmProbability = StudioActive ? studio.SpeechConfidence : _voice.Ago(StudioProbabilityDelay);
-            StrictProbability = StudioActive
-                ? MathF.Min(_voice.Ago(StudioProbabilityDelay), studio.SpeechConfidence)
-                : ConfirmProbability;
-        }
-        else
+        if (_timeline == Timeline.Meeting && previous != Timeline.Meeting)
         {
-            LatencySamples = RnnoiseProcessor.AlgorithmicDelaySamples;
-            Deliver(_standardDry, _standardWet, _studioDry, _studioWet, fade: wasStudio);
-            StudioActive = false;
-            EarlyProbability = 0f;
-            ConfirmProbability = VoiceProbability;
-            StrictProbability = VoiceProbability;
+            meeting!.Restart();
+        }
+
+        if (_timeline == Timeline.Meeting || previous == Timeline.Meeting)
+        {
+            meeting!.Process(_studioDry, _studioWet, similarity, freshSimilarity, _meetingDry, _meetingWet, _meetingTone);
+        }
+
+        Deliver(previous);
+        switch (_timeline)
+        {
+            case Timeline.Meeting:
+                LatencySamples = IDenoiser.LatencySamples + MeetingVoice.DelaySamples;
+                EarlyProbability = _voice.Ago(MeetingVoice.DelayFrames);
+                ConfirmProbability = _confirm.Ago(MeetingVoice.DelayFrames);
+                StrictProbability = _strict.Ago(MeetingVoice.DelayFrames);
+                break;
+            case Timeline.Studio:
+                LatencySamples = IDenoiser.LatencySamples;
+                EarlyProbability = VoiceProbability;
+                ConfirmProbability = _confirm.Ago(0);
+                StrictProbability = _strict.Ago(0);
+                break;
+            default:
+                LatencySamples = RnnoiseProcessor.AlgorithmicDelaySamples;
+                StudioActive = false;
+                EarlyProbability = 0f;
+                ConfirmProbability = VoiceProbability;
+                StrictProbability = VoiceProbability;
+                break;
         }
     }
 
@@ -149,7 +211,7 @@ internal sealed class VoiceCleaner(RnnoiseProcessor rnnoise, StudioVoiceHost stu
             : !StudioTimeline ? options.WetMix
             : options.StudioRoomTone ? 1f - RoomToneGain
             : 1f;
-        AudioMath.Mix(Dry, Wet, output, wet);
+        AudioMath.Mix(_tone, Wet, output, wet);
     }
 
     /// <summary>
@@ -210,19 +272,29 @@ internal sealed class VoiceCleaner(RnnoiseProcessor rnnoise, StudioVoiceHost stu
         }
     }
 
-    private void Deliver(float[] dry, float[] wet, float[] previousDry, float[] previousWet, bool fade)
+    private void Deliver(Timeline previous)
     {
-        if (fade)
-        {
-            Crossfade(previousDry, dry, Dry);
-            Crossfade(previousWet, wet, Wet);
-        }
-        else
+        var (dry, wet, tone) = On(_timeline);
+        if (previous == _timeline)
         {
             dry.AsSpan().CopyTo(Dry);
             wet.AsSpan().CopyTo(Wet);
+            tone.AsSpan().CopyTo(_tone);
+            return;
         }
+
+        var (oldDry, oldWet, oldTone) = On(previous);
+        Crossfade(oldDry, dry, Dry);
+        Crossfade(oldWet, wet, Wet);
+        Crossfade(oldTone, tone, _tone);
     }
+
+    private (float[] Dry, float[] Wet, float[] Tone) On(Timeline timeline) => timeline switch
+    {
+        Timeline.Meeting => (_meetingDry, _meetingWet, _meetingTone),
+        Timeline.Studio => (_studioDry, _studioWet, _studioDry),
+        _ => (_standardDry, _standardWet, _standardDry)
+    };
 
     private static void Crossfade(float[] from, float[] to, float[] output)
     {

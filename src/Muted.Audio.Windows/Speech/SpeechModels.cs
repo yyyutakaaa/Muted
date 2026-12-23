@@ -11,7 +11,22 @@ public static class SpeechModels
     public const string WhisperTokensFileName = "whisper-tiny.en-tokens.txt";
     public const string SpeakerFileName = "wespeaker-campplus.onnx";
 
-    public static string PathOf(string fileName) => Path.Combine(DenoiserFactory.ModelsDirectory, fileName);
+    public const string VoxLockLearnFileName = "voxlock-learn.onnx";
+    public const string VoxLockVoiceFileName = "voxlock-voice.onnx";
+    public const string VoxLockChunkFileName = "voxlock-chunk.onnx";
+
+    /// <summary>Where models end up that Muted downloads when you first need them.</summary>
+    public static string DownloadDirectory { get; internal set; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "Muted",
+        "Models");
+
+    /// <summary>The downloaded file when there is one, and otherwise the one next to Muted.exe.</summary>
+    public static string PathOf(string fileName)
+    {
+        var downloaded = Path.Combine(DownloadDirectory, fileName);
+        return File.Exists(downloaded) ? downloaded : Path.Combine(DenoiserFactory.ModelsDirectory, fileName);
+    }
 
     public static bool WhisperAvailable =>
         File.Exists(PathOf(WhisperEncoderFileName)) &&
@@ -19,6 +34,11 @@ public static class SpeechModels
         File.Exists(PathOf(WhisperTokensFileName));
 
     public static bool SpeakerAvailable => File.Exists(PathOf(SpeakerFileName));
+
+    public static bool VoxLockAvailable =>
+        File.Exists(PathOf(VoxLockLearnFileName)) &&
+        File.Exists(PathOf(VoxLockVoiceFileName)) &&
+        File.Exists(PathOf(VoxLockChunkFileName));
 
     /// <summary>
     /// These models run in the background, never on the audio thread, so they get a
