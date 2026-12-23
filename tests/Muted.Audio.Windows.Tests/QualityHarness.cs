@@ -17,7 +17,7 @@ namespace Muted.Audio.Windows.Tests;
 /// <param name="NewGate">True for the early-opening gate with a floor; false for the old min() gate that closed to silence.</param>
 /// <param name="RoomTone">True to keep the untouched signal under Studio Voice, at <paramref name="RoomToneGain"/>.</param>
 /// <param name="RoomToneGain">How loud the untouched signal comes back with room tone on.</param>
-internal sealed record ChainSetup(string Name, StudioModel? StudioModel, bool NewGate, bool RoomTone, float RoomToneGain = RealtimeAudioEngine.StudioRoomToneGain, float? GateFloor = null);
+internal sealed record ChainSetup(string Name, StudioModel? StudioModel, bool NewGate, bool RoomTone, float RoomToneGain = VoiceCleaner.RoomToneGain, float? GateFloor = null);
 
 /// <summary>
 /// The parts of the engine that decide how a voice sounds, run offline on a recording:
@@ -110,6 +110,42 @@ internal static class OfflineChain
         }
 
         return output;
+    }
+
+    /// <summary>Eleven seconds: the speech sample three times, with fan noise and key clicks all through.</summary>
+    public static float[] NoisyRecording()
+    {
+        var speech = SpeechFixture.Load();
+        var audio = new float[48_000 * 11];
+        var random = new Random(23);
+        var smooth = 0f;
+        for (var index = 0; index < audio.Length; index++)
+        {
+            smooth = (smooth * 0.97f) + ((((float)random.NextDouble() * 2f) - 1f) * 0.03f);
+            audio[index] = smooth * 0.25f;
+        }
+
+        // Key clicks: short decaying bursts, about five a second.
+        for (var click = 0; click < 55; click++)
+        {
+            var at = random.Next(audio.Length - 400);
+            var level = 0.05f + ((float)random.NextDouble() * 0.1f);
+            for (var index = 0; index < 400; index++)
+            {
+                audio[at + index] += level * MathF.Exp(-index / 60f) * (((float)random.NextDouble() * 2f) - 1f);
+            }
+        }
+
+        foreach (var second in new[] { 1.0, 4.5, 8.0 })
+        {
+            var at = (int)(second * 48_000);
+            for (var index = 0; index < speech.Length && at + index < audio.Length; index++)
+            {
+                audio[at + index] += speech[index];
+            }
+        }
+
+        return audio;
     }
 
     /// <summary>What Discord does to it on the way: Opus at the given bit rate, 20 ms frames.</summary>

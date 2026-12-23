@@ -1,0 +1,23 @@
+{
+  "standard": {
+    "Intelligibility": 0.8112,
+    "LostSpeech": 4.63,
+    "LostWhisper": 56.35,
+    "Faithfulness": 18.51,
+    "NoiseRemoved": 64.76
+  },
+  "balanced": {
+    "Intelligibility": 0.8704,
+    "LostSpeech": 2.33,
+    "LostWhisper": 1.73,
+    "Faithfulness": 32.58,
+    "NoiseRemoved": 29.97
+  },
+  "maximum": {
+    "Intelligibility": 0.8804,
+    "LostSpeech": 1.9,
+    "LostWhisper": 9.23,
+    "Faithfulness": 33.64,
+    "NoiseRemoved": 30
+  }
+}

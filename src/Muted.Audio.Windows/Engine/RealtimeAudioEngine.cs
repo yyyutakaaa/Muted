@@ -24,14 +24,6 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
     // more in reserve rides out a late frame instead of crackling.
     private const int StudioExtraOutputSamples = FrameSize * 2;
 
-    /// <summary>
-    /// How loud the untouched signal comes back under Studio Voice with room tone on:
-    /// 30 dB down. Over 60 noisy recordings that scored better than 20 dB, through DPDFNet 2
-    /// as well as DPDFNet 8 (SIGMOS +0.22, PESQ +0.21 and +0.24). The price: 3.1 and 2.2
-    /// points more speech frames went quiet. Such scores always favour less background, so
-    /// ears may still disagree.
-    /// </summary>
-    internal const float StudioRoomToneGain = 0.0316f;
     private const int OutputHighWaterSamples = FrameSize * 6;
     private const int MonitorHighWaterSamples = FrameSize * 8;
 
@@ -864,21 +856,7 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
 
                 tracker.Process(rawFrame, voiceProbability, shoutGuard.IsEngaged);
 
-                // Gentle and Balanced mix some of the untouched signal back in. Studio Voice
-                // does all the cleaning; with room tone on, the untouched signal comes back
-                // 30 dB down, so the background is a faint room instead of dead silence and
-                // the voice keeps the detail full removal shaves off.
-                var wetMix = suppression.Enabled ? suppression.WetMix : 0f;
-                if (cleaner.StudioTimeline)
-                {
-                    wetMix = suppression.StudioRoomTone ? 1f - StudioRoomToneGain : 1f;
-                }
-
-                AudioMath.Mix(
-                    dry,
-                    wet,
-                    mixed,
-                    wetMix);
+                cleaner.Mix(suppression, mixed);
 
                 // The cleaned voice, before any gate, is what the calibration learns your
                 // voice from and what the speaker check compares with it.

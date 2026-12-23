@@ -21,7 +21,7 @@ public sealed class RoomToneSweep
             return;
         }
 
-        var input = QualityHarnessTests.NoisyRecording();
+        var input = OfflineChain.NoisyRecording();
         using var dnsmos = new Dnsmos();
         var lines = new List<string> { "model,gate_floor_db,sig,bak,ovrl" };
         foreach (var model in new[] { StudioModel.DpdfNet2, StudioModel.DpdfNet8 })

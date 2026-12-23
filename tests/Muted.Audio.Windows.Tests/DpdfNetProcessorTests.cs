@@ -35,7 +35,7 @@ public sealed class DpdfNetProcessorTests
     [Fact]
     public void TheFastRuntimeSoundsTheSameAsOnnxRuntime()
     {
-        var signal = QualityHarnessTests.NoisyRecording();
+        var signal = OfflineChain.NoisyRecording();
         using var fast = Create("fast dpdfnet2");
         using var onnx = Create("onnx dpdfnet2");
         var expected = Clean(onnx, signal);
