@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Muted.Core.Audio;
 using NAudio.CoreAudioApi;
 using NAudio.CoreAudioApi.Interfaces;
@@ -96,11 +97,13 @@ public sealed class WasapiDeviceCatalog : IMMNotificationClient, IDisposable
         {
             using (device)
             {
+                var name = device.FriendlyName;
                 devices.Add(new AudioDeviceInfo(
                     device.ID,
-                    device.FriendlyName,
+                    name,
                     kind,
-                    string.Equals(device.ID, defaultId, StringComparison.Ordinal)));
+                    string.Equals(device.ID, defaultId, StringComparison.Ordinal),
+                    kind == AudioDeviceKind.Output && (IsHeadphoneSocket(device) || SpeakerEcho.SoundsLikeHeadphones(name))));
             }
         }
 
@@ -108,6 +111,26 @@ public sealed class WasapiDeviceCatalog : IMMNotificationClient, IDisposable
             .OrderByDescending(device => device.IsDefault)
             .ThenBy(device => device.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToArray();
+    }
+
+    /// <summary>What Windows says the output physically is, which works in every language.</summary>
+    private static bool IsHeadphoneSocket(MMDevice device)
+    {
+        // EndpointFormFactor in mmdeviceapi.h.
+        const uint headphones = 3;
+        const uint headset = 5;
+
+        try
+        {
+            var properties = device.Properties;
+            return properties.Contains(PropertyKeys.PKEY_AudioEndpoint_FormFactor) &&
+                properties[PropertyKeys.PKEY_AudioEndpoint_FormFactor].Value is uint and (headphones or headset);
+        }
+        catch (COMException)
+        {
+            // A driver that does not say leaves the name to decide.
+            return false;
+        }
     }
 
     void IMMNotificationClient.OnDeviceStateChanged(string deviceId, DeviceState newState) => RaiseChanged();

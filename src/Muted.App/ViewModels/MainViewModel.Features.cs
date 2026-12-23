@@ -139,7 +139,7 @@ internal sealed partial class MainViewModel
                 HighPassFrequency = warmRadio ? 60f : 80f,
                 AutoGainEnabled = name is "Podcast" or "Meeting" or "Warm Radio",
                 AutoGainTargetDb = name is "Podcast" or "Warm Radio" ? -16 : -18,
-                EchoCancellationEnabled = name == "Meeting" && reference is not null,
+                EchoCancellationEnabled = name == "Meeting" && SpeakerEcho.IsNeeded(reference),
                 EchoReferenceDeviceId = reference?.Id,
                 VoiceCharacterEnabled = warmRadio,
                 Warmth = warmRadio ? .75f : .6f,
@@ -158,7 +158,7 @@ internal sealed partial class MainViewModel
             OnPropertyChanged(nameof(Profiles));
             SaveProfileCommand.RaiseCanExecuteChanged();
             await ApplyProfileAsync(profile.Id);
-            FeatureStatus = name == "Meeting" ? "Meeting preset applied. Check that the echo speakers under Advanced, Processing are the ones you hear." : name + " preset applied.";
+            FeatureStatus = name == "Meeting" ? SpeakerEcho.MeetingStatus(reference) : name + " preset applied.";
         }
         catch (Exception exception) { FeatureStatus = exception.Message; }
     }
