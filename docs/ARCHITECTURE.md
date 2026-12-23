@@ -28,7 +28,9 @@ mode.
   at another hardware format.
 - The capture callback only writes into a fixed single-producer,
   single-consumer float ring buffer.
-- An `AboveNormal` processing thread handles exactly 480 samples per call.
+- The processing thread handles exactly 480 samples per call. It, the capture and the
+  render thread register with MMCSS as *Pro Audio* (`AudioThreadPriority`), so Windows
+  lets them go before a game.
 - Samples are scaled from `[-1, 1]` to the 16-bit amplitude range RNNoise
   expects, and back.
 - The dry path is delayed by 960 samples before the dry/wet mix. The pinned
@@ -49,8 +51,8 @@ Per frame of 480 samples, in this order:
 
 ```text
 echo cancellation (optional) → input gain → high-pass (optional)
-  → [shout analysis] → dry delay ∥ RNNoise → dry/wet mix → voice gate
-  → voice character (optional) → automatic level (optional) → output gain
+  → [shout analysis] → RNNoise ∥ dry delay → voice cleaner (DPDFNet, Meeting)
+  → voice gate (optional) → voice character (optional) → automatic level → output gain
   → shout guard (optional) → limiter → mute → drift correction → cable
 ```
 
@@ -64,14 +66,11 @@ echo cancellation (optional) → input gain → high-pass (optional)
   samples of RNNoise and the dry delay later, the guard gets that look-ahead for
   free: the gain is fully closed before the first sample that is too loud,
   holds for 400 ms and opens in 150 ms.
-- Calibration and automatic tuning look at the microphone before the input
-  gain. During a calibration the audio thread copies every raw frame plus
-  RNNoise's speech probability into a preallocated `CalibrationRecorder`;
+- Calibration looks at the microphone before the input gain. The audio thread copies every
+  raw frame plus RNNoise's speech probability into a preallocated `CalibrationRecorder`;
   `VoiceAnalyzer` measures and advises afterwards, outside the realtime chain.
-  `VoiceTracker` always runs, without allocations, and tracks the slow speech
-  level, the noise floor and the 95th percentile of the speech probability in
-  quiet moments. `AutoTuner` reads those on the UI timer and adjusts boost and
-  gate in small, bounded steps.
+- `SpeechLevel` measures how loud the sent speech is, over the moments with speech only.
+  The loudness bar and its goal use that number, not the peak.
 - The high-pass is a second-order Butterworth before the delay, so dry and wet
   get the same filtering. Denormals are flushed per frame.
 - Automatic level measures RMS and only adjusts while RNNoise reports speech;
@@ -88,9 +87,9 @@ echo cancellation (optional) → input gain → high-pass (optional)
   running and the engine only reports `MonitorFaulted`.
 
 No managed objects are allocated in the capture callback or per DSP frame. The
-UI only reads atomic measurements at 30 Hz and pauses that timer when no window
-is visible. The waveform in the UI reads a separate ring buffer with one peak
-value per frame.
+UI only reads atomic measurements, five times a second, and pauses that timer when no
+window is visible. The two waveforms on Home read ring buffers with one peak value per
+frame: the microphone, delayed by as much as the cleaning takes, and what was sent.
 
 A separate 5 Hz timer drives the tray speaking state and optional
 notifications, also while the window is hidden. Session counters are built up
@@ -104,24 +103,41 @@ happen outside the realtime chain. Playback uses a separate WASAPI render path
 to a listening device and mutes the microphone output for the duration. Without
 an export, a clip only lives in memory.
 
-## Studio Voice and the speech models
+## The modes and their models
 
-Studio Voice replaces RNNoise's output with one of three ONNX models, run on the
-processor with ONNX Runtime: DeepFilterNet3 (`DeepFilterProcessor`) and DPDFNet 2
-and 8 (`DpdfNetProcessor`). `StudioVoiceHost` loads a model in the background,
-crossfades when the model changes, and steps down from DPDFNet 8 to DPDFNet 2
-while frames come late. Every model opens through `OnnxModel`, which switches ONNX
-Runtime's Windows telemetry off first. RNNoise keeps running next to it: its speech probability
-drives the voice gate, and it is the fallback when a model cannot load. The
-models add 50 ms of delay.
+`SoundMode` picks the model: Game runs DPDFNet 2, Everyday DPDFNet 8, and Meeting adds
+VoxLock behind DPDFNet 8. `StudioVoiceHost` loads a model in the background, crossfades
+when it changes, and falls back to RNNoise when it cannot load. RNNoise always runs next
+to it: its speech probability drives the voice gate and the measurements. The models add
+50 ms of delay and Meeting 100 ms more; `VoiceCleaner` keeps each of these on its own
+timeline, so loading or switching a model never moves the sound.
 
-Two more models run outside the realtime path, under `Speech`: Whisper tiny.en
-(`WhisperRecognizer`) hears the sentence during Tune to my voice, and WeSpeaker
-CAM++ (`SpeakerEmbedder`, `SpeakerVerifier`) turns a voice into 512 numbers for
-Only my voice.
+- **DPDFNet** runs on Ceva's C runtime, `dpdfnet.dll`, built from pinned source by
+  `native/dpdfnet/build.py`. It does the same sums as the ONNX model; a test compares the
+  two. Without AVX2, `DpdfNetOnnx` runs the light model on ONNX Runtime.
+- **Too busy**: when frames keep coming late, the host fades to the lighter model or to
+  RNNoise, and tries again later. A late frame never becomes a gap.
+- **VoxLock** (`MeetingVoice`) learns from a sample of three seconds and works in pieces
+  of 40 ms on its own thread. `SecondVoiceSwitch` decides when it may be heard: after
+  CAM++ scored two pieces of speech in a row as somebody else, for half a minute, and not
+  while it takes more than 10 dB away from a voice that is yours. Left on all the time it
+  removed a quarter of the user's own speech in our recordings of echoing rooms.
 
-Every model file has a `.sha256` next to it. The build and the release check the
-files against those hashes, so a changed model never ships unnoticed.
+Outside the realtime path, under `Speech`, Whisper tiny.en (`WhisperRecognizer`) follows
+the sentence during Tune to my voice, and WeSpeaker CAM++ (`SpeakerEmbedder`,
+`SpeakerVerifier`) turns a voice into 512 numbers.
+
+Every ONNX model opens through `OnnxModel`, which switches ONNX Runtime's Windows
+telemetry off first.
+
+### Model files
+
+The files for Game and Everyday are in the package, each with a `.sha256` next to it that
+the build and the release check. The rest is a `ModelPack`: a list of names, sizes and
+SHA-256 hashes compiled into the app. `ModelDownloader` downloads a pack from a release of this
+repository (`models-1`) after a click, checks size and hash, and only then moves a file to
+`%LOCALAPPDATA%\Muted\Models`. A release of models never changes; new files get a new
+number.
 
 ## Echo cancellation
 
@@ -153,11 +169,29 @@ definition ahead of its own echo, and a causal filter is enough.
 - `EchoReferenceQueue` measures how far the reference runs behind the
   microphone. More than 30 ms, or more than 10 ms during a whole second, is not
   jitter, so it skips ahead: a reference that lags describes audio older than
-  the echo that needs to go. Audio that both sides wait for, because the
+  the echo that needs to go. The setup report says how often that happened. Audio that both sides wait for, because the
   processing thread was held up, does not count as lag.
 
 .NET has no FFT, so there is one in `Muted.Core.Dsp.Fft`: radix-2, in place,
 with precomputed twiddles and no allocation per call.
+
+## The window
+
+- `App.xaml` holds every colour, font and control style once. `ThemeService` swaps the
+  colours for light, dark or a Windows contrast theme. Violet is the user's voice and
+  nothing else.
+- Titles are Montserrat, everything else is Inter; both are inside the app.
+- `AppPage` lists the pages with their titles and where Back goes. `MainWindow` shows one
+  page at a time under a title bar that Windows draws.
+- `CableListeners` reads which programs have a recording session open on the cable, on a
+  background thread, every two seconds while the window is visible.
+
+## Installing VB-CABLE
+
+`CableInstaller` finds the ZIP in the Downloads folder, unpacks it into a new folder and
+asks `WinVerifyTrust` whether the signature of the setup is good. Without one Muted does
+not start it. The setup runs elevated through Windows' own prompt, with the file held open
+so that it cannot be replaced after the check.
 
 ## Global shortcuts
 
