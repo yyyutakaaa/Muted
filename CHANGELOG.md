@@ -11,6 +11,10 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.11.0-41223] - 2026-12-23
+
+Beta 4 of 0.11.0.
+
 ### Added
 
 - **A mute button on Home.** Until now you could only mute from the tray, the
