@@ -1,6 +1,9 @@
 [CmdletBinding()]
 param(
-    [string] $PackagePath = (Join-Path (Split-Path $PSScriptRoot -Parent) 'artifacts\Muted-win-x64')
+    [string] $PackagePath = (Join-Path (Split-Path $PSScriptRoot -Parent) 'artifacts\Muted-win-x64'),
+
+    # The self-contained package has to run on a PC that never installed anything else.
+    [switch] $SelfContained
 )
 
 $ErrorActionPreference = 'Stop'
@@ -39,6 +42,16 @@ $requiredFiles = @(
     'models\wespeaker-campplus.onnx',
     'models\wespeaker-campplus.onnx.sha256'
 )
+
+if ($SelfContained) {
+    # onnxruntime.dll needs the Visual C++ runtime, and a clean Windows does not have it.
+    $requiredFiles += @(
+        'msvcp140.dll',
+        'msvcp140_1.dll',
+        'vcruntime140.dll',
+        'vcruntime140_1.dll'
+    )
+}
 
 foreach ($relativePath in $requiredFiles) {
     $candidate = Join-Path $package $relativePath

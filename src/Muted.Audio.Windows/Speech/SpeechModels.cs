@@ -41,6 +41,6 @@ public static class SpeechModels
             GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_ALL
         };
         options.AddSessionConfigEntry("session.intra_op.allow_spinning", "0");
-        return new InferenceSession(path, options);
+        return OnnxModel.Open(path, options);
     }
 }

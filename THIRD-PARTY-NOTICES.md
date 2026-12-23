@@ -75,6 +75,16 @@ The embedded full-model provenance and verified hashes are recorded in
 - License: MIT
 - Full notice: `licenses/ONNXRuntime.txt`
 
+## Microsoft Visual C++ runtime
+
+- Project: Microsoft Visual C++ Redistributable
+- Source: https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist
+- Files: `msvcp140.dll`, `msvcp140_1.dll`, `vcruntime140.dll` and
+  `vcruntime140_1.dll`, unmodified, only in the installer and the self-contained
+  package. ONNX Runtime needs them.
+- License: distributed under the Microsoft Visual Studio license terms, which list
+  these files as distributable code
+
 ## Virtual audio cables
 
 Muted does not bundle VB-CABLE, Virtual Audio Cable, Voicemeeter or another

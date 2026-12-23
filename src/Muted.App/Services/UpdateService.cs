@@ -21,7 +21,10 @@ internal sealed class UpdateService
         @"Software\Microsoft\Windows\CurrentVersion\Uninstall\{B3B7E6C1-6E6A-4C6B-9C1E-7B6E7E9A0F3D}}_is1",
         @"Software\Microsoft\Windows\CurrentVersion\Uninstall\{B3B7E6C1-6E6A-4C6B-9C1E-7B6E7E9A0F3D}_is1"
     ];
-    private const long MaximumInstallerSize = 250L * 1024 * 1024;
+
+    // Only a guard against a runaway download. The installer is about 180 MB; an installed
+    // copy that finds a bigger one than this can never update itself again, so leave room.
+    private const long MaximumInstallerSize = 500L * 1024 * 1024;
 
     private static readonly HttpClient HttpClient = CreateHttpClient();
     private readonly FileLog _log;

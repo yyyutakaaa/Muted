@@ -30,6 +30,23 @@ function Invoke-DotNet {
     }
 }
 
+function Find-VisualCppRuntime {
+    # Visual Studio ships the redistributable DLLs in a folder that is meant for copying
+    # next to an app. vswhere comes with every Visual Studio and Build Tools installer.
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+    if (-not (Test-Path -LiteralPath $vswhere)) {
+        return $null
+    }
+
+    return & $vswhere -products '*' -property installationPath |
+        ForEach-Object { Join-Path $_ 'VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT' } |
+        Where-Object { Test-Path -Path $_ } |
+        ForEach-Object { Get-Item -Path $_ } |
+        Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'vcruntime140_1.dll') } |
+        Sort-Object { [version] (Get-Item -LiteralPath (Join-Path $_.FullName 'msvcp140.dll')).VersionInfo.FileVersionRaw } -Descending |
+        Select-Object -First 1 -ExpandProperty FullName
+}
+
 New-Item -ItemType Directory -Path $artifactRoot -Force | Out-Null
 if (Test-Path -LiteralPath $output) {
     $resolvedArtifactRoot = [IO.Path]::GetFullPath($artifactRoot).TrimEnd('\') + '\'
@@ -81,7 +98,25 @@ if (-not (Test-Path -LiteralPath $executable -PathType Leaf) -or
     throw 'Publish completed without Muted.exe or rnnoise.dll.'
 }
 
-& $verifyScript -PackagePath $output
+# onnxruntime.dll needs the Visual C++ runtime, which a clean Windows does not have. Without
+# it Studio Voice cannot start, so the self-contained package brings its own copy.
+$runtimeFiles = @()
+if ($SelfContained) {
+    $runtimeFolder = Find-VisualCppRuntime
+    if (-not $runtimeFolder) {
+        throw ('The self-contained package needs the Visual C++ runtime from Visual Studio or its Build Tools. ' +
+            'Install the "Desktop development with C++" workload, or publish without -SelfContained.')
+    }
+
+    $runtimeFiles = @('msvcp140.dll', 'msvcp140_1.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')
+    foreach ($runtimeFile in $runtimeFiles) {
+        Copy-Item -LiteralPath (Join-Path $runtimeFolder $runtimeFile) -Destination $output
+    }
+
+    Write-Host "Visual C++ runtime: $runtimeFolder"
+}
+
+& $verifyScript -PackagePath $output -SelfContained:$SelfContained
 
 $hashEntries = foreach ($relativePath in @(
         'Muted.exe',
@@ -90,7 +125,7 @@ $hashEntries = foreach ($relativePath in @(
         'onnxruntime.dll',
         'models\deepfilternet3.onnx',
         'models\dpdfnet2_48khz_hr.onnx',
-        'models\dpdfnet8_48khz_hr.onnx')) {
+        'models\dpdfnet8_48khz_hr.onnx') + $runtimeFiles) {
     $hash = (Get-FileHash -LiteralPath (Join-Path $output $relativePath) -Algorithm SHA256).Hash.ToLowerInvariant()
     "$hash  $relativePath"
 }

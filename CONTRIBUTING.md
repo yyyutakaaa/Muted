@@ -39,6 +39,10 @@ To try the app for real you also need a virtual audio cable such as
 .\scripts\build-installer.ps1 -Version 0.10.0   # needs Inno Setup
 ```
 
+The self-contained package and the installer bring their own copy of the Visual C++
+runtime, so they need Visual Studio or its Build Tools with **Desktop development
+with C++**.
+
 Both publish variants land in `artifacts\Muted-win-x64`, plus
 `artifacts\Muted-win-x64.zip`. The app is x64 only, because the bundled RNNoise
 DLL is.
