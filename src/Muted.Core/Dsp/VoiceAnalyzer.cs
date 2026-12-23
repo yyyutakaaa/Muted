@@ -182,7 +182,7 @@ public static class VoiceAnalyzer
 
         if (measurement.NoiseFloorDb + gainDb + makeupDb > -45f)
         {
-            notes.Add("The room is fairly noisy. Keep noise suppression on.");
+            notes.Add("The room is fairly noisy. Keep noise removal on.");
         }
 
         // High-pass: keep the low end for warmth, unless the desk or room rumbles.

@@ -9,3 +9,5 @@ native/rnnoise/LICENSE.txt -text
 # The DPDFNet weights are raw floats, and the patch has to match upstream byte for byte.
 *.f32 binary
 native/dpdfnet/windows-x64.patch -text
+
+*.ttf binary

@@ -7,11 +7,14 @@ namespace Muted.Core.Speech;
 /// </summary>
 public sealed class SecondVoiceSwitch
 {
-    /// <summary>A voice less like yours than this is someone else.</summary>
-    public const float SomeoneElseBelow = 0.35f;
+    /// <summary>
+    /// A voice less like yours than this is someone else. In our recordings another person
+    /// scored below it in 45 of 47 checks, and you, in rooms with an echo, in 1 of 71.
+    /// </summary>
+    public const float SomeoneElseBelow = 0.25f;
 
-    /// <summary>A voice at least this much like yours is you.</summary>
-    public const float YouAbove = 0.45f;
+    /// <summary>A voice at least this much like yours is you; nobody else came this close.</summary>
+    public const float YouAbove = 0.35f;
 
     /// <summary>Taking away more than this while you talk means it holds you for someone else.</summary>
     public const float TooMuchRemovedDb = 10f;
@@ -24,6 +27,7 @@ public sealed class SecondVoiceSwitch
 
     private int _holdLeft;
     private int _stepBackLeft;
+    private bool _heardSomeoneElse;
 
     /// <summary>True while the isolation should be computing.</summary>
     public bool IsRunning => _holdLeft > 0;
@@ -35,6 +39,7 @@ public sealed class SecondVoiceSwitch
     {
         _holdLeft = 0;
         _stepBackLeft = 0;
+        _heardSomeoneElse = false;
     }
 
     /// <param name="similarity">How much the latest speech sounds like you, or NaN when unknown.</param>
@@ -49,13 +54,19 @@ public sealed class SecondVoiceSwitch
             return;
         }
 
-        if (similarity < SomeoneElseBelow)
+        // One low score is often just an odd moment of yours. The other voice gives two.
+        var someoneElse = similarity < SomeoneElseBelow;
+        if (someoneElse && (_heardSomeoneElse || IsRunning))
         {
             _holdLeft = HoldFrames;
         }
         else if (similarity >= YouAbove && IsAudible && removedDb > TooMuchRemovedDb)
         {
+            // It goes wrong here, so it needs a new reason to start again.
+            _holdLeft = 0;
             _stepBackLeft = StepBackFrames;
         }
+
+        _heardSomeoneElse = someoneElse;
     }
 }

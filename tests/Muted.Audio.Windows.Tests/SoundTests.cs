@@ -17,6 +17,13 @@ namespace Muted.Audio.Windows.Tests;
 /// <param name="NoiseRemoved">How much quieter noise alone gets, in dB.</param>
 internal sealed record SoundVerdict(double Intelligibility, double LostSpeech, double LostWhisper, double Faithfulness, double NoiseRemoved);
 
+/// <summary>This work fills every core, and the tests that measure time would then measure that.</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class RunsAlone
+{
+    public const string Name = "Runs alone";
+}
+
 /// <summary>
 /// How each cleaning setting sounds to the other side, on 32 short recordings. It replaced a
 /// test on one sentence whose verdict could flip with inaudible changes. Averages are held
@@ -24,6 +31,7 @@ internal sealed record SoundVerdict(double Intelligibility, double LostSpeech, d
 /// fails. When a change is meant to move them, copy the numbers from the report (set
 /// MUTED_QUALITY_REPORT to a file name) into that file in the same commit.
 /// </summary>
+[Collection(RunsAlone.Name)]
 public sealed class SoundTests
 {
     private const int Frame = 480;

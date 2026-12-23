@@ -25,6 +25,14 @@ public sealed class EchoReferenceQueue
     private readonly FloatRingBuffer _buffer = new(FrameSize * 32);
     private int _smallestLag = int.MaxValue;
     private int _framesInWindow;
+    private int _skips;
+    private int _worstLag;
+
+    /// <summary>How often the reference had fallen so far behind that part of it was skipped.</summary>
+    public int Skips => Volatile.Read(ref _skips);
+
+    /// <summary>The furthest the reference ran behind the microphone, jitter of one frame aside.</summary>
+    public int WorstLagMilliseconds => Volatile.Read(ref _worstLag) * 10 / FrameSize;
 
     /// <summary>Adds speaker sound, on the capture thread.</summary>
     public void Write(ReadOnlySpan<float> samples) => _buffer.Write(samples);
@@ -60,7 +68,7 @@ public sealed class EchoReferenceQueue
 
         if (lag > MaximumLagFrames * FrameSize)
         {
-            _buffer.Discard(lag - KeptLagSamples);
+            Skip(lag);
         }
         else if (_framesInWindow < WindowFrames)
         {
@@ -68,10 +76,17 @@ public sealed class EchoReferenceQueue
         }
         else if (_smallestLag > KeptLagSamples)
         {
-            _buffer.Discard(_smallestLag - KeptLagSamples);
+            Skip(_smallestLag);
         }
 
         _smallestLag = int.MaxValue;
         _framesInWindow = 0;
+    }
+
+    private void Skip(int lag)
+    {
+        _buffer.Discard(lag - KeptLagSamples);
+        Volatile.Write(ref _skips, _skips + 1);
+        Volatile.Write(ref _worstLag, Math.Max(_worstLag, lag));
     }
 }

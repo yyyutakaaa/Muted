@@ -1,0 +1,18 @@
+<UserControl x:Class="Muted.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Muted.App.Controls"
+             xmlns:models="clr-namespace:Muted.App.ViewModels">
+    <StackPanel Margin="0,-12,0,0">
+        <Button Content="Devices" Tag="Microphone, virtual cable and headphones" Style="{StaticResource OpenRowStyle}" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.Devices}" />
+        <Button Content="Connect your call app" Tag="Discord, Teams, OBS or a game, step by step" Style="{StaticResource OpenRowStyle}" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.CallApp}" />
+        <Button Content="Shortcuts" Tag="Mute and push to talk from anywhere in Windows" Style="{StaticResource OpenRowStyle}" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.Shortcuts}" />
+        <Button Content="Profiles" Tag="Save a setup, and switch when a game starts" Style="{StaticResource OpenRowStyle}" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.Profiles}" />
+        <Button Content="Starting and closing" Tag="With Windows, in the tray, or as a small window" Style="{StaticResource OpenRowStyle}" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.Startup}" />
+        <Button Content="Tray, overlay and sounds" Tag="How you see that Muted hears you" Style="{StaticResource OpenRowStyle}" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.Indicators}" />
+        <Button Content="Appearance" Tag="Dark, light, or like Windows" Style="{StaticResource OpenRowStyle}" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.Appearance}" />
+        <Button Content="Updates" Tag="{Binding UpdateStatusText}" Style="{StaticResource OpenRowStyle}" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.Updates}" />
+        <Button Content="Help and checks" Tag="Find out what is wrong, or report it" Style="{StaticResource OpenRowStyle}" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.Help}" />
+        <Button x:Name="AboutRow" Content="About Muted" Style="{StaticResource OpenRowStyle}" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.About}" />
+    </StackPanel>
+</UserControl>

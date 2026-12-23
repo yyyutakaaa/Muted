@@ -30,7 +30,7 @@ internal sealed class DiagnosticsRunner(WasapiDeviceCatalog deviceCatalog)
                 ? new DiagnosticCheck("Virtual cable", output.Name, DiagnosticSeverity.Passed)
                 : new DiagnosticCheck(
                     "Virtual cable",
-                    $"{output.Name} does not look like a virtual cable. If it is one, turn on \"This is my virtual cable\" in Settings.",
+                    $"{output.Name} does not look like a virtual cable. If it is one, turn on \"This is my virtual cable\" under Settings, Devices.",
                     DiagnosticSeverity.Failed);
 
         if (input is not null)
@@ -71,24 +71,24 @@ internal sealed class DiagnosticsRunner(WasapiDeviceCatalog deviceCatalog)
         if (!enabled)
         {
             return new DiagnosticCheck(
-                "Echo cancellation",
-                "Switched off. Turn it on under Advanced, Processing if the other side hears themselves.",
+                "Echo",
+                "Off. Turn it on under Adjust sound if the other side hears themselves.",
                 DiagnosticSeverity.Passed);
         }
 
         if (reference is null)
         {
             return new DiagnosticCheck(
-                "Echo cancellation",
-                "No output is selected to listen to, so there is no reference to subtract.",
+                "Echo",
+                "Muted does not know which speakers you use. Choose them under Adjust sound.",
                 DiagnosticSeverity.Failed);
         }
 
         if (WasapiDeviceCatalog.IsLikelyVirtualCable(reference.Name))
         {
             return new DiagnosticCheck(
-                "Echo cancellation",
-                $"{reference.Name} is a virtual cable, not something you hear. Pick your speakers.",
+                "Echo",
+                $"{reference.Name} is a virtual cable, not something you hear. Choose your speakers.",
                 DiagnosticSeverity.Warning);
         }
 
@@ -97,17 +97,17 @@ internal sealed class DiagnosticsRunner(WasapiDeviceCatalog deviceCatalog)
             var format = _deviceCatalog.GetMixFormat(reference.Id);
             return format.SampleRate == 48_000
                 ? new DiagnosticCheck(
-                    "Echo cancellation",
+                    "Echo",
                     $"Listening to {reference.Name} ({format.DisplayName}).",
                     DiagnosticSeverity.Passed)
                 : new DiagnosticCheck(
-                    "Echo cancellation",
+                    "Echo",
                     $"{reference.Name} runs at {format.DisplayName}. Set it to 48 kHz.",
                     DiagnosticSeverity.Failed);
         }
         catch (Exception exception)
         {
-            return new DiagnosticCheck("Echo cancellation", exception.Message, DiagnosticSeverity.Failed);
+            return new DiagnosticCheck("Echo", exception.Message, DiagnosticSeverity.Failed);
         }
     }
 
@@ -115,9 +115,9 @@ internal sealed class DiagnosticsRunner(WasapiDeviceCatalog deviceCatalog)
     {
         var rnnoisePath = Path.Combine(AppContext.BaseDirectory, "rnnoise.dll");
         return File.Exists(rnnoisePath)
-            ? new DiagnosticCheck("RNNoise runtime", "rnnoise.dll is present.", DiagnosticSeverity.Passed)
+            ? new DiagnosticCheck("Noise removal", "Its files are here.", DiagnosticSeverity.Passed)
             : new DiagnosticCheck(
-                "RNNoise runtime",
+                "Noise removal",
                 "rnnoise.dll is missing. Repair or reinstall Muted.",
                 DiagnosticSeverity.Failed);
     }
@@ -131,27 +131,27 @@ internal sealed class DiagnosticsRunner(WasapiDeviceCatalog deviceCatalog)
                 DiagnosticSeverity.Passed)
             : new DiagnosticCheck(
                 "Microphone signal",
-                "No clear signal was detected. Speak into the selected microphone and run again.",
+                "Muted heard nothing. Say something while the check runs.",
                 DiagnosticSeverity.Warning);
 
         yield return processingLoad < 0.85f
             ? new DiagnosticCheck(
-                "Processing headroom",
-                $"RNNoise peak processing load was {processingLoad * 100:0}%.",
+                "Speed",
+                $"Cleaning your voice takes at most {processingLoad * 100:0}% of the time there is for it.",
                 DiagnosticSeverity.Passed)
             : new DiagnosticCheck(
-                "Processing headroom",
-                $"RNNoise reached {processingLoad * 100:0}% processing load; audio may stutter.",
+                "Speed",
+                $"Cleaning your voice takes up to {processingLoad * 100:0}% of the time there is for it, so it can stutter. Choose Game on the home screen.",
                 DiagnosticSeverity.Warning);
 
         yield return underruns == 0
             ? new DiagnosticCheck(
-                "Output stability",
-                "The cable received an uninterrupted stream.",
+                "Dropouts",
+                "None.",
                 DiagnosticSeverity.Passed)
             : new DiagnosticCheck(
-                "Output stability",
-                $"{underruns} samples were missing from the output. Try a higher latency setting.",
+                "Dropouts",
+                $"{underruns} samples did not arrive in time. Try a longer delay under Adjust sound, Expert.",
                 DiagnosticSeverity.Warning);
     }
 
@@ -160,10 +160,10 @@ internal sealed class DiagnosticsRunner(WasapiDeviceCatalog deviceCatalog)
         var failures = checks.Count(check => check.Severity == DiagnosticSeverity.Failed);
         var warnings = checks.Count(check => check.Severity == DiagnosticSeverity.Warning);
         return failures > 0
-            ? $"{failures} problem(s) need attention."
+            ? failures == 1 ? "One thing does not work." : $"{failures} things do not work."
             : warnings > 0
-                ? $"Setup works, with {warnings} warning(s)."
-                : "Everything looks ready.";
+                ? warnings == 1 ? "It works, with one remark." : $"It works, with {warnings} remarks."
+                : "Everything works.";
     }
 
     /// <summary>A plain-text version of the report, for pasting into a bug report.</summary>
@@ -171,7 +171,9 @@ internal sealed class DiagnosticsRunner(WasapiDeviceCatalog deviceCatalog)
         IEnumerable<DiagnosticCheck> checks,
         AudioDeviceInfo? input,
         AudioDeviceInfo? output,
-        AudioMetrics metrics)
+        AudioMetrics metrics,
+        SoundMode mode,
+        (int Skips, int WorstMilliseconds) speakersLate)
     {
         var version = Infrastructure.AppVersion.Display;
         var builder = new StringBuilder();
@@ -183,6 +185,8 @@ internal sealed class DiagnosticsRunner(WasapiDeviceCatalog deviceCatalog)
         builder.AppendLine(
             $"Buffer: {metrics.BufferedMilliseconds:0.0} ms, load {metrics.ProcessingLoad * 100:0}%, " +
             $"underruns {metrics.OutputUnderrunSamples}");
+        builder.AppendLine($"Mode: {mode}");
+        builder.AppendLine($"Speakers late for echo: {speakersLate.Skips} times, at most {speakersLate.WorstMilliseconds} ms");
         builder.AppendLine();
 
         foreach (var check in checks)

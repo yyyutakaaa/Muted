@@ -1,8 +1,7 @@
 namespace Muted.Core.Audio;
 
 /// <summary>
-/// Whether the sound you hear can end up in your microphone again. On speakers it does and
-/// the Meeting preset removes it. With headphones there is nothing to remove, and an echo
+/// Whether the sound you hear can end up in your microphone again. On speakers it does. With headphones there is nothing to remove, and an echo
 /// canceller that runs anyway can only take something away from your voice.
 /// </summary>
 public static class SpeakerEcho
@@ -25,14 +24,12 @@ public static class SpeakerEcho
 
     public static bool IsNeeded(AudioDeviceInfo? speakers) => speakers is { IsHeadphones: false };
 
-    /// <summary>What the Meeting preset did about echo, in words.</summary>
-    public static string MeetingStatus(AudioDeviceInfo? speakers) => "Meeting preset applied. " + (speakers switch
+    /// <summary>The line under the echo switch.</summary>
+    public static string Hint(AudioDeviceInfo? speakers, bool enabled) => speakers switch
     {
-        null => "Echo cancellation is off, because there are no speakers to listen to.",
-        { IsHeadphones: true } =>
-            $"Echo cancellation is off, because {speakers.Name} does not reach your microphone.",
-        _ =>
-            $"It removes the sound of {speakers.Name} from your microphone. " +
-            "If you hear the call somewhere else, pick that under Advanced, Processing."
-    });
+        null => "There are no speakers to listen to.",
+        { IsHeadphones: true } => "Not needed: you listen on headphones, and your microphone does not hear those.",
+        _ when enabled => $"Takes the sound of {speakers.Name} out of your microphone.",
+        _ => "Turn this on when you hear others through speakers, so they do not hear themselves."
+    };
 }

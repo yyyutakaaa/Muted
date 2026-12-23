@@ -88,10 +88,7 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
     private float _compressorReductionDb;
     private int _shoutGuardEngaged;
     private long _shoutGuardTriggers;
-    private float _trackedSpeechDb = -100f;
-    private float _trackedNoiseDb = -100f;
-    private float _trackedQuietProbability;
-    private long _trackedSpeechFrames;
+    private float _sentSpeechDb = float.NaN;
     private CalibrationRecorder? _calibration;
     private int _faultHandling;
     private long _generation;
@@ -200,8 +197,15 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
     /// <summary>Raised when the echo reference could not be captured; the microphone keeps working.</summary>
     public event EventHandler<Exception>? EchoFaulted;
 
-    /// <summary>Rolling frame peaks for the live waveform in the UI.</summary>
-    public WaveformScope Scope { get; } = new(256);
+    /// <summary>The last five seconds of what goes to the cable, one peak per 10 ms.</summary>
+    public WaveformScope Scope { get; } = new(512);
+
+    /// <summary>The same five seconds before the cleaning, lined up with <see cref="Scope"/>.</summary>
+    public WaveformScope MicrophoneScope { get; } = new(512);
+
+    /// <summary>How often, and at most how far, the speaker sound came in too late for the echo canceller.</summary>
+    public (int Skips, int WorstMilliseconds) EchoReferenceLag =>
+        Volatile.Read(ref _referenceQueue) is { } queue ? (queue.Skips, queue.WorstLagMilliseconds) : default;
 
     public AudioMetrics Metrics
     {
@@ -229,10 +233,7 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
                 Volatile.Read(ref _compressorReductionDb),
                 Volatile.Read(ref _shoutGuardEngaged) != 0,
                 Volatile.Read(ref _shoutGuardTriggers),
-                Volatile.Read(ref _trackedSpeechDb),
-                Volatile.Read(ref _trackedNoiseDb),
-                Volatile.Read(ref _trackedQuietProbability),
-                Volatile.Read(ref _trackedSpeechFrames));
+                Volatile.Read(ref _sentSpeechDb));
         }
     }
 
@@ -269,6 +270,8 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
             EnsureSpeakerCheck(options.Suppression);
             EnsureMeeting(options.Suppression);
             Scope.Clear();
+            MicrophoneScope.Clear();
+            Volatile.Write(ref _sentSpeechDb, float.NaN);
             Volatile.Write(ref _session, new SessionAccumulator());
             SetState(AudioEngineState.Starting);
 
@@ -773,7 +776,7 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
         var limiter = new SoftLimiter(SampleRate);
         var autoGain = new AutoGainControl(SampleRate / (float)FrameSize);
         var character = new VoiceCharacter(SampleRate);
-        var tracker = new VoiceTracker(SampleRate / (float)FrameSize);
+        var sentLevel = new SpeechLevel(SampleRate / (float)FrameSize);
         var rawFrame = new float[FrameSize];
 
         // Cleaning puts the output behind the input, so analysing the input gives the shout
@@ -827,8 +830,7 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
 
                 echoCanceller.Process(input, referenceFrame, echoEnabled, echo?.Strength ?? 0f);
 
-                // Calibration and auto-tuning look at the microphone itself, before the boost
-                // they are about to choose.
+                // Calibration looks at the microphone itself, before the boost it is about to choose.
                 input.AsSpan().CopyTo(rawFrame);
                 AudioMath.ApplyGainAndClamp(input, suppression.InputGain);
                 var inputPeak = AudioMath.Peak(input);
@@ -881,7 +883,6 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
                         SteadyOutputTargetSamples + (studioReserve ? StudioExtraOutputSamples : 0));
                 }
 
-                tracker.Process(rawFrame, voiceProbability, shoutGuard.IsEngaged);
 
                 cleaner.Mix(suppression, mixed);
 
@@ -933,6 +934,9 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
                 shoutGuard.Apply(mixed, shout.Mode, shout.Enabled);
                 limiter.Process(mixed, suppression.LimiterEnabled);
                 AudioMath.Clamp(mixed);
+
+                // Measured before mute, so the loudness on screen stays put while nobody hears you.
+                sentLevel.Process(mixed, cleaner.StrictProbability);
                 if (suppression.IsMuted)
                 {
                     mixed.AsSpan().Clear();
@@ -996,12 +1000,10 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
                 Volatile.Write(ref _compressorReductionDb, character.CompressorReductionDb);
                 Volatile.Write(ref _shoutGuardEngaged, shoutGuard.IsEngaged ? 1 : 0);
                 Volatile.Write(ref _shoutGuardTriggers, shoutGuard.TriggerCount);
-                Volatile.Write(ref _trackedSpeechDb, tracker.SpeechLevelDb);
-                Volatile.Write(ref _trackedNoiseDb, tracker.NoiseFloorDb);
-                Volatile.Write(ref _trackedQuietProbability, tracker.QuietProbabilityP95);
-                Volatile.Write(ref _trackedSpeechFrames, tracker.SpeechFrames);
+                Volatile.Write(ref _sentSpeechDb, sentLevel.LevelDb);
                 _session.Add(voiceProbability, suppression.IsMuted, smoothedReduction, limiter.GainReductionDb, inputPeak);
                 Scope.Push(outputPeak);
+                MicrophoneScope.Push(AudioMath.Peak(dry));
             }
         }
         catch (Exception exception)
@@ -1348,10 +1350,6 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
         Volatile.Write(ref _compressorReductionDb, 0f);
         Volatile.Write(ref _shoutGuardEngaged, 0);
         Volatile.Write(ref _shoutGuardTriggers, 0L);
-        Volatile.Write(ref _trackedSpeechDb, -100f);
-        Volatile.Write(ref _trackedNoiseDb, -100f);
-        Volatile.Write(ref _trackedQuietProbability, 0f);
-        Volatile.Write(ref _trackedSpeechFrames, 0L);
 
         return errors switch
         {

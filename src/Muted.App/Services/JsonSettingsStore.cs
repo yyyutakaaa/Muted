@@ -31,6 +31,13 @@ internal sealed class JsonSettingsStore
         _damagedPath = Path.Combine(_directory, "settings.damaged.json");
     }
 
+    /// <summary>Where another file of the same user belongs, next to the settings.</summary>
+    public string PathOf(string fileName)
+    {
+        Directory.CreateDirectory(_directory);
+        return Path.Combine(_directory, fileName);
+    }
+
     /// <summary>
     /// Set by <see cref="LoadAsync"/> when settings.json could not be read, so the app
     /// can say what happened instead of quietly starting from scratch.

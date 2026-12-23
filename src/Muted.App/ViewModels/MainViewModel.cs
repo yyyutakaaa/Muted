@@ -12,27 +12,12 @@ using Muted.Core.Settings;
 
 namespace Muted.App.ViewModels;
 
-internal enum AppPage
-{
-    Dashboard,
-    Audio,
-    Presets,
-    Shortcuts,
-    Settings,
-    Diagnostics,
-    About,
-    Advanced
-}
-
 internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 {
     private const string NoDevicesError = "Windows did not report any usable audio devices.";
     private const string MicrophoneGoneError =
         "Your microphone is not connected. Muted starts again as soon as it is back.";
     private const string DeviceReadError = "Audio devices could not be read.";
-    private const int TextTicksPerUpdate = 5;
-
-    public const string VirtualCableUrl = "https://vb-audio.com/Cable/";
 
     private readonly RealtimeAudioEngine _engine;
     private readonly WasapiDeviceCatalog _deviceCatalog;
@@ -66,9 +51,9 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private AppTheme _theme = AppTheme.System;
     private bool _useSystemAccentColor;
     private bool _compactMode;
-    private bool _advancedMode;
     private UpdateChannel _updateChannel = UpdateChannel.Stable;
-    private AppPage _selectedPage = AppPage.Dashboard;
+    private AppPage _selectedPage = AppPage.Home;
+    private readonly Stack<AppPage> _trail = [];
     private AudioEngineState _engineState;
     private string _statusText = "Stopped";
     private string? _errorMessage;
@@ -78,12 +63,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private int _deferredDeviceRefresh;
     private int _saveRevision;
     private int _disposed;
-    private double _inputLevel;
-    private double _outputLevel;
-    private double _voiceProbability;
-    private string _inputLevelDb = "–∞ dB";
-    private string _outputLevelDb = "–∞ dB";
-    private string _reductionText = "0.0 dB";
+    private string _noiseRemovedText = string.Empty;
     private string _healthText = "Idle";
     private string _dropoutText = "No dropouts";
     private bool _suppressionEnabled = true;
@@ -95,17 +75,15 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private double _outputGain = 1;
     private bool _highPassEnabled;
     private double _highPassFrequency = 80;
-    private bool _limiterEnabled = true;
-    private bool _autoGainEnabled;
+    private bool _autoGainEnabled = true;
     private double _autoGainTargetDb = -18;
     private bool _echoEnabled;
     private double _echoStrength = 0.5;
     private AudioDeviceInfo? _selectedEchoReference;
-    private string _echoReductionText = "0.0 dB";
+    private string _echoReductionText = "Not running";
     private bool _monitorEnabled;
     private double _monitorVolume = 0.6;
     private int _targetLatencyMilliseconds = 40;
-    private bool _isBypassActive;
     private bool _pushToTalkHeld;
     private bool _pushToMuteHeld;
     private bool _hotkeysActive;
@@ -118,7 +96,6 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private string _updateStatusText = "Muted checks for updates when it starts.";
     private string? _skippedUpdateVersion;
     private bool _uiVisible = true;
-    private int _textTickCounter;
     private bool _isRecovering;
     private int _recoveryAttempt;
     private bool _outageNotified;
@@ -172,10 +149,10 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         CheckForUpdatesCommand = new AsyncRelayCommand(CheckForUpdatesAsync);
         CopyDiagnosticsCommand = new RelayCommand(CopyDiagnosticsReport, () => DiagnosticChecks.Count > 0);
         OpenLogFolderCommand = new RelayCommand(() => Shell.OpenFolder(AppPaths.DataDirectory));
-        OpenCableDownloadCommand = new RelayCommand(() => Shell.Open(VirtualCableUrl));
         ResetSettingsCommand = new AsyncRelayCommand(ResetSettingsAsync, () => !IsBusy);
-        ClearHotkeyCommand = new RelayCommand<HotkeyBindingViewModel>(binding => binding?.Clear());
         ToggleCompactCommand = new RelayCommand(() => CompactMode = !CompactMode);
+        GoBackCommand = new RelayCommand(GoBack, () => SelectedPage != AppPage.Home);
+        OpenPageCommand = new RelayCommand<object>(page => OpenPage(page as AppPage? ?? AppPage.Home));
 
         _engine.StateChanged += OnEngineStateChanged;
         _engine.Faulted += OnEngineFaulted;
@@ -186,7 +163,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         // Background priority: meters may drop a frame, the mouse may not wait for one.
         _meterTimer = new DispatcherTimer(DispatcherPriority.Background)
         {
-            Interval = TimeSpan.FromMilliseconds(40)
+            Interval = TimeSpan.FromMilliseconds(200)
         };
         _meterTimer.Tick += OnMeterTick;
 
@@ -195,9 +172,13 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             Interval = TimeSpan.FromSeconds(2)
         };
         _recoveryTimer.Tick += OnRecoveryTick;
+        CableSetup = new CableSetup(_log);
+        CableSetup.Finished += (_, _) => RescanDevices();
+        InitializeMeeting();
+        InitializeListeners();
         InitializeFeatures();
         InitializeGrowth();
-        InitializeLayout();
+        PropertyChanged += OnHomeSourceChanged;
     }
 
     public event EventHandler? ShowWindowRequested;
@@ -213,6 +194,8 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     public ObservableCollection<DiagnosticCheck> DiagnosticChecks { get; } = [];
 
     public ObservableCollection<HotkeyBindingViewModel> Hotkeys { get; } = [];
+
+    public CableSetup CableSetup { get; }
 
     public AsyncRelayCommand ToggleCommand { get; }
 
@@ -236,22 +219,48 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     public RelayCommand OpenLogFolderCommand { get; }
 
-    public RelayCommand OpenCableDownloadCommand { get; }
-
     public AsyncRelayCommand ResetSettingsCommand { get; }
-
-    public RelayCommand<HotkeyBindingViewModel> ClearHotkeyCommand { get; }
 
     public RelayCommand ToggleCompactCommand { get; }
 
-    /// <summary>Frame peaks the live waveform draws.</summary>
+    public RelayCommand GoBackCommand { get; }
+
+    public RelayCommand<object> OpenPageCommand { get; }
+
+    /// <summary>What goes to the cable, for the trace on the home screen.</summary>
     public WaveformScope Scope => _engine.Scope;
+
+    /// <summary>The microphone before the cleaning, at the same moments.</summary>
+    public WaveformScope MicrophoneScope => _engine.MicrophoneScope;
 
     public AppPage SelectedPage
     {
         get => _selectedPage;
-        set => SetProperty(ref _selectedPage, value);
+        set
+        {
+            if (SetProperty(ref _selectedPage, value))
+            {
+                GoBackCommand.RaiseCanExecuteChanged();
+            }
+        }
     }
+
+    /// <summary>Opens a page. Back returns to the page this was asked from.</summary>
+    public void OpenPage(AppPage page)
+    {
+        if (page == AppPage.Home)
+        {
+            _trail.Clear();
+        }
+        else if (page != SelectedPage)
+        {
+            _trail.Push(SelectedPage);
+        }
+
+        SelectedPage = page;
+    }
+
+    private void GoBack() => SelectedPage = _trail.TryPop(out var previous) ? previous : SelectedPage.Parent();
 
     public AudioDeviceInfo? SelectedInput
     {
@@ -480,19 +489,6 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
     }
 
-    /// <summary>Shows the full chain and the live numbers, for people who want them.</summary>
-    public bool AdvancedMode
-    {
-        get => _advancedMode;
-        set
-        {
-            if (SetProperty(ref _advancedMode, value) && _initialized)
-            {
-                QueueSave();
-            }
-        }
-    }
-
     public UpdateChannel UpdateChannel
     {
         get => _updateChannel;
@@ -517,7 +513,6 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 OnPropertyChanged(nameof(IsStopped));
                 OnPropertyChanged(nameof(CanSelectInput));
                 OnPropertyChanged(nameof(CanMute));
-                OnPropertyChanged(nameof(IsVoiceDetected));
                 ToggleCommand.RaiseCanExecuteChanged();
                 ToggleMuteCommand.RaiseCanExecuteChanged();
                 ToggleSuppressionCommand.RaiseCanExecuteChanged();
@@ -640,48 +635,11 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
     }
 
-    public double InputLevel
+    /// <summary>"34 dB removed", and nothing while Muted is stopped.</summary>
+    public string NoiseRemovedText
     {
-        get => _inputLevel;
-        private set => SetProperty(ref _inputLevel, value);
-    }
-
-    public double OutputLevel
-    {
-        get => _outputLevel;
-        private set => SetProperty(ref _outputLevel, value);
-    }
-
-    public double VoiceProbability
-    {
-        get => _voiceProbability;
-        private set
-        {
-            if (SetProperty(ref _voiceProbability, value))
-            {
-                OnPropertyChanged(nameof(IsVoiceDetected));
-            }
-        }
-    }
-
-    public bool IsVoiceDetected => IsRunning && VoiceProbability >= VoiceSensitivity;
-
-    public string InputLevelDb
-    {
-        get => _inputLevelDb;
-        private set => SetProperty(ref _inputLevelDb, value);
-    }
-
-    public string OutputLevelDb
-    {
-        get => _outputLevelDb;
-        private set => SetProperty(ref _outputLevelDb, value);
-    }
-
-    public string ReductionText
-    {
-        get => _reductionText;
-        private set => SetProperty(ref _reductionText, value);
+        get => _noiseRemovedText;
+        private set => SetProperty(ref _noiseRemovedText, value);
     }
 
     public string HealthText
@@ -703,16 +661,11 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         {
             if (SetAudioProperty(ref _suppressionEnabled, value))
             {
-                OnPropertyChanged(nameof(SuppressionStatusText));
                 OnPropertyChanged(nameof(CanAdjustNoiseBlend));
-                RefreshStudioVoiceStatus();
+                RefreshModeStatus();
             }
         }
     }
-
-    public string SuppressionStatusText => IsBypassActive
-        ? "Bypassed"
-        : SuppressionEnabled ? "RNNoise on" : "RNNoise off";
 
     public double WetMix
     {
@@ -742,7 +695,6 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             if (SetAudioProperty(ref _voiceSensitivity, value))
             {
                 OnPropertyChanged(nameof(VoiceSensitivityText));
-                OnPropertyChanged(nameof(IsVoiceDetected));
             }
         }
     }
@@ -784,12 +736,9 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         {
             if (SetAudioProperty(ref _outputGain, value))
             {
-                OnPropertyChanged(nameof(OutputGainText));
             }
         }
     }
-
-    public string OutputGainText => FormatGain(OutputGain);
 
     public bool HighPassEnabled
     {
@@ -811,16 +760,17 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     public string HighPassText => $"{HighPassFrequency:0} Hz";
 
-    public bool LimiterEnabled
-    {
-        get => _limiterEnabled;
-        set => SetAudioProperty(ref _limiterEnabled, value);
-    }
-
+    /// <summary>Muted keeps you equally loud; off leaves the level to you.</summary>
     public bool AutoGainEnabled
     {
         get => _autoGainEnabled;
-        set => SetAudioProperty(ref _autoGainEnabled, value);
+        set
+        {
+            if (SetAudioProperty(ref _autoGainEnabled, value))
+            {
+                RaiseLoudnessChanged();
+            }
+        }
     }
 
     public double AutoGainTargetDb
@@ -831,6 +781,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             if (SetAudioProperty(ref _autoGainTargetDb, value))
             {
                 OnPropertyChanged(nameof(AutoGainTargetText));
+                RaiseLoudnessChanged();
             }
         }
     }
@@ -851,17 +802,27 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 return;
             }
 
+            OnPropertyChanged(nameof(EchoHint));
             PushEchoOptions();
             QueueSave();
         }
     }
+
+    /// <summary>Whether you need it, or what it listens to.</summary>
+    public string EchoHint => SpeakerEcho.Hint(SelectedEchoReference, EchoCancellationEnabled);
 
     public AudioDeviceInfo? SelectedEchoReference
     {
         get => _selectedEchoReference;
         set
         {
-            if (!SetProperty(ref _selectedEchoReference, value) || !_initialized)
+            if (!SetProperty(ref _selectedEchoReference, value))
+            {
+                return;
+            }
+
+            OnPropertyChanged(nameof(EchoHint));
+            if (!_initialized)
             {
                 return;
             }
@@ -978,26 +939,10 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
     }
 
-    /// <summary>True while the A/B button is held and RNNoise is out of the path.</summary>
-    public bool IsBypassActive
-    {
-        get => _isBypassActive;
-        private set
-        {
-            if (SetProperty(ref _isBypassActive, value))
-            {
-                ApplySuppression();
-                OnPropertyChanged(nameof(SuppressionStatusText));
-            }
-        }
-    }
-
     public bool IsEffectivelyMuted => _previewMuted || IsMuted || (IsPushToTalkArmed && !_pushToTalkHeld) || _pushToMuteHeld;
 
     public bool IsPushToTalkArmed => Hotkeys.Any(hotkey =>
         hotkey.Action == HotkeyAction.PushToTalk && hotkey.Enabled && hotkey.IsAssigned);
-
-    public string MuteStatusText => IsEffectivelyMuted ? "Microphone muted" : "Microphone live";
 
     /// <summary>What the mute button on the home screen does next.</summary>
     public string MuteActionText => IsMuted ? "Unmute" : "Mute";
@@ -1164,7 +1109,6 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         _theme = _settings.Theme;
         _useSystemAccentColor = _settings.UseSystemAccentColor;
         _compactMode = _settings.CompactMode;
-        _advancedMode = _settings.AdvancedMode;
         _updateChannel = _settings.UpdateChannel;
         _suppressionEnabled = _settings.SuppressionEnabled;
         _wetMix = _settings.WetMix;
@@ -1175,12 +1119,9 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         _outputGain = _settings.OutputGain;
         _highPassEnabled = _settings.HighPassEnabled;
         _highPassFrequency = _settings.HighPassFrequency;
-        _studioVoice = _settings.StudioVoice;
-        _studioModel = _settings.StudioModel;
-        _studioAutoStepDown = _settings.StudioAutoStepDown;
-        _studioRoomTone = _settings.StudioRoomTone;
-        RefreshStudioVoiceStatus();
-        _limiterEnabled = _settings.LimiterEnabled;
+        LoadModeSettings(_settings);
+        LoadMeetingSettings(_settings);
+        RefreshModeStatus();
         _autoGainEnabled = _settings.AutoGainEnabled;
         _autoGainTargetDb = _settings.AutoGainTargetDb;
         _echoEnabled = _settings.EchoCancellationEnabled;
@@ -1220,18 +1161,19 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         [
             nameof(StartWithWindows), nameof(StartMinimized), nameof(MinimizeToTray),
             nameof(AutoRecoverDevices), nameof(StartMuted), nameof(FollowDefaultInput),
-            nameof(Theme), nameof(UseSystemAccentColor), nameof(CompactMode), nameof(AdvancedMode),
+            nameof(Theme), nameof(UseSystemAccentColor), nameof(CompactMode),
             nameof(UpdateChannel),
-            nameof(SuppressionEnabled), nameof(SuppressionStatusText), nameof(WetMix),
+            nameof(SuppressionEnabled), nameof(Mode), nameof(MeetingStep), nameof(MeetingNeedsVoice),
+            nameof(MeetingStepText), nameof(StudioRoomTone), nameof(LoudnessGoalDb), nameof(VoiceLevelDb), nameof(WetMix),
             nameof(WetMixText), nameof(VoiceGateEnabled), nameof(VoiceSensitivity),
             nameof(VoiceSensitivityText), nameof(VoiceHoldMilliseconds), nameof(VoiceHoldText),
-            nameof(InputGain), nameof(InputGainText), nameof(OutputGain), nameof(OutputGainText),
+            nameof(InputGain), nameof(InputGainText), nameof(OutputGain),
             nameof(HighPassEnabled), nameof(HighPassFrequency), nameof(HighPassText), nameof(StudioVoice),
-            nameof(LimiterEnabled), nameof(AutoGainEnabled), nameof(AutoGainTargetDb),
+            nameof(AutoGainEnabled), nameof(AutoGainTargetDb),
             nameof(AutoGainTargetText), nameof(EchoCancellationEnabled), nameof(EchoStrength),
             nameof(EchoStrengthText), nameof(MonitorEnabled), nameof(MonitorVolume),
             nameof(MonitorVolumeText), nameof(TargetLatencyMilliseconds), nameof(LatencyText),
-            nameof(IsMuted), nameof(MuteActionText), nameof(MuteStatusText), nameof(IsEffectivelyMuted),
+            nameof(IsMuted), nameof(MuteActionText), nameof(IsEffectivelyMuted),
             nameof(SelectedProfile), nameof(ActiveProfileId), nameof(ActiveProfileName),
             nameof(CanSelectInput), nameof(IsPushToTalkArmed)
         ];
@@ -1299,13 +1241,8 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         OnPropertyChanged(nameof(IsMuted));
         OnPropertyChanged(nameof(MuteActionText));
         ApplySuppression();
-        OnPropertyChanged(nameof(MuteStatusText));
         OnPropertyChanged(nameof(IsEffectivelyMuted));
     }
-
-    public void BeginBypass() => IsBypassActive = true;
-
-    public void EndBypass() => IsBypassActive = false;
 
     /// <summary>Called by the global shortcut hook, already on the UI thread.</summary>
     public void HandleHotkey(HotkeyAction action, bool isPressed)
@@ -1353,7 +1290,6 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private void RaiseMuteChanged()
     {
         ApplySuppression();
-        OnPropertyChanged(nameof(MuteStatusText));
         OnPropertyChanged(nameof(IsEffectivelyMuted));
         UpdateTalkCue();
     }
@@ -1391,32 +1327,24 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             return;
         }
 
-        var wasRunning = IsRunning;
-        if (wasRunning)
+        // Everything but the devices changes while the sound keeps going.
+        var input = InputDevices.FirstOrDefault(device => device.Id == profile.InputDeviceId) ?? SelectedInput;
+        var output = OutputDevices.FirstOrDefault(device => device.Id == profile.OutputDeviceId) ?? SelectedOutput;
+        var restart = IsRunning && (input?.Id != SelectedInput?.Id || output?.Id != SelectedOutput?.Id);
+        if (restart && !await StopAsync())
         {
-            if (!await StopAsync())
-            {
-                RecoverAfterFailedRestart();
-                return;
-            }
+            RecoverAfterFailedRestart();
+            return;
         }
 
         _isApplyingProfile = true;
         try
         {
             SelectedProfile = profile;
-            if (!string.IsNullOrWhiteSpace(profile.InputDeviceId))
-            {
-                SelectedInput = InputDevices.FirstOrDefault(device => device.Id == profile.InputDeviceId)
-                    ?? SelectedInput;
-            }
-
-            if (!string.IsNullOrWhiteSpace(profile.OutputDeviceId))
-            {
-                SelectedOutput = OutputDevices.FirstOrDefault(device => device.Id == profile.OutputDeviceId)
-                    ?? SelectedOutput;
-            }
-
+            SelectedInput = input;
+            SelectedOutput = output;
+            Mode = profile.Mode ?? Mode;
+            StudioVoice = profile.StudioVoice ?? StudioVoice;
             SuppressionEnabled = profile.SuppressionEnabled;
             WetMix = profile.WetMix;
             VoiceGateEnabled = profile.VoiceGateEnabled;
@@ -1426,7 +1354,6 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             OutputGain = profile.OutputGain;
             HighPassEnabled = profile.HighPassEnabled;
             HighPassFrequency = profile.HighPassFrequency;
-            LimiterEnabled = profile.LimiterEnabled;
             AutoGainEnabled = profile.AutoGainEnabled;
             AutoGainTargetDb = profile.AutoGainTargetDb;
             EchoStrength = profile.EchoStrength;
@@ -1434,7 +1361,6 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 ?? SelectedEchoReference;
             EchoCancellationEnabled = profile.EchoCancellationEnabled;
             ApplyVoiceProfile(profile);
-            ApplySuppression();
             ActiveProfileId = profile.Id;
         }
         finally
@@ -1442,7 +1368,9 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             _isApplyingProfile = false;
         }
 
-        if (wasRunning && !await StartAsync())
+        ApplySuppression();
+        PushEchoOptions();
+        if (restart && !await StartAsync())
         {
             RecoverAfterFailedRestart();
         }
@@ -1456,6 +1384,8 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         Name = name,
         InputDeviceId = SelectedInput?.Id,
         OutputDeviceId = SelectedOutput?.Id,
+        Mode = Mode,
+        StudioVoice = StudioVoice,
         SuppressionEnabled = SuppressionEnabled,
         WetMix = (float)WetMix,
         VoiceGateEnabled = VoiceGateEnabled,
@@ -1465,7 +1395,6 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         OutputGain = (float)OutputGain,
         HighPassEnabled = HighPassEnabled,
         HighPassFrequency = (float)HighPassFrequency,
-        LimiterEnabled = LimiterEnabled,
         AutoGainEnabled = AutoGainEnabled,
         AutoGainTargetDb = (float)AutoGainTargetDb,
         EchoCancellationEnabled = EchoCancellationEnabled,
@@ -1561,7 +1490,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         IsDiagnosticsRunning = true;
         DiagnosticChecks.Clear();
         CopyDiagnosticsCommand.RaiseCanExecuteChanged();
-        DiagnosticStatus = "Checking devices and audio signal…";
+        DiagnosticStatus = "Checking your devices and the sound";
         var startedForTest = false;
 
         try
@@ -1589,8 +1518,8 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                     if (!startedForTest)
                     {
                         DiagnosticChecks.Add(new DiagnosticCheck(
-                            "Audio pipeline",
-                            ErrorMessage ?? "Muted could not start the audio pipeline.",
+                            "Sound",
+                            ErrorMessage ?? "Muted could not start.",
                             DiagnosticSeverity.Failed));
                     }
                 }
@@ -1648,7 +1577,9 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 DiagnosticChecks,
                 SelectedInput,
                 SelectedOutput,
-                _engine.Metrics));
+                _engine.Metrics,
+                Mode,
+                _engine.EchoReferenceLag));
             DiagnosticStatus = "Report copied to the clipboard.";
         }
         catch (Exception exception)
@@ -1660,7 +1591,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     private async Task CheckForUpdatesAsync()
     {
-        UpdateStatusText = "Checking for updates…";
+        UpdateStatusText = "Checking for updates";
         var result = await _updateCoordinator.CheckAndPromptAsync(
             showNoUpdateMessage: true,
             System.Windows.Application.Current.MainWindow,
@@ -1683,15 +1614,18 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     {
         var confirmed = System.Windows.MessageBox.Show(
             System.Windows.Application.Current.MainWindow,
-            "Reset every Muted setting, profile and shortcut to its default?",
-            "Reset Muted",
+            "Put every setting, profile and shortcut back to how it came? What Muted learned about your voice is deleted too.",
+            "Start over",
             System.Windows.MessageBoxButton.YesNo,
             System.Windows.MessageBoxImage.Warning) == System.Windows.MessageBoxResult.Yes;
-        if (!confirmed)
+        if (confirmed)
         {
-            return;
+            await StartOverAsync();
         }
+    }
 
+    private async Task StartOverAsync()
+    {
         UserStops();
         CancelRecovery();
         if (IsRunning)
@@ -1705,6 +1639,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             LoadSettings(new AppSettings());
             _wantedInputId = null;
             RefreshDevicesCore(null, null, null, null);
+            ForgetVoiceSample();
         }
         finally
         {
@@ -1724,7 +1659,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         HotkeysChanged?.Invoke(this, EventArgs.Empty);
         await TrySaveAsync();
         ErrorMessage = null;
-        UpdateStatusText = "Settings were reset to their defaults.";
+        DiagnosticStatus = "Everything is back to how it came.";
     }
 
     private async Task<bool> StartAsync()
@@ -1793,7 +1728,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         catch (Exception exception)
         {
             _log.Write(exception, "Stop audio engine");
-            ErrorMessage = "The audio pipeline could not be stopped cleanly.";
+            ErrorMessage = "Muted did not stop cleanly.";
             return false;
         }
 
@@ -2002,7 +1937,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         _uiContext.Post(_ =>
         {
             EngineState = state;
-            RefreshStudioVoiceStatus();
+            RefreshModeStatus();
             RefreshOnlyMyVoiceStatus();
             StatusText = state switch
             {
@@ -2167,7 +2102,14 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         return true;
     }
 
-    private void ApplySuppression() => _engine.UpdateSuppression(BuildSuppressionOptions());
+    /// <summary>Hands the engine every setting at once. A profile does that when all of it is in.</summary>
+    private void ApplySuppression()
+    {
+        if (!_isApplyingProfile)
+        {
+            _engine.UpdateSuppression(BuildSuppressionOptions());
+        }
+    }
 
     private void PushMonitorOptions() => _ = PushMonitorOptionsAsync();
 
@@ -2184,28 +2126,30 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     }
 
     private SuppressionOptions BuildSuppressionOptions() => new(
-        Enabled: SuppressionEnabled && !IsBypassActive,
+        Enabled: SuppressionEnabled,
         WetMix: (float)WetMix,
         VoiceGateEnabled: VoiceGateEnabled,
         VoiceThreshold: (float)VoiceSensitivity,
         VoiceHoldMilliseconds: (int)VoiceHoldMilliseconds,
         InputGain: (float)InputGain,
-        OutputGain: (float)OutputGain,
+
+        // Automatic loudness sets the level, so a level set by hand waits its turn.
+        OutputGain: AutoGainEnabled ? 1f : (float)OutputGain,
         IsMuted: IsEffectivelyMuted,
         HighPassEnabled: HighPassEnabled,
         HighPassFrequency: (float)HighPassFrequency,
-        LimiterEnabled: LimiterEnabled,
         AutoGainEnabled: AutoGainEnabled,
         AutoGainTargetDb: (float)AutoGainTargetDb,
         Character: BuildVoiceCharacterOptions(),
         ShoutGuard: BuildShoutGuardOptions(),
         StudioVoice: StudioVoice,
-        StudioModel: StudioModel,
-        StudioAutoStepDown: StudioAutoStepDown,
+        StudioModel: Mode.Model(),
         StudioRoomTone: StudioRoomTone,
         OnlyMyVoice: OnlyMyVoice,
         SpeakerStrictness: (float)SpeakerStrictness,
-        VoiceProfile: _voiceProfile);
+        VoiceProfile: _voiceProfile,
+        Meeting: Mode == SoundMode.Meeting && MeetingModels.IsInstalled,
+        VoiceSample: _voiceSample);
 
     private MonitorOptions BuildMonitorOptions() =>
         new(MonitorEnabled, SelectedMonitor?.Id, (float)MonitorVolume);
@@ -2213,7 +2157,13 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private EchoOptions BuildEchoOptions() =>
         new(EchoCancellationEnabled, SelectedEchoReference?.Id, (float)EchoStrength);
 
-    private void PushEchoOptions() => _ = PushEchoOptionsAsync();
+    private void PushEchoOptions()
+    {
+        if (!_isApplyingProfile)
+        {
+            _ = PushEchoOptionsAsync();
+        }
+    }
 
     private async Task PushEchoOptionsAsync()
     {
@@ -2242,11 +2192,10 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         OutputGain = (float)OutputGain,
         HighPassEnabled = HighPassEnabled,
         HighPassFrequency = (float)HighPassFrequency,
+        Mode = Mode,
         StudioVoice = StudioVoice,
-        StudioAutoStepDown = StudioAutoStepDown,
         StudioRoomTone = StudioRoomTone,
-        StudioModel = StudioModel,
-        LimiterEnabled = LimiterEnabled,
+        VoiceSampleDeviceId = _voiceSampleDeviceId,
         AutoGainEnabled = AutoGainEnabled,
         AutoGainTargetDb = (float)AutoGainTargetDb,
         EchoCancellationEnabled = EchoCancellationEnabled,
@@ -2269,7 +2218,6 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         Theme = Theme,
         UseSystemAccentColor = UseSystemAccentColor,
         CompactMode = CompactMode,
-        AdvancedMode = AdvancedMode,
         SpeakingTrayEnabled = SpeakingTrayEnabled,
         MuteReminderEnabled = MuteReminderEnabled,
         PushToTalkSoundsEnabled = PushToTalkSoundsEnabled,
@@ -2372,67 +2320,41 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             _meterTimer.Stop();
         }
 
+        UpdateListenersTimer(shouldRun);
         if (!IsRunning)
         {
-            _textTickCounter = TextTicksPerUpdate;
-            InputLevel = 0;
-            OutputLevel = 0;
-            VoiceProbability = 0;
-            InputLevelDb = "–∞ dB";
-            OutputLevelDb = "–∞ dB";
-            ReductionText = "0.0 dB";
-            EchoReductionText = "0.0 dB";
-            HealthText = "Idle";
+            NoiseRemovedText = string.Empty;
+            SentLevelDb = double.NaN;
+            EchoReductionText = "Not running";
+            HealthText = "Not running";
             DropoutText = "No dropouts";
-            UpdateLayoutMetrics(0, 0, running: false);
         }
     }
 
     private void OnMeterTick(object? sender, EventArgs eventArgs)
     {
         var metrics = _engine.Metrics;
-        InputLevel = Smooth(InputLevel, metrics.InputPeak);
-        OutputLevel = Smooth(OutputLevel, metrics.OutputPeak);
-        VoiceProbability = Smooth(VoiceProbability, metrics.VoiceProbability, decay: 0.10);
-
-        // Meters move at the timer rate; the numbers next to them are read, not watched,
-        // so they refresh five times a second instead of formatting five strings per tick.
-        if (++_textTickCounter < TextTicksPerUpdate)
-        {
-            return;
-        }
-
-        _textTickCounter = 0;
-        InputLevelDb = FormatDecibels(InputLevel);
-        OutputLevelDb = FormatDecibels(OutputLevel);
-        ReductionText = $"{metrics.NoiseReductionDb:0.0} dB";
+        NoiseRemovedText = $"{metrics.NoiseReductionDb:0} dB removed";
         EchoReductionText = metrics.EchoActive
             ? $"{metrics.EchoReductionDb:0.0} dB"
-            : "not running";
-        HealthText = $"{metrics.BufferedMilliseconds:0} ms buffer · {metrics.ProcessingLoad * 100:0}% load";
-        UpdateLayoutMetrics(metrics.BufferedMilliseconds, metrics.ProcessingLoad, running: true);
+            : "Not running";
+        HealthText = $"{metrics.BufferedMilliseconds:0} ms buffer, {metrics.ProcessingLoad * 100:0}% load";
         UpdateVoiceReadouts(metrics, IsRunning);
-        RefreshStudioVoiceStatus();
+        SentLevelDb = metrics.SentSpeechDb;
+        RefreshModeStatus();
         RefreshOnlyMyVoiceStatus();
 
         var dropped = metrics.DroppedInputSamples + metrics.DroppedOutputSamples;
         DropoutText = dropped == 0 && metrics.OutputUnderrunSamples == 0
             ? "No dropouts"
-            : $"{metrics.OutputUnderrunSamples} underruns · {dropped} dropped";
+            : $"{metrics.OutputUnderrunSamples} samples late, {dropped} lost";
     }
 
     private static string FormatDecibels(double level) =>
         level <= 0.001 ? "–∞ dB" : $"{AudioMath.ToDecibels((float)level):0.0} dB";
 
     private static string FormatGain(double gain) =>
-        gain <= 0 ? "muted" : $"{20 * Math.Log10(gain):+0.0;-0.0;0.0} dB";
-
-    // Peaks rise instantly and fall gradually so the meters read naturally.
-    private static double Smooth(double current, double target, double decay = 0.05)
-    {
-        var clamped = Math.Clamp(target, 0d, 1d);
-        return clamped >= current ? clamped : Math.Max(clamped, current - decay);
-    }
+        gain <= 0 ? "muted" : $"{20 * Math.Log10(gain):+0.0;-0.0;0} dB";
 
     private static string FriendlyAudioError(Exception exception)
     {
@@ -2459,6 +2381,9 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
         _meterTimer.Stop();
         _meterTimer.Tick -= OnMeterTick;
+        _listenersTimer.Stop();
+        MeetingModels.Cancel();
+        TuningModels.Cancel();
         DisposeFeatures();
         _recoveryTimer.Stop();
         _recoveryTimer.Tick -= OnRecoveryTick;

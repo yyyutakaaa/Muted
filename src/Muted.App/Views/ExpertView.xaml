@@ -1,0 +1,101 @@
+<UserControl x:Class="Muted.App.Views.ExpertView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Muted.App.Controls"
+             xmlns:models="clr-namespace:Muted.App.ViewModels">
+    <!-- Every separate setting, in the order the sound goes through them. The defaults suit
+         nearly everyone, and Adjust sound has the ones worth changing. -->
+    <StackPanel>
+        <TextBlock Text="The defaults suit nearly every microphone. Change one thing at a time and record a test after it." Style="{StaticResource SecondStyle}" />
+
+        <TextBlock Text="Microphone" Style="{StaticResource SectionStyle}" Margin="0,24,0,0" />
+        <controls:SettingRow Margin="0,8,0,0" Title="Boost" Stacked="True" ValueText="{Binding InputGainText}" Description="Before everything else. Turn it down when your voice crackles; to be louder for others, use Loudness.">
+            <Slider Minimum="0.25" Maximum="4" SmallChange="0.05" LargeChange="0.25" Value="{Binding InputGain}" AutomationProperties.Name="Microphone boost" />
+        </controls:SettingRow>
+        <controls:SettingRow Title="Rumble filter" Description="Takes out desk thumps and hum below your voice.">
+            <CheckBox IsChecked="{Binding HighPassEnabled}" AutomationProperties.Name="Rumble filter" />
+        </controls:SettingRow>
+        <controls:SettingRow Title="Filter below" Stacked="True" ValueText="{Binding HighPassText}" Visibility="{Binding HighPassEnabled, Converter={StaticResource BoolToVisibility}}">
+            <Slider Minimum="40" Maximum="200" SmallChange="5" LargeChange="20" Value="{Binding HighPassFrequency}" AutomationProperties.Name="Rumble filter frequency" />
+        </controls:SettingRow>
+
+        <Rectangle Style="{StaticResource LineStyle}" />
+        <TextBlock Text="Echo" Style="{StaticResource SectionStyle}" />
+        <controls:SettingRow Margin="0,8,0,0" Title="Leftover echo" Stacked="True" ValueText="{Binding EchoStrengthText}" IsEnabled="{Binding EchoCancellationEnabled}" Description="How hard what is left of the echo is pushed down. Lower it if you sound chopped when both of you talk.">
+            <Slider Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" Value="{Binding EchoStrength}" AutomationProperties.Name="How hard leftover echo is pushed down" />
+        </controls:SettingRow>
+        <controls:SettingRow Title="Echo removed now" ValueText="{Binding EchoReductionText}" />
+
+        <Rectangle Style="{StaticResource LineStyle}" />
+        <TextBlock Text="Noise" Style="{StaticResource SectionStyle}" />
+        <controls:SettingRow Margin="0,8,0,0" Title="AI cleaner" Description="Off leaves the small standard noise removal, for a very slow PC.">
+            <CheckBox IsChecked="{Binding StudioVoice}" AutomationProperties.Name="AI cleaner" />
+        </controls:SettingRow>
+        <controls:SettingRow Title="Strength of the standard noise removal" Stacked="True" ValueText="{Binding WetMixText}" IsEnabled="{Binding CanAdjustNoiseBlend}" Description="Only without the AI cleaner. Lower it when your voice sounds thin; more of the room comes through.">
+            <Slider Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" Value="{Binding WetMix}" AutomationProperties.Name="Strength of the standard noise removal" />
+        </controls:SettingRow>
+        <controls:SettingRow Title="Keep a little of the room" Description="A faint room sound between your words instead of dead silence, so people can tell you are still there.">
+            <CheckBox IsChecked="{Binding StudioRoomTone}" AutomationProperties.Name="Keep a little of the room" />
+        </controls:SettingRow>
+        <controls:SettingRow Title="Only my voice: how strict" Stacked="True" ValueText="{Binding SpeakerStrictnessText}" IsEnabled="{Binding OnlyMyVoice}" Description="Stricter when the TV still gets through. Too strict can cut you off when you whisper or have a cold.">
+            <Slider Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" Value="{Binding SpeakerStrictness}" AutomationProperties.Name="Only my voice, how strict" />
+        </controls:SettingRow>
+
+        <Rectangle Style="{StaticResource LineStyle}" />
+        <TextBlock Text="Voice gate" Style="{StaticResource SectionStyle}" />
+        <controls:SettingRow Margin="0,8,0,0" Title="Silence me between words" Description="The AI cleaner already does this. A gate can cut off the start of a word.">
+            <CheckBox IsChecked="{Binding VoiceGateEnabled}" AutomationProperties.Name="Voice gate" />
+        </controls:SettingRow>
+        <StackPanel Visibility="{Binding VoiceGateEnabled, Converter={StaticResource BoolToVisibility}}">
+            <controls:SettingRow Title="Opens when it is this sure you talk" Stacked="True" ValueText="{Binding VoiceSensitivityText}">
+                <Slider Minimum="0.05" Maximum="0.99" SmallChange="0.02" LargeChange="0.1" Value="{Binding VoiceSensitivity}" AutomationProperties.Name="Gate threshold" />
+            </controls:SettingRow>
+            <controls:SettingRow Title="Stays open after a word" Stacked="True" ValueText="{Binding VoiceHoldText}">
+                <Slider Minimum="0" Maximum="1000" SmallChange="10" LargeChange="50" TickFrequency="50" IsSnapToTickEnabled="True" Value="{Binding VoiceHoldMilliseconds}" AutomationProperties.Name="Gate hold time" />
+            </controls:SettingRow>
+        </StackPanel>
+
+        <Rectangle Style="{StaticResource LineStyle}" />
+        <DockPanel>
+            <TextBlock DockPanel.Dock="Right" Style="{StaticResource CaptionStyle}" VerticalAlignment="Center"><Run Text="Evening out" /> <Run Text="{Binding CompressionStatusText, Mode=OneWay}" /></TextBlock>
+            <TextBlock Text="Warm voice" Style="{StaticResource SectionStyle}" />
+        </DockPanel>
+        <controls:SettingRow Margin="0,8,0,0" Title="On">
+            <CheckBox IsChecked="{Binding VoiceCharacterEnabled}" AutomationProperties.Name="Warm voice" />
+        </controls:SettingRow>
+        <StackPanel IsEnabled="{Binding VoiceCharacterEnabled}">
+            <controls:SettingRow Title="Warmth" Stacked="True" ValueText="{Binding WarmthText}" Description="More low end. Too much sounds muddy.">
+                <Slider Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" Value="{Binding Warmth}" AutomationProperties.Name="Warmth" />
+            </controls:SettingRow>
+            <controls:SettingRow Title="Closeness" Stacked="True" ValueText="{Binding ProximityText}" Description="As if you talk right into the microphone. Too much sounds boxy.">
+                <Slider Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" Value="{Binding Proximity}" AutomationProperties.Name="Closeness" />
+            </controls:SettingRow>
+            <controls:SettingRow Title="Softer S" Stacked="True" ValueText="{Binding SmoothnessText}" Description="Turns down sharp S and T sounds. Too much sounds dull.">
+                <Slider Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" Value="{Binding Smoothness}" AutomationProperties.Name="Softer S" />
+            </controls:SettingRow>
+            <controls:SettingRow Title="Evenness" Stacked="True" ValueText="{Binding CompressionText}" Description="Brings loud and quiet words closer together. Too much sounds flat.">
+                <Slider Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" Value="{Binding Compression}" AutomationProperties.Name="Evenness" />
+            </controls:SettingRow>
+            <controls:SettingRow Title="Colour" Stacked="True" ValueText="{Binding SaturationText}" Description="A touch of tube-like distortion.">
+                <Slider Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" Value="{Binding Saturation}" AutomationProperties.Name="Colour" />
+            </controls:SettingRow>
+        </StackPanel>
+
+        <Rectangle Style="{StaticResource LineStyle}" />
+        <TextBlock Text="Shout guard" Style="{StaticResource SectionStyle}" />
+        <StackPanel IsEnabled="{Binding ShoutGuardEnabled}">
+            <controls:SettingRow Margin="0,8,0,0" Title="Steps in above" Stacked="True" ValueText="{Binding ShoutThresholdText}" Description="{Binding ShoutGuardStatusText}">
+                <Slider Minimum="-30" Maximum="0" SmallChange="1" LargeChange="3" Value="{Binding ShoutThresholdDb}" AutomationProperties.Name="Shout guard level" />
+            </controls:SettingRow>
+            <controls:SettingRow Title="Quieter instead of silent" Description="A shout still comes through, 20 dB quieter.">
+                <CheckBox IsChecked="{Binding ShoutGuardDucks}" AutomationProperties.Name="Quieter instead of silent" />
+            </controls:SettingRow>
+        </StackPanel>
+
+        <Rectangle Style="{StaticResource LineStyle}" />
+        <TextBlock Text="Delay" Style="{StaticResource SectionStyle}" />
+        <controls:SettingRow Margin="0,8,0,0" Title="Buffer" Stacked="True" ValueText="{Binding LatencyText}" IsEnabled="{Binding IsStopped}" Description="Stop Muted to change it. Raise it when the sound crackles; every step adds delay.">
+            <Slider Minimum="20" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding TargetLatencyMilliseconds}" AutomationProperties.Name="Buffer size" />
+        </controls:SettingRow>
+    </StackPanel>
+</UserControl>

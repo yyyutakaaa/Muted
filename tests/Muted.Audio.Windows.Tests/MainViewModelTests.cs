@@ -24,9 +24,10 @@ public sealed class MainViewModelTests
         PretendRunning(model);
         model.IsMuted = true;
 
-        await model.ApplyProfileAsync(model.Profiles[1].Id);
+        var other = OtherProfile(model);
+        await model.ApplyProfileAsync(other);
 
-        Assert.Equal(model.Profiles[1].Id, model.ActiveProfileId);
+        Assert.Equal(other, model.ActiveProfileId);
         Assert.True(model.IsMuted);
     });
 
@@ -37,7 +38,7 @@ public sealed class MainViewModelTests
         PretendRunning(model);
         model.IsMuted = false;
 
-        await model.ApplyProfileAsync(model.Profiles[1].Id);
+        await model.ApplyProfileAsync(OtherProfile(model));
 
         Assert.False(model.IsMuted);
     });
@@ -46,7 +47,7 @@ public sealed class MainViewModelTests
     public void Home_SaysWhenNoiseRemovalIsOff() => Run(model =>
     {
         PretendRunning(model);
-        Assert.Equal("Cleaning your mic", model.HomeHeadline);
+        Assert.Equal("Your voice is clean", model.HomeHeadline);
 
         model.SuppressionEnabled = false;
 
@@ -65,22 +66,88 @@ public sealed class MainViewModelTests
         return Task.CompletedTask;
     });
 
-    [Theory]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    public void MeetingPreset_TurnsEchoCancellationOnForSpeakersOnly(bool headphones, bool expected) => Run(async model =>
+    [Fact]
+    public void ProfileSwitch_KeepsTheSoundGoing() => Run(async model =>
     {
-        var output = new AudioDeviceInfo("listen", "Realtek(R) Audio", AudioDeviceKind.Output, IsHeadphones: headphones);
-        model.OutputDevices.Clear();
-        model.OutputDevices.Add(output);
-        model.SelectedOutput = null;
-        model.SelectedEchoReference = output;
+        PretendRunning(model);
+        model.Mode = SoundMode.Game;
+        model.OutputGain = 2;
+        model.NewProfileName = "Gaming";
+        model.SaveProfileCommand.Execute(null);
+        var gaming = model.ActiveProfileId!;
+        model.Mode = SoundMode.Everyday;
+        model.OutputGain = 1;
 
-        await (Task)typeof(MainViewModel).GetMethod("UsePresetAsync", Flags)!.Invoke(model, ["Meeting"])!;
+        await model.ApplyProfileAsync(gaming);
 
-        Assert.StartsWith("Meeting preset applied.", model.FeatureStatus);
-        Assert.Equal(expected, model.EchoCancellationEnabled);
+        // There are no devices here, so a restart would have ended in an error.
+        Assert.True(model.IsRunning);
+        Assert.False(model.HasError);
+        Assert.Equal(SoundMode.Game, model.Mode);
+        Assert.Equal(2, model.OutputGain);
     });
+
+    [Fact]
+    public void ChoosingAMode_SwitchesNoiseRemovalBackOn() => Run(model =>
+    {
+        model.SuppressionEnabled = false;
+
+        model.Mode = SoundMode.Game;
+
+        Assert.True(model.SuppressionEnabled);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public void Back_ReturnsToThePageYouCameFrom() => Run(model =>
+    {
+        model.OpenPage(AppPage.Sound);
+        model.OpenPage(AppPage.VoiceTest);
+        model.GoBackCommand.Execute(null);
+        Assert.Equal(AppPage.Sound, model.SelectedPage);
+        model.GoBackCommand.Execute(null);
+        Assert.Equal(AppPage.Home, model.SelectedPage);
+
+        // Opened by something else, such as the tray: then the page above it.
+        model.SelectedPage = AppPage.Devices;
+        model.GoBackCommand.Execute(null);
+        Assert.Equal(AppPage.Settings, model.SelectedPage);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public void StartingOver_AlsoDeletesTheRecordingOfYourVoice() => Run(async model =>
+    {
+        var store = (JsonSettingsStore)typeof(MainViewModel).GetField("_settingsStore", Flags)!.GetValue(model)!;
+        var sample = store.PathOf("voice-sample.wav");
+        Directory.CreateDirectory(Path.GetDirectoryName(sample)!);
+        await File.WriteAllBytesAsync(sample, new byte[64]);
+        model.Mode = SoundMode.Game;
+
+        await (Task)typeof(MainViewModel).GetMethod("StartOverAsync", Flags)!.Invoke(model, null)!;
+
+        Assert.False(File.Exists(sample));
+        Assert.Equal(new AppSettings().Mode, model.Mode);
+    });
+
+    [Fact]
+    public void AStoppedMuted_ShowsNoNumbers() => Run(model =>
+    {
+        PretendRunning(model);
+        typeof(MainViewModel).GetProperty(nameof(MainViewModel.EngineState), Flags)!.SetValue(model, AudioEngineState.Stopped);
+
+        Assert.Equal(string.Empty, model.NoiseRemovedText);
+        Assert.Equal(string.Empty, model.LoudnessWord);
+        return Task.CompletedTask;
+    });
+
+    /// <summary>Saves what is set now as a second profile, and returns the one that is not in use.</summary>
+    private static string OtherProfile(MainViewModel model)
+    {
+        model.NewProfileName = "Second";
+        model.SaveProfileCommand.Execute(null);
+        return model.Profiles.Single(profile => profile.Id != model.ActiveProfileId).Id;
+    }
 
     private static void PretendRunning(MainViewModel model) =>
         typeof(MainViewModel).GetProperty(nameof(MainViewModel.EngineState), Flags)!

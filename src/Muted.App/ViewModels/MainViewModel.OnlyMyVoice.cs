@@ -85,7 +85,7 @@ internal sealed partial class MainViewModel
 
     private void InitializeOnlyMyVoice()
     {
-        ForgetVoiceCommand = new(ForgetVoice, () => HasVoiceProfile);
+        ForgetVoiceCommand = new(ForgetVoice, () => HasVoiceProfile || _voiceSample is not null);
     }
 
     private void LoadOnlyMyVoiceSettings(AppSettings settings)
@@ -107,6 +107,7 @@ internal sealed partial class MainViewModel
     {
         LearnedVoice = null;
         OnlyMyVoice = false;
+        ForgetVoiceSample();
         CalibrationIntro = "Your voice is forgotten. Run Tune to my voice to learn it again.";
     }
 

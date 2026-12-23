@@ -59,8 +59,7 @@ internal sealed class UpdateCoordinator
                     UpdateDialog.ShowNotice(
                         owner,
                         upToDate ? "You're up to date" : "No update right now",
-                        result.Message,
-                        upToDate ? UpdateNoticeKind.UpToDate : UpdateNoticeKind.Warning);
+                        result.Message);
                 }
 
                 return new UpdatePromptResult(result.Message, false);

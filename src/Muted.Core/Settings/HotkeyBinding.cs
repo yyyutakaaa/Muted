@@ -68,7 +68,7 @@ public sealed record HotkeyBinding
         HotkeyAction.ToggleMute => "Mute / unmute",
         HotkeyAction.PushToTalk => "Push to talk",
         HotkeyAction.PushToMute => "Push to mute",
-        HotkeyAction.ToggleSuppression => "Toggle noise removal",
+        HotkeyAction.ToggleSuppression => "Noise removal on / off",
         HotkeyAction.ToggleEngine => "Start / stop Muted",
         HotkeyAction.ShowWindow => "Show the window",
         _ => action.ToString()
@@ -76,12 +76,12 @@ public sealed record HotkeyBinding
 
     public static string DescribeHint(HotkeyAction action) => action switch
     {
-        HotkeyAction.ToggleMute => "Silences the cable without stopping the pipeline.",
-        HotkeyAction.PushToTalk => "Stays muted until you hold this key.",
-        HotkeyAction.PushToMute => "Mutes only while you hold this key.",
-        HotkeyAction.ToggleSuppression => "Switches noise suppression on or off.",
-        HotkeyAction.ToggleEngine => "Starts or stops the whole audio pipeline.",
-        HotkeyAction.ShowWindow => "Brings the Muted window back to the front.",
+        HotkeyAction.ToggleMute => "Press once to mute, and again to talk.",
+        HotkeyAction.PushToTalk => "Nobody hears you until you hold this key.",
+        HotkeyAction.PushToMute => "Nobody hears you while you hold this key.",
+        HotkeyAction.ToggleSuppression => "Lets people hear the room, until you press it again.",
+        HotkeyAction.ToggleEngine => "Your call app hears nothing while Muted is stopped.",
+        HotkeyAction.ShowWindow => "Brings Muted back to the front.",
         _ => string.Empty
     };
 }

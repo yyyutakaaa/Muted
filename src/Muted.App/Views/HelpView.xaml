@@ -1,0 +1,72 @@
+<UserControl x:Class="Muted.App.Views.HelpView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Muted.App.Controls"
+             xmlns:models="clr-namespace:Muted.App.ViewModels">
+    <StackPanel>
+        <TextBlock Text="{Binding DiagnosticStatus}" Style="{StaticResource BodyStyle}" AutomationProperties.LiveSetting="Polite" />
+        <TextBlock Text="Talk normally while the check listens. Muted may start for a moment and stops again." Style="{StaticResource CaptionStyle}" Margin="0,2,0,0" />
+        <WrapPanel Margin="0,12,0,0">
+            <Button Content="Check my setup" Command="{Binding RunDiagnosticsCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,8" />
+            <Button Content="Copy report" Command="{Binding CopyDiagnosticsCommand}" Style="{StaticResource ButtonStyle}" Margin="0,0,8,8" ToolTip="The results as text, for a bug report" />
+            <Button Content="Report a problem" Command="{Binding ReportProblemCommand}" Style="{StaticResource ButtonStyle}" Margin="0,0,0,8" ToolTip="Opens GitHub in your browser with the results filled in. Nothing is sent until you do." />
+        </WrapPanel>
+        <ItemsControl ItemsSource="{Binding DiagnosticChecks}" Focusable="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border Padding="0,12" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
+                        <DockPanel>
+                            <!-- A word as well as a colour, so the result reads without colour. -->
+                            <TextBlock DockPanel.Dock="Left" Width="72" Margin="0,0,16,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource SecondStyle}">
+                                        <Setter Property="Text" Value="Not done" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Severity}" Value="Passed">
+                                                <Setter Property="Text" Value="Good" />
+                                                <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Severity}" Value="Warning">
+                                                <Setter Property="Text" Value="Look at" />
+                                                <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Severity}" Value="Failed">
+                                                <Setter Property="Text" Value="Wrong" />
+                                                <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Title}" Style="{StaticResource BodyStyle}" />
+                                <TextBlock Text="{Binding Detail}" Style="{StaticResource CaptionStyle}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBlock Text="Right now" Style="{StaticResource SectionStyle}" Margin="0,24,0,0" />
+        <controls:SettingRow Margin="0,8,0,0" Title="Buffer and load" ValueText="{Binding HealthText}" />
+        <controls:SettingRow Margin="0,8,0,0" Title="Dropouts" ValueText="{Binding DropoutText}" />
+        <TextBlock Text="{Binding HealthWarning}" Style="{StaticResource WarningTextStyle}" Margin="0,8,0,0" Visibility="{Binding HealthWarning, Converter={StaticResource TextToVisibility}}" AutomationProperties.LiveSetting="Polite" />
+
+        <Rectangle Style="{StaticResource LineStyle}" />
+        <TextBlock Text="Statistics" Style="{StaticResource SectionStyle}" />
+        <TextBlock Text="{Binding SessionText}" Style="{StaticResource SecondStyle}" Margin="0,8,0,0" />
+        <DockPanel Margin="0,8,0,0">
+            <Button DockPanel.Dock="Right" Content="Reset" Command="{Binding ResetLifetimeCommand}" Style="{StaticResource ButtonStyle}" VerticalAlignment="Top" Margin="16,0,0,0" AutomationProperties.Name="Reset the statistics" />
+            <TextBlock Text="{Binding LifetimeText}" Style="{StaticResource SecondStyle}" />
+        </DockPanel>
+
+        <Rectangle Style="{StaticResource LineStyle}" />
+        <controls:SettingRow Margin="0" Title="Settings and log files">
+            <Button Content="Open folder" Command="{Binding OpenLogFolderCommand}" Style="{StaticResource ButtonStyle}" />
+        </controls:SettingRow>
+        <controls:SettingRow Title="Start over" Description="Puts every setting, profile and shortcut back to how it came.">
+            <Button Content="Reset" Command="{Binding ResetSettingsCommand}" Style="{StaticResource ButtonStyle}" Foreground="{DynamicResource ErrorBrush}" AutomationProperties.Name="Reset all settings" />
+        </controls:SettingRow>
+    </StackPanel>
+</UserControl>

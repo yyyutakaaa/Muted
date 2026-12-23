@@ -55,9 +55,7 @@ internal sealed partial class MainViewModel
 
     public RelayCommand RescanDevicesCommand { get; private set; } = null!;
     public RelayCommand FinishSetupCommand { get; private set; } = null!;
-    public RelayCommand ShowSetupGuideCommand { get; private set; } = null!;
     public RelayCommand ReportProblemCommand { get; private set; } = null!;
-    public RelayCommand ShowDiagnosticsCommand { get; private set; } = null!;
     public RelayCommand SaveComparisonCommand { get; private set; } = null!;
     public RelayCommand AddAutoProfileRuleCommand { get; private set; } = null!;
     public RelayCommand<AutoProfileRuleViewModel> RemoveAutoProfileRuleCommand { get; private set; } = null!;
@@ -81,8 +79,6 @@ internal sealed partial class MainViewModel
 
     /// <summary>The guide shows on first start, and whenever there is no cable at all.</summary>
     public bool ShowSetupGuide => !SetupCompleted || NeedsVirtualCableSetup;
-
-    public bool SetupMicrophoneReady => SelectedInput is not null;
 
     /// <summary>
     /// The name to pick in Discord or Teams. VB-CABLE and most cables name the two
@@ -109,17 +105,17 @@ internal sealed partial class MainViewModel
 
     public string SetupCableText => HasVirtualCable
         ? "Found a virtual cable. Muted sends your cleaned voice into it."
-        : "Install VB-CABLE (free), restart Windows if it asks, then press Scan again.";
+        : "Install VB-CABLE (free), restart Windows if it asks, then scan again.";
 
     public string SetupRoutingText => IsRoutingReady
-        ? $"Microphone: {SelectedInput?.Name ?? "none"}. Sending to: {SelectedOutput?.Name}."
-        : "Pick your microphone, and the cable's playback side (CABLE Input) as output, under Advanced.";
+        ? $"You talk into {SelectedInput?.Name ?? "no microphone yet"}, and Muted sends to {SelectedOutput?.Name}."
+        : "Choose your microphone, and CABLE Input as the virtual cable.";
 
     private void RaiseSetupChanged()
     {
         foreach (var name in new[]
                  {
-                     nameof(ShowSetupGuide), nameof(SetupMicrophoneReady), nameof(CableRecordingName), nameof(SetupCallAppText),
+                     nameof(ShowSetupGuide), nameof(CableRecordingName), nameof(SetupCallAppText),
                      nameof(SetupCableText), nameof(SetupRoutingText)
                  })
         {
@@ -143,7 +139,13 @@ internal sealed partial class MainViewModel
     {
         try
         {
-            var report = DiagnosticsRunner.BuildReport(DiagnosticChecks, SelectedInput, SelectedOutput, _engine.Metrics);
+            var report = DiagnosticsRunner.BuildReport(
+                DiagnosticChecks,
+                SelectedInput,
+                SelectedOutput,
+                _engine.Metrics,
+                Mode,
+                _engine.EchoReferenceLag);
             var version = Infrastructure.AppVersion.Display;
             if (!Shell.Open(IssueLink.Build(report, version)))
             {
@@ -184,11 +186,11 @@ internal sealed partial class MainViewModel
             }
 
             File.WriteAllBytes(dialog.FileName, LocalAudioPlayer.WaveBytes(ComparisonClip.Build(before, after)));
-            FeatureStatus = "Saved: first without Muted, then a short pause, then with Muted. Share it anywhere you like.";
+            FeatureStatus = "Saved: first without Muted, then a short pause, then with Muted.";
         }
         catch (Exception exception)
         {
-            FeatureStatus = "Save failed: " + exception.Message;
+            FeatureStatus = "It could not be saved: " + exception.Message;
         }
     }
 
@@ -455,12 +457,12 @@ internal sealed partial class MainViewModel
             var total = _lifetime;
             if (total.Seconds < 1)
             {
-                return "No audio processed yet.";
+                return "In total: nothing yet.";
             }
 
             var since = total.Since is { } date ? $" since {date.LocalDateTime:d MMM yyyy}" : string.Empty;
-            return $"In total{since}: {FormatDuration(total.Seconds)} cleaned over {total.Sessions} session(s), " +
-                $"{FormatDuration(total.SpeakingSeconds)} of it speaking, {total.AverageNoiseReductionDb:0.0} dB of noise removed on average.";
+            return $"In total{since}: {FormatDuration(total.Seconds)} cleaned in {total.Sessions} {(total.Sessions == 1 ? "sitting" : "sittings")}, " +
+                $"{FormatDuration(total.SpeakingSeconds)} of it talking, {total.AverageNoiseReductionDb:0} dB of noise removed on average.";
         }
     }
 
@@ -784,21 +786,7 @@ internal sealed partial class MainViewModel
             SetupCompleted = true;
             RaiseSetupChanged();
         });
-        ShowSetupGuideCommand = new RelayCommand(() =>
-        {
-            SetupCompleted = false;
-            SelectedPage = AppPage.Settings;
-            RaiseSetupChanged();
-        });
         ReportProblemCommand = new RelayCommand(ReportProblem);
-        ShowDiagnosticsCommand = new RelayCommand(() =>
-        {
-            SelectedPage = AppPage.Diagnostics;
-            if (RunDiagnosticsCommand.CanExecute(null))
-            {
-                RunDiagnosticsCommand.Execute(null);
-            }
-        });
         SaveComparisonCommand = new RelayCommand(
             SaveComparison,
             () => _lastClip is { Length: > 0 } && _lastRawClip is { Length: > 0 } && !IsRecording && !ClipBusy);

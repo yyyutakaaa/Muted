@@ -10,7 +10,7 @@ public sealed class HomeStatusTests
     [Fact]
     public void Running_CleansTheMicrophone()
     {
-        Assert.Equal("Cleaning your mic", HomeStatus.Headline(Running));
+        Assert.Equal("Your voice is clean", HomeStatus.Headline(Running));
         Assert.Equal("", HomeStatus.Detail(Running));
     }
 
@@ -58,6 +58,32 @@ public sealed class HomeStatusTests
         Assert.Equal("Choose your devices", HomeStatus.Headline(new HomeState()));
         Assert.Equal("Couldn't start", HomeStatus.Headline(new HomeState(IsReady: true, HasError: true)));
         Assert.Equal("Starting…", HomeStatus.Headline(new HomeState(IsReady: true, IsBusy: true, BusyText: "Starting…")));
-        Assert.Equal("", HomeStatus.Detail(new HomeState(IsReady: true)));
+        Assert.Equal("Your call app hears nothing", HomeStatus.Detail(new HomeState(IsReady: true)));
+        Assert.Equal("", HomeStatus.Detail(new HomeState()));
+        Assert.Equal("", HomeStatus.Detail(new HomeState(IsReady: true, HasError: true)));
+        Assert.Equal("", HomeStatus.Detail(new HomeState(IsReady: true, IsBusy: true)));
+    }
+
+    [Fact]
+    public void Running_SaysWhichAppListens()
+    {
+        Assert.Equal("No app is listening yet", HomeStatus.Detail(Running with { Listeners = [] }));
+        Assert.Equal("Discord is listening", HomeStatus.Detail(Running with { Listeners = ["Discord"] }));
+        Assert.Equal("Discord and Teams are listening", HomeStatus.Detail(Running with { Listeners = ["Discord", "Teams"] }));
+        Assert.Equal("Discord, Teams and 2 more are listening", HomeStatus.Detail(Running with { Listeners = ["Discord", "Teams", "OBS", "Zoom"] }));
+    }
+
+    [Fact]
+    public void Muted_DoesNotSayThatAnAppHearsYou() =>
+        Assert.Equal("Nobody hears you", HomeStatus.Detail(Running with { IsMuted = true, Listeners = ["Discord"] }));
+
+    [Fact]
+    public void OnlyARunningAppWithNoListenersOffersHelp()
+    {
+        Assert.True(HomeStatus.OffersListeningHelp(Running with { Listeners = [] }));
+        Assert.False(HomeStatus.OffersListeningHelp(Running));
+        Assert.False(HomeStatus.OffersListeningHelp(Running with { Listeners = ["Discord"] }));
+        Assert.False(HomeStatus.OffersListeningHelp(Running with { Listeners = [], IsMuted = true }));
+        Assert.False(HomeStatus.OffersListeningHelp(new HomeState(IsReady: true, Listeners: [])));
     }
 }

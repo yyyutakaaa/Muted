@@ -8,6 +8,7 @@ using Color = System.Windows.Media.Color;
 using ColorConverter = System.Windows.Media.ColorConverter;
 using Colors = System.Windows.Media.Colors;
 using SolidColorBrush = System.Windows.Media.SolidColorBrush;
+using SystemColors = System.Windows.SystemColors;
 
 namespace Muted.App.Services;
 
@@ -22,69 +23,44 @@ namespace Muted.App.Services;
 /// brush cannot change colour again, which is what used to leave the light theme
 /// looking like it did nothing at all.
 /// <para>
-/// Both palettes are one violet family on purpose: the accent, the running dot, the
-/// meters and the waveform are all shades of the same hue, and only a genuine warning
-/// or failure is allowed to break out of it in amber or rose.
+/// The page and its controls are plain greys. Violet is your voice and nothing else, and
+/// only a genuine warning or failure adds amber or red.
 /// </para>
 /// </remarks>
 internal sealed class ThemeService : IDisposable
 {
     private static readonly Palette Dark = new(
-        Background: "#131219",
-        Surface: "#1C1A24",
-        SurfaceRaised: "#26232F",
-        SurfaceHover: "#302C3B",
-        Sidebar: "#17151D",
-        Border: "#2C2936",
-        BorderStrong: "#443F52",
-        Text: "#F5F3FA",
-        TextMuted: "#ABA5BC",
-        Accent: "#A78BFA",
-        AccentSoft: "#2E2647",
-        Success: "#C6B4FF",
-        Warning: "#F5B94D",
-        Danger: "#FF6E8F",
-        MeterTrack: "#34303F",
-        ToggleTrack: "#4A4558",
-        ToggleThumb: "#E9E4FA",
-        DangerSurface: "#34192C",
-        DangerBorder: "#6B3352",
-        SuccessSurface: "#251F3A",
-        WarningSurface: "#352A17");
+        Page: "#161718",
+        Raised: "#1E2022",
+        Hover: "#26292B",
+        Line: "#33363A",
+        Outline: "#7E848A",
+        Text: "#ECEDEE",
+        Second: "#A9AEB3",
+        Voice: "#A78BFA",
+        Noise: "#666B70",
+        Warning: "#E8B23A",
+        Error: "#F0616D");
 
-    // A grey-violet page under near-white cards, so every card stands out, with
-    // borders, switches and secondary text dark enough to read: secondary text is at
-    // least 7:1 against anything it sits on, and an off switch 3:1 against its card.
+    // Text is at least 7:1 against the page, and every outline at least 3:1.
     private static readonly Palette Light = new(
-        Background: "#DCD8E5",
-        Surface: "#FBFAFD",
-        SurfaceRaised: "#EEEBF4",
-        SurfaceHover: "#E3DEEC",
-        Sidebar: "#D6D1E1",
-        Border: "#C8C0D9",
-        BorderStrong: "#9488B0",
-        Text: "#110D20",
-        TextMuted: "#433D58",
-        Accent: "#6224CF",
-        AccentSoft: "#E3D9FA",
-        Success: "#6224CF",
-        Warning: "#8A5300",
-        Danger: "#B01F47",
-        MeterTrack: "#D6D0E3",
-        ToggleTrack: "#9389B3",
-        ToggleThumb: "#FFFFFF",
-        DangerSurface: "#F9E3EA",
-        DangerBorder: "#E8B4C5",
-        SuccessSurface: "#ECE4FC",
-        WarningSurface: "#F8EBCF");
+        Page: "#F2F3F4",
+        Raised: "#FFFFFF",
+        Hover: "#E6E8EA",
+        Line: "#D3D6D9",
+        Outline: "#767B80",
+        Text: "#17191B",
+        Second: "#53585D",
+        Voice: "#5B2BC4",
+        Noise: "#7C8288",
+        Warning: "#8A5A00",
+        Error: "#B3263A");
 
     private readonly ResourceDictionary _resources;
     private readonly Dispatcher _dispatcher;
     private AppTheme _theme = AppTheme.System;
     private bool _useSystemAccent;
-    private bool _applied;
-    private bool _appliedDark;
-    private bool _appliedUseSystemAccent;
+    private Palette? _applied;
     private Color _appliedAccent;
     private bool _disposed;
 
@@ -101,13 +77,9 @@ internal sealed class ThemeService : IDisposable
     /// <summary>
     /// Raised on the UI thread once the resource dictionary holds the new palette.
     /// DynamicResource carries the swap into the visual tree by itself; this is for
-    /// the few things Windows draws for us, such as the titlebar and the backdrop.
+    /// the few things Windows draws for us, such as the title bar.
     /// </summary>
     public event EventHandler? Changed;
-
-    public bool IsDark { get; private set; } = true;
-
-    public Color AccentColor { get; private set; } = (Color)ColorConverter.ConvertFromString(Dark.Accent);
 
     public void Apply(AppTheme theme, bool useSystemAccent)
     {
@@ -150,57 +122,39 @@ internal sealed class ThemeService : IDisposable
             _ => !SystemPrefersLight()
         };
 
-        var palette = dark ? Dark : Light;
-        var accent = Parse(palette.Accent);
-        if (_useSystemAccent && TryReadSystemAccent(out var systemAccent))
+        // With a contrast theme of Windows on, every colour comes from that theme.
+        var contrast = SystemParameters.HighContrast;
+        var palette = contrast ? FromContrastTheme() : dark ? Dark : Light;
+        var accent = Parse(palette.Voice);
+        if (_useSystemAccent && !contrast && TryReadSystemAccent(out var systemAccent))
         {
-            accent = MakeReadable(systemAccent, dark);
+            accent = MakeReadable(systemAccent, Parse(palette.Page));
         }
 
         // Windows repeats its notification several times per change, and every swap
         // costs the controls a redraw, so identical work is skipped.
-        var moved = !_applied ||
-            _appliedDark != dark ||
-            _appliedUseSystemAccent != _useSystemAccent ||
-            _appliedAccent != accent;
+        var moved = _applied != palette || _appliedAccent != accent;
         if (!moved)
         {
-            // Still worth telling: whether the Mica backdrop may be used depends on
-            // the Windows theme, which can move while ours stands still.
+            // Still worth telling: Windows may have drawn the title bar again.
             Changed?.Invoke(this, EventArgs.Empty);
             return;
         }
 
-        _applied = true;
-        _appliedDark = dark;
-        _appliedUseSystemAccent = _useSystemAccent;
+        _applied = palette;
         _appliedAccent = accent;
-        IsDark = dark;
-        AccentColor = accent;
 
-        SetBrush("BackgroundBrush", palette.Background);
-        SetBrush("SurfaceBrush", palette.Surface);
-        SetBrush("SurfaceRaisedBrush", palette.SurfaceRaised);
-        SetBrush("SurfaceHoverBrush", palette.SurfaceHover);
-        SetBrush("SidebarBrush", palette.Sidebar);
-        SetBrush("BorderBrush", palette.Border);
-        SetBrush("BorderStrongBrush", palette.BorderStrong);
+        SetBrush("PageBrush", palette.Page);
+        SetBrush("RaisedBrush", palette.Raised);
+        SetBrush("HoverBrush", palette.Hover);
+        SetBrush("LineBrush", palette.Line);
+        SetBrush("OutlineBrush", palette.Outline);
         SetBrush("TextBrush", palette.Text);
-        SetBrush("TextMutedBrush", palette.TextMuted);
-        SetBrush("SuccessBrush", palette.Success);
+        SetBrush("SecondBrush", palette.Second);
+        SetBrush("NoiseBrush", palette.Noise);
         SetBrush("WarningBrush", palette.Warning);
-        SetBrush("DangerBrush", palette.Danger);
-        SetBrush("MeterTrackBrush", palette.MeterTrack);
-        SetBrush("ToggleTrackBrush", palette.ToggleTrack);
-        SetBrush("ToggleThumbBrush", palette.ToggleThumb);
-        SetBrush("DangerSurfaceBrush", palette.DangerSurface);
-        SetBrush("DangerBorderBrush", palette.DangerBorder);
-        SetBrush("SuccessSurfaceBrush", palette.SuccessSurface);
-        SetBrush("WarningSurfaceBrush", palette.WarningSurface);
-        SetColor("AccentBrush", accent);
-        SetColor("AccentSoftBrush", _useSystemAccent
-            ? Blend(accent, dark ? Parse(palette.Surface) : Colors.White, dark ? 0.72f : 0.78f)
-            : Parse(palette.AccentSoft));
+        SetBrush("ErrorBrush", palette.Error);
+        SetColor("VoiceBrush", accent);
 
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -214,8 +168,6 @@ internal sealed class ThemeService : IDisposable
             return;
         }
 
-        // No shortcut for a fixed Light or Dark: even then the Windows theme decides
-        // whether the window may keep its Mica backdrop.
         // Windows raises this on its own thread, and the brushes belong to the UI one.
         _ = _dispatcher.BeginInvoke(() =>
         {
@@ -251,21 +203,53 @@ internal sealed class ThemeService : IDisposable
         }
     }
 
-    /// <summary>Keeps a system accent legible against the current surface colour.</summary>
-    private static Color MakeReadable(Color color, bool dark)
+    /// <summary>Mixes a colour towards white or black until it stands out from the page, 3:1 or more.</summary>
+    internal static Color MakeReadable(Color color, Color page)
     {
-        var luminance = ((0.2126 * color.R) + (0.7152 * color.G) + (0.0722 * color.B)) / 255d;
-        if (dark && luminance < 0.32)
+        var target = Contrast(Colors.White, page) > Contrast(Colors.Black, page) ? Colors.White : Colors.Black;
+        var readable = color;
+        for (var amount = 0.1f; Contrast(readable, page) < 3 && amount <= 1; amount += 0.1f)
         {
-            return Blend(color, Colors.White, 0.45f);
+            readable = Blend(color, target, amount);
         }
 
-        if (!dark && luminance > 0.62)
+        return readable;
+    }
+
+    /// <summary>The WCAG contrast between two colours, from 1 to 21.</summary>
+    internal static double Contrast(Color first, Color second)
+    {
+        var (light, dark) = (Luminance(first), Luminance(second));
+        return (Math.Max(light, dark) + 0.05) / (Math.Min(light, dark) + 0.05);
+    }
+
+    private static double Luminance(Color color)
+    {
+        static double Linear(byte channel)
         {
-            return Blend(color, Colors.Black, 0.35f);
+            var value = channel / 255d;
+            return value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
         }
 
-        return color;
+        return (0.2126 * Linear(color.R)) + (0.7152 * Linear(color.G)) + (0.0722 * Linear(color.B));
+    }
+
+    private static Palette FromContrastTheme()
+    {
+        var page = SystemColors.WindowColor.ToString();
+        var text = SystemColors.WindowTextColor.ToString();
+        return new Palette(
+            Page: page,
+            Raised: page,
+            Hover: page,
+            Line: text,
+            Outline: text,
+            Text: text,
+            Second: text,
+            Voice: SystemColors.HighlightColor.ToString(),
+            Noise: SystemColors.GrayTextColor.ToString(),
+            Warning: text,
+            Error: text);
     }
 
     private static Color Blend(Color from, Color to, float amount)
@@ -294,25 +278,15 @@ internal sealed class ThemeService : IDisposable
     private static Color Parse(string hex) => (Color)ColorConverter.ConvertFromString(hex);
 
     private sealed record Palette(
-        string Background,
-        string Surface,
-        string SurfaceRaised,
-        string SurfaceHover,
-        string Sidebar,
-        string Border,
-        string BorderStrong,
+        string Page,
+        string Raised,
+        string Hover,
+        string Line,
+        string Outline,
         string Text,
-        string TextMuted,
-        string Accent,
-        string AccentSoft,
-        string Success,
+        string Second,
+        string Voice,
+        string Noise,
         string Warning,
-        string Danger,
-        string MeterTrack,
-        string ToggleTrack,
-        string ToggleThumb,
-        string DangerSurface,
-        string DangerBorder,
-        string SuccessSurface,
-        string WarningSurface);
+        string Error);
 }

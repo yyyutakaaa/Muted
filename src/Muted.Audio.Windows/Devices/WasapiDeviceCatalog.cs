@@ -31,6 +31,15 @@ public sealed class WasapiDeviceCatalog : IMMNotificationClient, IDisposable
         return new AudioDeviceFormatInfo(format.SampleRate, format.Channels, format.BitsPerSample);
     }
 
+    /// <summary>The same for a background thread, which may not share the catalog's own COM objects.</summary>
+    public static AudioDeviceFormatInfo ReadMixFormat(string deviceId)
+    {
+        using var enumerator = new MMDeviceEnumerator();
+        using var device = enumerator.GetDevice(deviceId);
+        var format = device.AudioClient.MixFormat;
+        return new AudioDeviceFormatInfo(format.SampleRate, format.Channels, format.BitsPerSample);
+    }
+
     public static bool IsLikelyVirtualCable(string? name)
     {
         if (string.IsNullOrWhiteSpace(name))
