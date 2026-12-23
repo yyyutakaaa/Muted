@@ -68,7 +68,7 @@ public sealed record HotkeyBinding
         HotkeyAction.ToggleMute => "Mute / unmute",
         HotkeyAction.PushToTalk => "Push to talk",
         HotkeyAction.PushToMute => "Push to mute",
-        HotkeyAction.ToggleSuppression => "Toggle RNNoise",
+        HotkeyAction.ToggleSuppression => "Toggle noise removal",
         HotkeyAction.ToggleEngine => "Start / stop Muted",
         HotkeyAction.ShowWindow => "Show the window",
         _ => action.ToString()

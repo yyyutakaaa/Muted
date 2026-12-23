@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Windows.Threading;
 using Muted.Core.Settings;
+using Muted.Core.Support;
 
 namespace Muted.App.Services;
 
@@ -25,16 +27,11 @@ internal sealed class GlobalHotkeyService : IDisposable
     private const int WmKeyUp = 0x0101;
     private const int WmSysKeyDown = 0x0104;
     private const int WmSysKeyUp = 0x0105;
-    private const int VkShift = 0x10;
-    private const int VkControl = 0x11;
-    private const int VkMenu = 0x12;
-    private const int VkLeftWindows = 0x5B;
-    private const int VkRightWindows = 0x5C;
 
     private readonly LowLevelKeyboardProc _callback;
-    private readonly HashSet<HotkeyAction> _heldActions = [];
+    private readonly HotkeyTracker _tracker = new(IsDown);
+    private readonly DispatcherTimer _talkKeyTimer;
     private readonly FileLog _log;
-    private IReadOnlyList<HotkeyBinding> _bindings = [];
     private IntPtr _hook;
     private bool _disposed;
 
@@ -42,6 +39,13 @@ internal sealed class GlobalHotkeyService : IDisposable
     {
         _log = log;
         _callback = OnKeyboardEvent;
+
+        // Only runs while push-to-talk is held, to notice a release Windows never reported.
+        _talkKeyTimer = new DispatcherTimer(DispatcherPriority.Input)
+        {
+            Interval = TimeSpan.FromMilliseconds(50)
+        };
+        _talkKeyTimer.Tick += (_, _) => Raise(_tracker.CheckTalkKey());
     }
 
     public event EventHandler<HotkeyEventArgs>? Triggered;
@@ -56,10 +60,8 @@ internal sealed class GlobalHotkeyService : IDisposable
             return;
         }
 
-        _bindings = bindings.Where(binding => binding.IsAssigned).ToArray();
-        _heldActions.Clear();
-
-        if (_bindings.Count == 0)
+        Raise(_tracker.SetBindings(bindings));
+        if (!_tracker.HasBindings)
         {
             Uninstall();
             return;
@@ -119,7 +121,7 @@ internal sealed class GlobalHotkeyService : IDisposable
             if (isDown || isUp)
             {
                 var data = Marshal.PtrToStructure<KeyboardHookStruct>(lParam);
-                Dispatch((int)data.VirtualKeyCode, isDown);
+                Raise(_tracker.KeyChanged((int)data.VirtualKeyCode, isDown));
             }
         }
         catch (Exception exception)
@@ -131,46 +133,13 @@ internal sealed class GlobalHotkeyService : IDisposable
         return CallNextHookEx(_hook, code, wParam, lParam);
     }
 
-    private void Dispatch(int virtualKey, bool isDown)
+    private void Raise(IReadOnlyList<HotkeyChange> changes)
     {
-        foreach (var binding in _bindings)
+        _talkKeyTimer.IsEnabled = _tracker.IsTalkKeyHeld;
+        foreach (var change in changes)
         {
-            if (binding.VirtualKey != virtualKey)
-            {
-                continue;
-            }
-
-            if (isDown)
-            {
-                // Modifiers are only checked on the way down; they are often let go first.
-                if (!ModifiersMatch(binding.Modifiers) || !_heldActions.Add(binding.Action))
-                {
-                    continue;
-                }
-
-                Triggered?.Invoke(this, new HotkeyEventArgs(binding.Action, true));
-            }
-            else if (_heldActions.Remove(binding.Action) && binding.IsHold)
-            {
-                Triggered?.Invoke(this, new HotkeyEventArgs(binding.Action, false));
-            }
+            Triggered?.Invoke(this, new HotkeyEventArgs(change.Action, change.IsPressed));
         }
-    }
-
-    private static bool ModifiersMatch(HotkeyModifiers modifiers)
-    {
-        // A bare key stays a bare key: people hold Shift to sprint while they talk,
-        // and a push-to-talk key that dies under Shift is worse than useless.
-        if (modifiers == HotkeyModifiers.None)
-        {
-            return true;
-        }
-
-        return (!modifiers.HasFlag(HotkeyModifiers.Control) || IsDown(VkControl)) &&
-            (!modifiers.HasFlag(HotkeyModifiers.Shift) || IsDown(VkShift)) &&
-            (!modifiers.HasFlag(HotkeyModifiers.Alt) || IsDown(VkMenu)) &&
-            (!modifiers.HasFlag(HotkeyModifiers.Windows) ||
-                IsDown(VkLeftWindows) || IsDown(VkRightWindows));
     }
 
     private static bool IsDown(int virtualKey) => (GetAsyncKeyState(virtualKey) & 0x8000) != 0;
@@ -183,6 +152,7 @@ internal sealed class GlobalHotkeyService : IDisposable
         }
 
         _disposed = true;
+        _talkKeyTimer.Stop();
         Uninstall();
     }
 
