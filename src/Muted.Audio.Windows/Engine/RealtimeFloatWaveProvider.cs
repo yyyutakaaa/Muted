@@ -69,6 +69,7 @@ internal sealed class RealtimeFloatWaveProvider : IWaveProvider
 
     public int Read(byte[] buffer, int offset, int count)
     {
+        AudioThreadPriority.Raise();
         var usableBytes = count - (count % sizeof(float));
         var destination = MemoryMarshal.Cast<byte, float>(buffer.AsSpan(offset, usableBytes));
         var buffered = _buffer.Count;

@@ -25,6 +25,9 @@ public enum StudioVoiceStatus
     Off,
     Loading,
     Active,
+
+    /// <summary>The PC is too busy for either model; the standard noise removal stands in.</summary>
+    Resting,
     Unavailable
 }
 

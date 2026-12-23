@@ -1,10 +1,10 @@
 namespace Muted.Core.Audio;
 
 /// <summary>
-/// Steps Studio Voice down from Maximum to Balanced while the PC is too busy to run
-/// Maximum on time, for example during a heavy game, and back up once there is room.
-/// Maximum needs about 7 ms of every 10 ms on one core; when a game takes the cores,
-/// frames arrive late and the voice crackles. Balanced needs less than half of that.
+/// Steps Studio Voice down while the PC is too busy to run it on time, for example during
+/// a heavy game, and back up once there is room: from Maximum to Balanced, and from
+/// Balanced to RNNoise alone, which runs anyway. When a game takes the cores, frames
+/// arrive late and the voice crackles; a lighter model that is on time sounds better.
 /// Called by the audio thread once per frame; allocates nothing.
 /// </summary>
 public sealed class StudioLoadGovernor
@@ -17,32 +17,34 @@ public sealed class StudioLoadGovernor
     private const float StepDownScore = 8f;
     private const float UnderrunWeight = 4f;
 
-    // Balanced runs at well under half of Maximum's cost, so a load this low on
-    // Balanced means Maximum would fit again.
+    // A step up costs at most about 2 ms of every 10 more, so with this much to spare the
+    // heavier model fits again.
     private const float RoomToStepUp = 0.35f;
 
     private const int FirstWaitFrames = 60 * FramesPerSecond;
     private const int LongestWaitFrames = 10 * 60 * FramesPerSecond;
     private const int TrialFrames = 30 * FramesPerSecond;
 
+    private StudioModel? _requested;
+    private int _stepsDown;
     private float _score;
     private float _load;
-    private bool _steppedDown;
     private int _waitFrames = FirstWaitFrames;
     private int _calmFrames;
     private int _trialFramesLeft;
 
-    /// <summary>True while Balanced stands in for Maximum.</summary>
-    public bool SteppedDown => _steppedDown;
+    /// <summary>True while something lighter stands in for the model you chose.</summary>
+    public bool SteppedDown => _stepsDown > 0;
 
     /// <summary>How many times it stepped down, for diagnostics and tests.</summary>
     public int StepDowns { get; private set; }
 
     public void Reset()
     {
+        _requested = null;
+        _stepsDown = 0;
         _score = 0f;
         _load = 0f;
-        _steppedDown = false;
         _waitFrames = FirstWaitFrames;
         _calmFrames = 0;
         _trialFramesLeft = 0;
@@ -54,24 +56,25 @@ public sealed class StudioLoadGovernor
     /// <param name="frameLoad">How long this frame took, as a share of its 10 ms.</param>
     /// <param name="underrun">True when the output ran dry since the last frame.</param>
     /// <param name="enabled">False always runs the model you chose.</param>
-    /// <returns>The model that should be cleaning.</returns>
-    public StudioModel Observe(StudioModel requested, StudioModel? active, bool switching, float frameLoad, bool underrun, bool enabled)
+    /// <returns>The model that should be cleaning, or null to leave it to RNNoise.</returns>
+    public StudioModel? Observe(StudioModel requested, StudioModel? active, bool switching, float frameLoad, bool underrun, bool enabled)
     {
-        if (!enabled || requested != StudioModel.DpdfNet8)
+        if (!enabled || requested != _requested)
         {
-            if (_steppedDown || _score > 0f)
+            Reset();
+            _requested = requested;
+            if (!enabled)
             {
-                Reset();
+                return requested;
             }
-
-            return requested;
         }
 
         _score *= Decay;
         _load = (_load * 0.99f) + (Math.Clamp(frameLoad, 0f, 4f) * 0.01f);
-        if (switching || active is null)
+        var expected = Effective(requested);
+        if (switching || active != expected)
         {
-            return Effective(requested);
+            return expected;
         }
 
         if (frameLoad > 1f)
@@ -84,36 +87,33 @@ public sealed class StudioLoadGovernor
             _score += UnderrunWeight;
         }
 
-        if (!_steppedDown)
+        if (_trialFramesLeft > 0 && --_trialFramesLeft == 0)
         {
-            if (_trialFramesLeft > 0 && --_trialFramesLeft == 0)
-            {
-                // Maximum held up after coming back: the next step down waits the
-                // shortest time again.
-                _waitFrames = FirstWaitFrames;
-            }
-
-            if (active == StudioModel.DpdfNet8 && _score >= StepDownScore)
-            {
-                if (_trialFramesLeft > 0)
-                {
-                    // Back up too soon: the game is still running. Wait twice as long.
-                    _waitFrames = Math.Min(_waitFrames * 2, LongestWaitFrames);
-                }
-
-                _steppedDown = true;
-                StepDowns++;
-                _score = 0f;
-                _calmFrames = 0;
-                _trialFramesLeft = 0;
-            }
+            // The heavier model held up after coming back: the next step down waits the
+            // shortest time again.
+            _waitFrames = FirstWaitFrames;
         }
-        else if (active == StudioModel.DpdfNet2)
+
+        if (expected is not null && _score >= StepDownScore)
+        {
+            if (_trialFramesLeft > 0)
+            {
+                // Back up too soon: the game is still running. Wait twice as long.
+                _waitFrames = Math.Min(_waitFrames * 2, LongestWaitFrames);
+            }
+
+            _stepsDown++;
+            StepDowns++;
+            _score = 0f;
+            _calmFrames = 0;
+            _trialFramesLeft = 0;
+        }
+        else if (_stepsDown > 0)
         {
             _calmFrames = _load < RoomToStepUp && _score < 1f ? _calmFrames + 1 : 0;
             if (_calmFrames >= _waitFrames)
             {
-                _steppedDown = false;
+                _stepsDown--;
                 _score = 0f;
                 _calmFrames = 0;
                 _trialFramesLeft = TrialFrames;
@@ -123,6 +123,10 @@ public sealed class StudioLoadGovernor
         return Effective(requested);
     }
 
-    private StudioModel Effective(StudioModel requested) =>
-        _steppedDown && requested == StudioModel.DpdfNet8 ? StudioModel.DpdfNet2 : requested;
+    private StudioModel? Effective(StudioModel requested) => _stepsDown switch
+    {
+        0 => requested,
+        1 when requested == StudioModel.DpdfNet8 => StudioModel.DpdfNet2,
+        _ => null
+    };
 }

@@ -154,8 +154,7 @@ public sealed class ListeningEngine : IAsyncDisposable
         _thread = new Thread(() => Process(cancellation.Token))
         {
             IsBackground = true,
-            Name = "Muted listening",
-            Priority = ThreadPriority.AboveNormal
+            Name = "Muted listening"
         };
         _thread.Start();
         _capture.StartRecording();
@@ -172,6 +171,10 @@ public sealed class ListeningEngine : IAsyncDisposable
         var driftOutput = new float[FrameSize + 1];
         var dryDelay = new SampleDelayLine(RnnoiseProcessor.AlgorithmicDelaySamples);
         var smoothedReduction = 0f;
+        if (!AudioThreadPriority.Raise())
+        {
+            Thread.CurrentThread.Priority = ThreadPriority.AboveNormal;
+        }
 
         try
         {
@@ -232,6 +235,7 @@ public sealed class ListeningEngine : IAsyncDisposable
 
     private void OnDataAvailable(object? sender, WaveInEventArgs eventArgs)
     {
+        AudioThreadPriority.Raise();
         var buffer = _inputBuffer;
         if (!ReferenceEquals(sender, _capture) || buffer is null || eventArgs.BytesRecorded <= 0)
         {

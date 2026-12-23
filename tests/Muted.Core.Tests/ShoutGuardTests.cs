@@ -340,7 +340,7 @@ public sealed class ShoutGuardTests
     [Theory]
     [InlineData(0, 960, 400, 1.5f, 150f)]
     [InlineData(48_000, -1, 400, 1.5f, 150f)]
-    [InlineData(48_000, 4_097, 400, 1.5f, 150f)]
+    [InlineData(48_000, 9_601, 400, 1.5f, 150f)]
     [InlineData(48_000, 960, -1, 1.5f, 150f)]
     [InlineData(48_000, 960, 400, 0f, 150f)]
     [InlineData(48_000, 960, 400, float.NaN, 150f)]
@@ -406,5 +406,42 @@ public sealed class ShoutGuardTests
         {
             signal[n] = amplitude * MathF.Sin(2f * MathF.PI * 220f * n / SampleRate);
         }
+    }
+
+    /// <summary>
+    /// Studio Voice and Meeting delay the sound more than RNNoise does. The guard has to
+    /// close on the shout itself, not on whatever comes out when the shout goes in.
+    /// </summary>
+    [Fact]
+    public void FollowsADelayThatChangesWhileRunning()
+    {
+        const int frame = 480;
+        const int late = 7_200;
+        var guard = new ShoutGuard(SampleRate, LookAhead);
+        var early = new float[SampleRate];
+        Array.Fill(early, 0.1f);
+        early.AsSpan(24_000, 480).Fill(0.9f);
+        var output = new float[early.Length];
+        for (var position = 0; position < early.Length; position += frame)
+        {
+            if (position == 4_800)
+            {
+                guard.SetLookAhead(late);
+            }
+
+            guard.Analyze(early.AsSpan(position, frame), -6f, true);
+            var delayed = output.AsSpan(position, frame);
+            for (var index = 0; index < frame; index++)
+            {
+                var source = position + index - late;
+                delayed[index] = source >= 0 ? early[source] : 0f;
+            }
+
+            guard.Apply(delayed, ShoutGuardMode.Silence, true);
+        }
+
+        Assert.Equal(0.1f, output[24_000 + late - 200]);
+        Assert.All(output[(24_000 + late)..(24_480 + late)], sample => Assert.Equal(0f, sample));
+        Assert.Equal(1, guard.TriggerCount);
     }
 }

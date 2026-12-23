@@ -28,10 +28,7 @@ public sealed class StudioVoiceHostTests
             position = 0;
         }
 
-        if (!host.Process(signal.AsSpan(position, Frame), output))
-        {
-            Array.Clear(output);
-        }
+        host.Process(signal.AsSpan(position, Frame), new float[Frame], output);
 
         if (record is not null)
         {
@@ -159,7 +156,7 @@ public sealed class StudioVoiceHostTests
         var output = new float[Frame];
         for (var frame = 0; frame < 100; frame++)
         {
-            Assert.False(host.Process(new float[Frame], output));
+            Assert.False(host.Process(new float[Frame], new float[Frame], output));
             host.Request(StudioModel.DpdfNet8);
             Thread.Sleep(2);
         }
@@ -167,5 +164,163 @@ public sealed class StudioVoiceHostTests
         Assert.Equal(1, attempts);
         Assert.Equal("broken model", host.Error);
         Assert.Null(host.ActiveModel);
+    }
+
+    /// <summary>A stand-in model that always answers with one value.</summary>
+    private sealed class ConstantModel(float value) : IDenoiser
+    {
+        public string Id => "constant";
+
+        public float SpeechConfidence => 1f;
+
+        public int Calls { get; private set; }
+
+        public void Process(ReadOnlySpan<float> input, Span<float> output)
+        {
+            Calls++;
+            output.Fill(value);
+        }
+
+        public void Reset()
+        {
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+
+    private static readonly float[] Fallback = Enumerable.Repeat(0.2f, Frame).ToArray();
+
+    private static float LargestStep(IReadOnlyList<float> samples)
+    {
+        var largest = 0f;
+        for (var index = 1; index < samples.Count; index++)
+        {
+            largest = MathF.Max(largest, MathF.Abs(samples[index] - samples[index - 1]));
+        }
+
+        return largest;
+    }
+
+    private static StudioVoiceHost Settled(ConstantModel model, List<float> heard)
+    {
+        var host = new StudioVoiceHost(_ => model);
+        host.Request(StudioModel.DpdfNet8);
+        var output = new float[Frame];
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (host.ActiveModel is null)
+        {
+            Assert.True(DateTime.UtcNow < deadline, "The model never took over.");
+            host.Process(new float[Frame], Fallback, output);
+            heard.AddRange(output);
+            Thread.Sleep(1);
+        }
+
+        return host;
+    }
+
+    [Fact]
+    public void TheFirstModelFadesInOverTheStandardNoiseRemoval()
+    {
+        var heard = new List<float>();
+        using var host = Settled(new ConstantModel(0.8f), heard);
+
+        // It starts as RNNoise, ends as the model, and never jumps in between.
+        Assert.Equal(0.2f, heard[0], 5);
+        Assert.Equal(0.8f, heard[^1], 5);
+        Assert.True(LargestStep(heard) < 0.001f, $"A jump of {LargestStep(heard):0.0000}.");
+    }
+
+    [Fact]
+    public void SteppingAsideFadesToTheStandardNoiseRemovalWithinOneFrame()
+    {
+        var heard = new List<float>();
+        var model = new ConstantModel(0.8f);
+        using var host = Settled(model, heard);
+        var calls = model.Calls;
+
+        host.StepAside();
+        var output = new float[Frame];
+        Assert.False(host.Process(new float[Frame], Fallback, output));
+        Assert.Equal(0.2f, output[^1], 5);
+        Assert.True(LargestStep([heard[^1], .. output]) < 0.005f);
+        Assert.Null(host.ActiveModel);
+
+        // The model that was too heavy does not run again, not even unheard.
+        for (var frame = 0; frame < 20; frame++)
+        {
+            Assert.False(host.Process(new float[Frame], Fallback, output));
+            Assert.All(output, sample => Assert.Equal(0.2f, sample));
+        }
+
+        Assert.Equal(calls + 1, model.Calls);
+    }
+
+    [Fact]
+    public void AModelThatStoppedAsideCanBeAskedForAgain()
+    {
+        var heard = new List<float>();
+        using var host = Settled(new ConstantModel(0.8f), heard);
+        var output = new float[Frame];
+        host.StepAside();
+        host.Process(new float[Frame], Fallback, output);
+
+        host.Request(StudioModel.DpdfNet8);
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (host.ActiveModel != StudioModel.DpdfNet8)
+        {
+            Assert.True(DateTime.UtcNow < deadline, "The model never came back.");
+            host.Process(new float[Frame], Fallback, output);
+            Thread.Sleep(1);
+        }
+    }
+
+    [Fact]
+    public void AModelThatFailsHalfwayLeavesNoGap()
+    {
+        var failing = new FailingModel();
+        using var host = new StudioVoiceHost(_ => failing);
+        host.Request(StudioModel.DpdfNet8);
+        var output = new float[Frame];
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (host.ActiveModel is null)
+        {
+            Assert.True(DateTime.UtcNow < deadline, "The model never took over.");
+            host.Process(new float[Frame], Fallback, output);
+            Thread.Sleep(1);
+        }
+
+        failing.Broken = true;
+        Assert.False(host.Process(new float[Frame], Fallback, output));
+        Assert.All(output, sample => Assert.Equal(0.2f, sample));
+        Assert.Equal("broken", host.Error);
+    }
+
+    private sealed class FailingModel : IDenoiser
+    {
+        public bool Broken { get; set; }
+
+        public string Id => "failing";
+
+        public float SpeechConfidence => 1f;
+
+        public void Process(ReadOnlySpan<float> input, Span<float> output)
+        {
+            if (Broken)
+            {
+                throw new InvalidOperationException("broken");
+            }
+
+            output.Fill(0.5f);
+        }
+
+        public void Reset()
+        {
+        }
+
+        public void Dispose()
+        {
+        }
     }
 }
