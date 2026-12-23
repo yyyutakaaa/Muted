@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO;
+using Muted.Core.Audio;
 using Muted.Core.Speech;
 
 namespace Muted.Audio.Windows.Tests;
@@ -23,7 +24,7 @@ public sealed class RoomToneSweep
         var input = QualityHarnessTests.NoisyRecording();
         using var dnsmos = new Dnsmos();
         var lines = new List<string> { "model,gate_floor_db,sig,bak,ovrl" };
-        foreach (var model in new[] { "deepfilternet3", "dpdfnet2_48khz_hr", "dpdfnet8_48khz_hr" })
+        foreach (var model in new[] { StudioModel.DpdfNet2, StudioModel.DpdfNet8 })
         {
             // Room tone as the app has it, with the closed gate at different depths.
             foreach (var db in new[] { 10, 15, 20, 30 })

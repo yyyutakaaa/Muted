@@ -1,5 +1,4 @@
 using Muted.Core.Audio;
-using Muted.Core.Dsp;
 
 namespace Muted.Audio.Windows.Dsp;
 
@@ -9,42 +8,36 @@ namespace Muted.Audio.Windows.Dsp;
 /// </summary>
 public static class DenoiserFactory
 {
-    public const string DpdfNet2FileName = "dpdfnet2_48khz_hr.onnx";
-    public const string DpdfNet8FileName = "dpdfnet8_48khz_hr.onnx";
-
     /// <summary>Where the installer and the build put the models, next to Muted.exe.</summary>
     public static string ModelsDirectory => Path.Combine(AppContext.BaseDirectory, "models");
 
-    public static string ModelPath(StudioModel model) => model switch
-    {
-        StudioModel.DpdfNet2 => Path.Combine(ModelsDirectory, DpdfNet2FileName),
-        StudioModel.DpdfNet8 => Path.Combine(ModelsDirectory, DpdfNet8FileName),
-        _ => Path.Combine(ModelsDirectory, DeepFilterProcessor.ModelFileName)
-    };
+    /// <summary>True when this PC runs both models on the fast runtime.</summary>
+    public static bool FastRuntime => DpdfNetNative.IsSupported;
 
-    /// <summary>The name the settings file and the UI use.</summary>
-    public static string Id(StudioModel model) => model switch
-    {
-        StudioModel.DpdfNet2 => "dpdfnet2",
-        StudioModel.DpdfNet8 => "dpdfnet8",
-        _ => "deepfilternet3"
-    };
+    /// <summary>The name logs and diagnostics use.</summary>
+    public static string Id(StudioModel model) => model == StudioModel.DpdfNet8 ? "dpdfnet8" : "dpdfnet2";
 
-    public static string DisplayName(StudioModel model) => model switch
-    {
-        StudioModel.DpdfNet2 => "Balanced",
-        StudioModel.DpdfNet8 => "Maximum quality",
-        _ => "Classic"
-    };
+    /// <summary>
+    /// The model this PC can run for the one you asked for. Without the fast runtime
+    /// DPDFNet 8 takes 7 to 8 ms of every 10, so DPDFNet 2 stands in.
+    /// </summary>
+    public static StudioModel Supported(StudioModel model) => Supported(model, FastRuntime);
 
-    public static IDenoiser Create(StudioModel model)
+    internal static StudioModel Supported(StudioModel model, bool fastRuntime) =>
+        fastRuntime ? model : StudioModel.DpdfNet2;
+
+    public static IDenoiser Create(StudioModel model) => Create(model, FastRuntime);
+
+    internal static IDenoiser Create(StudioModel model, bool fastRuntime)
     {
-        var path = ModelPath(model);
-        return model switch
+        if (Supported(model, fastRuntime) != model)
         {
-            StudioModel.DpdfNet2 => new DpdfNetProcessor(path, Id(model)),
-            StudioModel.DpdfNet8 => new DpdfNetProcessor(path, Id(model)),
-            _ => new DeepFilterProcessor(path)
-        };
+            throw new NotSupportedException("This processor is too old for this Studio Voice model.");
+        }
+
+        var file = Path.Combine(ModelsDirectory, model == StudioModel.DpdfNet8 ? "dpdfnet8_48khz_hr" : "dpdfnet2_48khz_hr");
+        return new DpdfNetProcessor(
+            fastRuntime ? new DpdfNetNative(model, file + ".f32") : new DpdfNetOnnx(file + ".onnx"),
+            Id(model));
     }
 }

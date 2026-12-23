@@ -59,11 +59,6 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
-    <Content Include="..\..\licenses\DeepFilterNet.txt">
-      <Link>licenses\DeepFilterNet.txt</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-    </Content>
     <Content Include="..\..\licenses\DPDFNet.txt">
       <Link>licenses\DPDFNet.txt</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
