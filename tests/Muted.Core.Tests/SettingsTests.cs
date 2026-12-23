@@ -19,10 +19,10 @@ public sealed class SettingsTests
     }
 
     [Fact]
-    public void StudioModel_SurvivesSavingAndDefaultsToTheLightestModel()
+    public void StudioModel_SurvivesSavingAndDefaultsToBalanced()
     {
-        Assert.Equal(StudioModel.DeepFilterNet3, new AppSettings().StudioModel);
-        Assert.Equal(StudioModel.DeepFilterNet3, new SuppressionOptions().Normalize().StudioModel);
+        Assert.Equal(StudioModel.DpdfNet2, new AppSettings().StudioModel);
+        Assert.Equal(StudioModel.DpdfNet2, new SuppressionOptions().Normalize().StudioModel);
 
         var json = System.Text.Json.JsonSerializer.Serialize(new AppSettings
         {
@@ -38,7 +38,22 @@ public sealed class SettingsTests
     [Fact]
     public void UnknownModelFallsBackInsteadOfThrowing()
     {
-        Assert.Equal(StudioModel.DeepFilterNet3, new AppSettings { StudioModel = (StudioModel)99 }.Normalize().StudioModel);
+        Assert.Equal(StudioModel.DpdfNet2, new AppSettings { StudioModel = (StudioModel)99 }.Normalize().StudioModel);
+        Assert.Equal(StudioModel.DpdfNet2, new SuppressionOptions(StudioModel: (StudioModel)99).Normalize().StudioModel);
+    }
+
+    [Fact]
+    public void Migration_MovesTheUnusedOldDefaultToBalanced()
+    {
+        // Schema 6 always wrote a model down, also for people who never used Studio Voice.
+        var unused = new AppSettings { SchemaVersion = 6, StudioModel = StudioModel.DeepFilterNet3 };
+        Assert.Equal(StudioModel.DpdfNet2, unused.Normalize().StudioModel);
+
+        // Whoever is using Classic keeps it, and so does whoever picks it from now on.
+        Assert.Equal(StudioModel.DeepFilterNet3, (unused with { StudioVoice = true }).Normalize().StudioModel);
+        Assert.Equal(
+            StudioModel.DeepFilterNet3,
+            new AppSettings { StudioModel = StudioModel.DeepFilterNet3 }.Normalize().StudioModel);
     }
 
     [Fact]

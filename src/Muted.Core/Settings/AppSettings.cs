@@ -27,7 +27,7 @@ public enum OverlayPosition
 
 public sealed record AppSettings
 {
-    public const int CurrentSchemaVersion = 6;
+    public const int CurrentSchemaVersion = 7;
     public const int MaximumProfiles = 20;
 
     public int SchemaVersion { get; init; } = CurrentSchemaVersion;
@@ -46,7 +46,7 @@ public sealed record AppSettings
     public bool StudioVoice { get; init; }
 
     /// <summary>Which AI model Studio Voice cleans with; Classic is DeepFilterNet3.</summary>
-    public StudioModel StudioModel { get; init; } = StudioModel.DeepFilterNet3;
+    public StudioModel StudioModel { get; init; } = StudioModel.DpdfNet2;
 
     /// <summary>Lets Maximum step down to Balanced while the PC is too busy, as in a heavy game.</summary>
     public bool StudioAutoStepDown { get; init; } = true;
@@ -213,6 +213,13 @@ public sealed record AppSettings
         // the new colours actually get seen; turning it back on is a click away.
         var useSystemAccentColor = SchemaVersion >= 4 && UseSystemAccentColor;
 
+        // Schema 7 made Balanced the model Studio Voice starts with. Older files always hold
+        // a model, so Classic only counts as a choice when Studio Voice was on.
+        var studioModel = !Enum.IsDefined(StudioModel) ||
+            (SchemaVersion < 7 && !StudioVoice && StudioModel == StudioModel.DeepFilterNet3)
+                ? StudioModel.DpdfNet2
+                : StudioModel;
+
         var profileIds = profiles.Select(profile => profile.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var rules = (AutoProfileRules ?? [])
             .Where(rule => rule is not null)
@@ -249,7 +256,7 @@ public sealed record AppSettings
                 ? Math.Clamp(ShoutThresholdDb, ShoutGuard.MinimumThresholdDb, ShoutGuard.MaximumThresholdDb)
                 : -6f,
             ShoutGuardMode = Enum.IsDefined(ShoutGuardMode) ? ShoutGuardMode : ShoutGuardMode.Silence,
-            StudioModel = Enum.IsDefined(StudioModel) ? StudioModel : StudioModel.DeepFilterNet3,
+            StudioModel = studioModel,
             MonitorVolume = Math.Clamp(MonitorVolume, 0f, 1f),
             TargetLatencyMilliseconds = Math.Clamp(TargetLatencyMilliseconds, 20, 100),
             Theme = Enum.IsDefined(Theme) ? Theme : AppTheme.System,
