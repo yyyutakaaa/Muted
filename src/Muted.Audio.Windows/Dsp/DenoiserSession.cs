@@ -28,6 +28,6 @@ public static class DenoiserSession
             GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_ALL
         };
         options.AddSessionConfigEntry("session.intra_op.allow_spinning", threads > 1 ? "1" : "0");
-        return new InferenceSession(modelPath, options);
+        return OnnxModel.Open(modelPath, options);
     }
 }
