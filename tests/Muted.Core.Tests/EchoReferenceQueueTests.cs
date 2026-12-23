@@ -124,4 +124,35 @@ public sealed class EchoReferenceQueueTests
             }
         }
     }
+
+    [Fact]
+    public void ItRemembersHowOftenAndHowFarTheReferenceRanBehind()
+    {
+        var queue = new EchoReferenceQueue();
+        Assert.Equal(0, queue.Skips);
+
+        for (var number = 1; number <= 8; number++)
+        {
+            queue.Write(Frame(number));
+        }
+
+        Read(queue);
+
+        Assert.Equal(1, queue.Skips);
+        Assert.Equal(70, queue.WorstLagMilliseconds);
+    }
+
+    [Fact]
+    public void AReferenceThatKeepsUpHasNothingToReport()
+    {
+        var queue = new EchoReferenceQueue();
+        for (var number = 1; number <= 250; number++)
+        {
+            queue.Write(Frame(number));
+            Read(queue);
+        }
+
+        Assert.Equal(0, queue.Skips);
+        Assert.Equal(0, queue.WorstLagMilliseconds);
+    }
 }

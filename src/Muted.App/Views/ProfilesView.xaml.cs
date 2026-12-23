@@ -7,7 +7,7 @@ using Muted.App.ViewModels;
 
 namespace Muted.App.Views;
 
-/// <summary>Presets, saved profiles and the rules that switch profiles by themselves.</summary>
+/// <summary>Saved profiles and the rules that switch profiles by themselves.</summary>
 public partial class ProfilesView : System.Windows.Controls.UserControl
 {
     public ProfilesView() => InitializeComponent();

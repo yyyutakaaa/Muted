@@ -16,5 +16,5 @@ public sealed record AudioDeviceInfo(
     bool IsDefault = false,
     bool IsHeadphones = false)
 {
-    public string DisplayName => IsDefault ? $"{Name}  (default)" : Name;
+    public string DisplayName => IsDefault ? $"{Name} (default)" : Name;
 }

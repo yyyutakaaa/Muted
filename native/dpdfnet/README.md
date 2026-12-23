@@ -1,6 +1,6 @@
 # DPDFNet for Windows x64
 
-Studio Voice runs DPDFNet-2 (Balanced) and DPDFNet-8 (Maximum). `dpdfnet.dll` is the C
+Game runs DPDFNet-2, Everyday and Meeting run DPDFNet-8. `dpdfnet.dll` is the C
 runtime that the makers of DPDFNet, Ceva, wrote for exactly these two networks. It does the
 same sums as the ONNX model in a fraction of the time.
 
@@ -34,7 +34,7 @@ The arithmetic is untouched. `DpdfNetProcessorTests` compares the DLL with the O
 the same audio.
 
 The DLL needs AVX2 and FMA. `DpdfNetNative.IsSupported` checks that, and Muted falls back to
-ONNX Runtime with the Balanced network on a processor without them.
+ONNX Runtime with DPDFNet-2 on a processor without them.
 
 ## Licence
 

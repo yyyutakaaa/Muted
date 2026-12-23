@@ -1,0 +1,433 @@
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using Muted.App;
+using Muted.App.Services;
+using Muted.App.ViewModels;
+using Muted.App.Views;
+using Muted.Audio.Windows.Devices;
+using Muted.Audio.Windows.Engine;
+using Muted.Core.Audio;
+using Muted.Core.Dsp;
+using Muted.Core.Settings;
+using Button = System.Windows.Controls.Button;
+using ComboBox = System.Windows.Controls.ComboBox;
+using TextBox = System.Windows.Controls.TextBox;
+
+namespace Muted.Audio.Windows.Tests;
+
+/// <summary>
+/// The real windows, with every page opened in both themes and at the narrowest width. A
+/// process can hold one WPF Application only, so this is one test that goes past everything.
+/// The pictures it draws are next to the test program.
+/// </summary>
+public sealed class AppWindowTests
+{
+    private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+
+    [Fact]
+    public void EveryPageAndWindowDrawsWell()
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                // Load the app's resources without its startup, which would open a microphone.
+                var startup = new List<DispatcherOperation>();
+                void Capture(object? sender, DispatcherHookEventArgs e) => startup.Add(e.Operation);
+                Dispatcher.CurrentDispatcher.Hooks.OperationPosted += Capture;
+                var app = new Muted.App.App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                Dispatcher.CurrentDispatcher.Hooks.OperationPosted -= Capture;
+                startup.ForEach(operation => operation.Abort());
+                app.InitializeComponent();
+                SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+                using var theme = new ThemeService(app.Resources, Dispatcher.CurrentDispatcher);
+
+                VerifyFonts(app);
+                VerifyColours(app, theme);
+                UpdateDialogTests.Verify(theme);
+                VerifyMainWindow(theme);
+            }
+            catch (Exception exception)
+            {
+                failure = exception;
+            }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        Assert.True(thread.Join(TimeSpan.FromMinutes(3)), "The windows did not finish.");
+        if (failure is not null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+        }
+    }
+
+    /// <summary>A wrong path to a font does not fail: Windows quietly draws Segoe UI instead.</summary>
+    private static void VerifyFonts(Muted.App.App app)
+    {
+        foreach (var (key, weight, file) in new[]
+                 {
+                     ("BodyFont", FontWeights.Normal, "inter-regular"),
+                     ("BodyFont", FontWeights.Medium, "inter-medium"),
+                     ("HeadingFont", FontWeights.SemiBold, "montserrat-semibold")
+                 })
+        {
+            var typeface = new Typeface((FontFamily)app.Resources[key], FontStyles.Normal, weight, FontStretches.Normal);
+            Assert.True(typeface.TryGetGlyphTypeface(out var glyphs), $"{key} {weight} is not there.");
+            Assert.Contains(file, glyphs.FontUri.ToString(), StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    /// <summary>Text reads at 4.5:1 or better on every surface, and lines you must see at 3:1.</summary>
+    private static void VerifyColours(Muted.App.App app, ThemeService theme)
+    {
+        Color Colour(string key) => ((SolidColorBrush)app.Resources[key]).Color;
+        foreach (var mode in new[] { AppTheme.Dark, AppTheme.Light })
+        {
+            theme.Apply(mode, false);
+            foreach (var surface in new[] { "PageBrush", "RaisedBrush", "HoverBrush" })
+            {
+                foreach (var text in new[] { "TextBrush", "SecondBrush", "WarningBrush", "ErrorBrush" })
+                {
+                    Assert.True(
+                        ThemeService.Contrast(Colour(text), Colour(surface)) >= 4.5,
+                        $"{text} on {surface}, {mode}");
+                }
+            }
+
+            foreach (var mark in new[] { "OutlineBrush", "VoiceBrush", "NoiseBrush" })
+            {
+                Assert.True(ThemeService.Contrast(Colour(mark), Colour("PageBrush")) >= 3, $"{mark}, {mode}");
+            }
+        }
+
+        // An accent colour of Windows that would disappear is mixed until it shows.
+        var page = Color.FromRgb(0x16, 0x17, 0x18);
+        Assert.True(ThemeService.Contrast(ThemeService.MakeReadable(Color.FromRgb(0, 0, 80), page), page) >= 3);
+    }
+
+    private static void VerifyMainWindow(ThemeService theme)
+    {
+        // WPF only writes about a binding to something that does not exist. Here that fails.
+        var problems = new StringWriter();
+        using var listener = new TextWriterTraceListener(problems);
+        PresentationTraceSources.Refresh();
+        PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
+        PresentationTraceSources.DataBindingSource.Listeners.Add(listener);
+
+        theme.Apply(AppTheme.Dark, false);
+        var log = new FileLog();
+        var folder = Path.Combine(Path.GetTempPath(), "Muted-window-" + Guid.NewGuid());
+        using var catalog = new WasapiDeviceCatalog();
+        var model = new MainViewModel(
+            new RealtimeAudioEngine(),
+            catalog,
+            new JsonSettingsStore(folder),
+            new StartupService(),
+            new UpdateCoordinator(new UpdateService(log)),
+            log);
+        typeof(MainViewModel).GetMethod("LoadSettings", Flags)!.Invoke(model, [new AppSettings()]);
+        var window = new MainWindow(model) { Width = 576, Height = 680 };
+        try
+        {
+            window.Show();
+            Pump();
+            Save(window, "home-setup");
+            PretendDevices(model);
+            Pump();
+            Save(window, "home-stopped");
+            VerifyHomeWhileRunning(window, model, theme);
+
+            var problemsFound = new List<string>();
+            foreach (var (mode, width) in new[] { (AppTheme.Dark, 576), (AppTheme.Light, 576), (AppTheme.Dark, 400) })
+            {
+                theme.Apply(mode, false);
+                window.Width = width;
+                foreach (var page in Enum.GetValues<AppPage>())
+                {
+                    model.SelectedPage = page;
+                    Pump();
+                    var name = $"{page}-{mode}-{width}".ToLowerInvariant();
+                    SavePage(window, name);
+                    problemsFound.AddRange(FindProblems(window).Select(problem => $"{name}: {problem}"));
+                }
+            }
+
+            Set(model, nameof(MainViewModel.ClipDuration), 8.4);
+            model.SelectedPage = AppPage.VoiceTest;
+            Pump();
+            SavePage(window, "voicetest-recorded");
+            problemsFound.AddRange(FindProblems(window));
+            VerifyProfileMenu(window, model);
+            VerifyBack(window, model);
+            VerifyCompactWindow(model);
+            Assert.True(problemsFound.Count == 0, string.Join(Environment.NewLine, problemsFound.Distinct()));
+            Assert.Equal(string.Empty, problems.ToString());
+        }
+        finally
+        {
+            PresentationTraceSources.DataBindingSource.Listeners.Remove(listener);
+            window.Close();
+            var disposal = model.DisposeAsync().AsTask();
+            PumpUntil(() => disposal.IsCompleted);
+            Assert.True(disposal.IsCompleted, "The view model did not stop.");
+            disposal.GetAwaiter().GetResult();
+        }
+    }
+
+    /// <summary>A build machine has no sound card, so the pages get devices that only have a name.</summary>
+    private static void PretendDevices(MainViewModel model)
+    {
+        var microphone = new AudioDeviceInfo("mic", "Microphone (Yeti Stereo Microphone)", AudioDeviceKind.Input, IsDefault: true);
+        var cable = new AudioDeviceInfo("cable", "CABLE Input (VB-Audio Virtual Cable)", AudioDeviceKind.Output);
+        var speakers = new AudioDeviceInfo("speakers", "Speakers (Realtek(R) Audio)", AudioDeviceKind.Output, IsDefault: true);
+        model.InputDevices.Clear();
+        model.OutputDevices.Clear();
+        model.InputDevices.Add(microphone);
+        model.OutputDevices.Add(cable);
+        model.OutputDevices.Add(speakers);
+        model.SelectedInput = microphone;
+        model.SelectedOutput = cable;
+        model.SelectedMonitor = speakers;
+        Set(model, nameof(MainViewModel.ErrorMessage), null);
+        foreach (var name in new[] { "HasDevices", "HasVirtualCable", "NeedsVirtualCableSetup", "IsRoutingReady" })
+        {
+            typeof(MainViewModel).GetMethod("OnPropertyChanged", Flags)!.Invoke(model, [name]);
+        }
+    }
+
+    private static void VerifyHomeWhileRunning(MainWindow window, MainViewModel model, ThemeService theme)
+    {
+        var home = Assert.IsType<HomeView>(Host(window).Content);
+        var mute = (Button)home.FindName("MuteButton");
+        Assert.False(mute.IsEnabled);
+
+        // As if nobody looks: then the view model does not overwrite these with real readings.
+        model.SetUiVisible(false);
+        Set(model, nameof(MainViewModel.EngineState), AudioEngineState.Running);
+        Set(model, nameof(MainViewModel.Listeners), new[] { "Discord" });
+        Set(model, nameof(MainViewModel.NoiseRemovedText), "34 dB removed");
+        Set(model, nameof(MainViewModel.SentLevelDb), -19.5);
+        PretendSpeech(model.MicrophoneScope, model.Scope);
+        Pump();
+        Assert.Equal("Your voice is clean", model.HomeHeadline);
+        Assert.Equal("Discord is listening", model.HomeDetail);
+        Assert.True(mute.IsEnabled);
+        Save(window, "home-dark", 2);
+        theme.Apply(AppTheme.Light, false);
+        Pump();
+        Save(window, "home-light", 2);
+        theme.Apply(AppTheme.Dark, false);
+
+        // The button stays under your mouse, whatever the words next to it say.
+        var place = mute.TranslatePoint(new Point(), window);
+        mute.Command.Execute(null);
+        Pump();
+        Save(window, "home-muted");
+        Assert.Equal(place, mute.TranslatePoint(new Point(), window));
+        Assert.Equal("Your mic is muted", model.HomeHeadline);
+        mute.Command.Execute(null);
+
+        model.SuppressionEnabled = false;
+        Pump();
+        Save(window, "home-noise-removal-off");
+        Assert.Equal(place, mute.TranslatePoint(new Point(), window));
+        model.SuppressionEnabled = true;
+
+        Set(model, nameof(MainViewModel.Listeners), Array.Empty<string>());
+        model.Mode = SoundMode.Meeting;
+        Pump();
+        Save(window, "home-meeting");
+        Assert.True(model.OffersListeningHelp);
+        model.Mode = SoundMode.Everyday;
+        Set(model, nameof(MainViewModel.Listeners), new[] { "Discord" });
+    }
+
+    private static void PretendSpeech(WaveformScope microphone, WaveformScope sent)
+    {
+        var random = new Random(3);
+        for (var moment = 0; moment < 512; moment++)
+        {
+            // Words of a few hundred milliseconds with gaps, over a fan, and a few key presses.
+            var word = moment % 190 is > 30 and < 160 ? Math.Pow(Math.Abs(Math.Sin(moment * 0.083) * Math.Sin(moment * 0.029)), 1.6) : 0;
+            var voice = (float)(0.4 * word * (0.5 + (0.5 * random.NextDouble())));
+            var noise = (float)(0.004 + (0.003 * random.NextDouble())) + (moment % 190 is 6 or 14 or 171 or 180 ? 0.05f : 0);
+            microphone.Push(Math.Min(1, voice + noise));
+            sent.Push(voice);
+        }
+    }
+
+    /// <summary>What a person would run into: words cut off, and controls a screen reader cannot name.</summary>
+    private static IEnumerable<string> FindProblems(MainWindow window)
+    {
+        var host = Host(window);
+        foreach (var element in Descendants(window).OfType<FrameworkElement>().Where(element => element.IsVisible))
+        {
+            if (element is TextBlock { TextTrimming: TextTrimming.None, Text.Length: > 0 } text &&
+                LayoutInformation.GetLayoutClip(text) is not null)
+            {
+                yield return $"\"{text.Text}\" is cut off";
+            }
+
+            if (element is Control { TemplatedParent: null } and (ButtonBase or ComboBox or TextBox or Slider) &&
+                UIElementAutomationPeer.CreatePeerForElement(element).GetName().Length == 0)
+            {
+                yield return $"a {element.GetType().Name} without a name";
+            }
+
+            if (element is Control && host.IsAncestorOf(element) &&
+                element.TranslatePoint(new Point(element.ActualWidth, 0), host).X > host.ActualWidth + 1)
+            {
+                yield return $"a {element.GetType().Name} sticks out";
+            }
+        }
+    }
+
+    private static void VerifyProfileMenu(MainWindow window, MainViewModel model)
+    {
+        model.SelectedPage = AppPage.Profiles;
+        Pump();
+        var button = (Button)((ProfilesView)Host(window).Content).FindName("ProfileMenuButton");
+        button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        Pump();
+        var menu = button.ContextMenu!;
+        Assert.True(menu.IsOpen);
+        Assert.All(menu.Items.OfType<MenuItem>(), item =>
+        {
+            Assert.Contains("Inter", item.FontFamily.Source);
+            Assert.NotNull(item.Command);
+        });
+        menu.IsOpen = false;
+    }
+
+    /// <summary>Back returns to where you came from, not to a fixed page.</summary>
+    private static void VerifyBack(MainWindow window, MainViewModel model)
+    {
+        model.OpenPageCommand.Execute(AppPage.Home);
+        model.OpenPageCommand.Execute(AppPage.VoiceTest);
+        Pump();
+        Assert.IsType<VoiceTestView>(Host(window).Content);
+        model.GoBackCommand.Execute(null);
+        Pump();
+        Assert.IsType<HomeView>(Host(window).Content);
+        Assert.False(model.GoBackCommand.CanExecute(null));
+    }
+
+    private static void VerifyCompactWindow(MainViewModel model)
+    {
+        var compact = new CompactWindow(model);
+        compact.Show();
+        Pump();
+        Assert.InRange(compact.ActualHeight, 100, 240);
+        Save(compact, "compact", 2);
+        compact.Close();
+    }
+
+    private static ContentControl Host(MainWindow window) => (ContentControl)window.FindName("PageHost");
+
+    private static void Set(MainViewModel model, string property, object? value) =>
+        typeof(MainViewModel).GetProperty(property, Flags)!.SetValue(model, value);
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject parent)
+    {
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            yield return child;
+            foreach (var further in Descendants(child))
+            {
+                yield return further;
+            }
+        }
+    }
+
+    private static void Pump()
+    {
+        var until = DateTime.UtcNow.AddMilliseconds(120);
+        PumpUntil(() => DateTime.UtcNow >= until);
+    }
+
+    /// <summary>Runs the dispatcher until the condition holds, for at most 20 seconds.</summary>
+    internal static void PumpUntil(Func<bool> done)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(20);
+        while (!done() && DateTime.UtcNow < deadline)
+        {
+            var frame = new DispatcherFrame();
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(25) };
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                frame.Continue = false;
+            };
+            timer.Start();
+            Dispatcher.PushFrame(frame);
+        }
+    }
+
+    /// <summary>The whole page, also the part you would have to scroll to.</summary>
+    private static void SavePage(MainWindow window, string name)
+    {
+        window.UpdateLayout();
+        var page = Host(window);
+        var size = new Size(page.ActualWidth, page.ActualHeight);
+        var picture = new DrawingVisual();
+        using (var context = picture.RenderOpen())
+        {
+            context.DrawRectangle(window.Background, null, new Rect(0, 0, size.Width + 48, size.Height + 48));
+            context.DrawRectangle(Whole(page), null, new Rect(new Point(24, 24), size));
+        }
+
+        Write(picture, new Size(size.Width + 48, size.Height + 48), "page-" + name, 1);
+    }
+
+    internal static void Save(Window window, string name, double scale = 1)
+    {
+        window.UpdateLayout();
+        var content = (FrameworkElement)window.Content;
+        var picture = new DrawingVisual();
+        var size = new Size(
+            content.ActualWidth + content.Margin.Left + content.Margin.Right,
+            content.ActualHeight + content.Margin.Top + content.Margin.Bottom);
+        using (var context = picture.RenderOpen())
+        {
+            context.DrawRectangle(window.Background, null, new Rect(size));
+            context.DrawRectangle(
+                Whole(content),
+                null,
+                new Rect(content.Margin.Left, content.Margin.Top, content.ActualWidth, content.ActualHeight));
+        }
+
+        Write(picture, size, "window-" + name, scale);
+    }
+
+    /// <summary>All of an element where it stands, and not only the part that is drawn on.</summary>
+    private static VisualBrush Whole(FrameworkElement element) => new(element)
+    {
+        ViewboxUnits = BrushMappingMode.Absolute,
+        Viewbox = new Rect((Point)VisualTreeHelper.GetOffset(element), element.RenderSize)
+    };
+
+    private static void Write(Visual picture, Size size, string name, double scale)
+    {
+        var bitmap = new RenderTargetBitmap(
+            (int)Math.Ceiling(size.Width * scale),
+            (int)Math.Ceiling(size.Height * scale),
+            96 * scale,
+            96 * scale,
+            PixelFormats.Pbgra32);
+        bitmap.Render(picture);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var output = File.Create(Path.Combine(AppContext.BaseDirectory, name + ".png"));
+        encoder.Save(output);
+    }
+}

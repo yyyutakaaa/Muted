@@ -34,7 +34,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: window-pictures
-          path: tests/Muted.Audio.Windows.Tests/bin/**/redesign-*.png
+          path: |
+            tests/Muted.Audio.Windows.Tests/bin/**/window-*.png
+            tests/Muted.Audio.Windows.Tests/bin/**/page-*.png
           if-no-files-found: ignore
           retention-days: 14
 

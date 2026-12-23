@@ -14,6 +14,7 @@ internal sealed class TrayService : IDisposable
     private readonly System.Windows.Forms.ToolStripMenuItem _monitorItem;
     private readonly System.Windows.Forms.ToolStripMenuItem _compactItem;
     private readonly System.Windows.Forms.ToolStripMenuItem _profilesItem;
+    private readonly System.Windows.Forms.ToolStripMenuItem _modeItem;
     private readonly Icon _appIcon;
     private readonly Icon _speakingIcon = CreateStatusIcon(Color.MediumSeaGreen);
     private readonly Icon _mutedIcon = CreateStatusIcon(Color.IndianRed);
@@ -28,7 +29,7 @@ internal sealed class TrayService : IDisposable
         openItem.Font = new Font(openItem.Font, FontStyle.Bold);
         openItem.Click += (_, _) => OpenRequested?.Invoke(this, EventArgs.Empty);
 
-        _toggleItem = new System.Windows.Forms.ToolStripMenuItem("Start processing");
+        _toggleItem = new System.Windows.Forms.ToolStripMenuItem("Start");
         _toggleItem.Click += (_, _) => ToggleRequested?.Invoke(this, EventArgs.Empty);
         menu.Items.Add(_toggleItem);
 
@@ -44,16 +45,26 @@ internal sealed class TrayService : IDisposable
         _monitorItem.Click += (_, _) => MonitorToggleRequested?.Invoke(this, EventArgs.Empty);
         menu.Items.Add(_monitorItem);
 
+        _modeItem = new System.Windows.Forms.ToolStripMenuItem("Quality");
+        foreach (var mode in Enum.GetValues<SoundMode>())
+        {
+            var item = new System.Windows.Forms.ToolStripMenuItem(mode.ToString()) { Tag = mode };
+            item.Click += (_, _) => ModeRequested?.Invoke(this, mode);
+            _modeItem.DropDownItems.Add(item);
+        }
+
+        menu.Items.Add(_modeItem);
+
         _profilesItem = new System.Windows.Forms.ToolStripMenuItem("Profiles");
         menu.Items.Add(_profilesItem);
 
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
 
-        _compactItem = new System.Windows.Forms.ToolStripMenuItem("Compact window");
+        _compactItem = new System.Windows.Forms.ToolStripMenuItem("Small window");
         _compactItem.Click += (_, _) => CompactToggleRequested?.Invoke(this, EventArgs.Empty);
         menu.Items.Add(_compactItem);
 
-        var diagnosticsItem = menu.Items.Add("Run diagnostics…");
+        var diagnosticsItem = menu.Items.Add("Check my setup");
         diagnosticsItem.Click += (_, _) => DiagnosticsRequested?.Invoke(this, EventArgs.Empty);
 
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
@@ -85,6 +96,8 @@ internal sealed class TrayService : IDisposable
 
     public event EventHandler<ProfileRequestedEventArgs>? ProfileRequested;
 
+    public event EventHandler<SoundMode>? ModeRequested;
+
     public event EventHandler? DiagnosticsRequested;
 
     public event EventHandler? ExitRequested;
@@ -98,10 +111,10 @@ internal sealed class TrayService : IDisposable
         _toggleItem.Enabled = !isBusy;
         _toggleItem.Text = state.EngineState switch
         {
-            AudioEngineState.Starting => "Starting…",
-            AudioEngineState.Stopping => "Stopping…",
-            AudioEngineState.Running => "Stop processing",
-            _ => "Start processing"
+            AudioEngineState.Starting => "Starting",
+            AudioEngineState.Stopping => "Stopping",
+            AudioEngineState.Running => "Stop",
+            _ => "Start"
         };
 
         _muteItem.Enabled = state.EngineState == AudioEngineState.Running;
@@ -111,17 +124,21 @@ internal sealed class TrayService : IDisposable
         _suppressionItem.Checked = state.SuppressionEnabled;
         _monitorItem.Checked = state.MonitorEnabled;
         _compactItem.Checked = state.CompactMode;
+        foreach (System.Windows.Forms.ToolStripMenuItem item in _modeItem.DropDownItems)
+        {
+            item.Checked = Equals(item.Tag, state.Mode);
+        }
+
         UpdateProfiles(state.Profiles, state.ActiveProfileId, isBusy);
 
         _notifyIcon.Text = Truncate(state.EngineState switch
         {
-            AudioEngineState.Starting => "Muted — starting…",
-            AudioEngineState.Stopping => "Muted — stopping…",
-            AudioEngineState.Running when state.IsMuted => "Muted — microphone muted",
-            AudioEngineState.Running when state.Speaking => "Muted — speaking",
-            AudioEngineState.Running => $"Muted — active ({state.ActiveProfileName})",
-            AudioEngineState.Faulted => "Muted — audio error",
-            _ => "Muted — stopped"
+            AudioEngineState.Starting => "Muted is starting",
+            AudioEngineState.Stopping => "Muted is stopping",
+            AudioEngineState.Running when state.IsMuted => "Your microphone is muted",
+            AudioEngineState.Running => $"Muted is on: {state.Mode}, {state.ActiveProfileName}",
+            AudioEngineState.Faulted => "Muted has a sound problem",
+            _ => "Muted is off"
         });
     }
 
@@ -206,6 +223,7 @@ internal sealed record TrayState(
     bool SuppressionEnabled,
     bool MonitorEnabled,
     bool CompactMode,
+    SoundMode Mode,
     string ActiveProfileName,
     string? ActiveProfileId,
     IReadOnlyList<AudioProfile> Profiles,

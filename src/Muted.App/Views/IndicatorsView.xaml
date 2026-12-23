@@ -1,0 +1,26 @@
+<UserControl x:Class="Muted.App.Views.IndicatorsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Muted.App.Controls"
+             xmlns:models="clr-namespace:Muted.App.ViewModels">
+    <StackPanel>
+        <controls:SettingRow Margin="0" Title="Show Live or Muted over games" Description="Clicks go through it. A game in exclusive full screen draws over it; borderless and windowed games do not.">
+            <CheckBox IsChecked="{Binding OverlayEnabled}" AutomationProperties.Name="Show Live or Muted over games" />
+        </controls:SettingRow>
+        <controls:SettingRow Title="Where" Visibility="{Binding OverlayEnabled, Converter={StaticResource BoolToVisibility}}">
+            <ComboBox MinWidth="160" ItemsSource="{Binding OverlayPositions}" SelectedItem="{Binding OverlayPosition}" AutomationProperties.Name="Where it shows" />
+        </controls:SettingRow>
+        <controls:SettingRow Title="Light up the tray icon while I talk">
+            <CheckBox IsChecked="{Binding SpeakingTrayEnabled}" AutomationProperties.Name="Light up the tray icon while I talk" />
+        </controls:SettingRow>
+        <controls:SettingRow Title="Tell me when I talk while muted">
+            <CheckBox IsChecked="{Binding MuteReminderEnabled}" AutomationProperties.Name="Tell me when I talk while muted" />
+        </controls:SettingRow>
+        <controls:SettingRow Title="Click when push to talk opens and closes" Description="On your headphones.">
+            <CheckBox IsChecked="{Binding PushToTalkSoundsEnabled}" AutomationProperties.Name="Click when push to talk opens and closes" />
+        </controls:SettingRow>
+        <controls:SettingRow Title="Tell me when my PC cannot keep up">
+            <CheckBox IsChecked="{Binding HealthWarningsEnabled}" AutomationProperties.Name="Tell me when my PC cannot keep up" />
+        </controls:SettingRow>
+    </StackPanel>
+</UserControl>

@@ -107,8 +107,9 @@ public sealed class MeetingVoiceTests
         meeting.Configure(true, Sample);
         meeting.Restart();
 
-        // Someone else for two seconds, then only you.
-        var output = Run(meeting, 4_000, frame => frame < 200 ? 0.1f : 0.4f);
+        // Someone else for two seconds. After that nothing is clearly them or clearly you: a
+        // clear you would stop it at once here, because this model takes everything away.
+        var output = Run(meeting, 4_000, frame => frame < 200 ? 0.1f : 0.3f);
         Assert.True(LargestStep(output) < 0.06f, $"A step of {LargestStep(output)} is a click.");
         var middle = output.AsSpan(1_000 * Frame, 100 * Frame);
         Assert.True(SoundScores.LevelDb(middle) < SoundScores.LevelDb(Sound) - 24, $"{SoundScores.LevelDb(middle):0} dB is left.");

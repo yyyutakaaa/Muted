@@ -114,6 +114,7 @@ public partial class App : System.Windows.Application
                 Dispatcher.Invoke(() => _viewModel.MonitorEnabled = !_viewModel.MonitorEnabled);
             _tray.CompactToggleRequested += (_, _) =>
                 Dispatcher.Invoke(() => _viewModel.CompactMode = !_viewModel.CompactMode);
+            _tray.ModeRequested += (_, mode) => Dispatcher.Invoke(() => _viewModel.Mode = mode);
             _tray.ProfileRequested += (_, args) => Dispatcher.Invoke(() =>
                 _ = _viewModel.ApplyProfileAsync(args.ProfileId));
             _tray.DiagnosticsRequested += (_, _) => Dispatcher.Invoke(() =>
@@ -262,7 +263,7 @@ public partial class App : System.Windows.Application
             _viewModel.ReportUpdateStatus(new UpdatePromptResult($"Muted {name} is available.", false));
             _tray?.ShowBalloon(
                 $"Muted {name} is available",
-                "Open Muted and choose Check for updates in Settings to install it.");
+                "Open Muted, then Settings, Updates to install it.");
         }
         catch (Exception exception)
         {
@@ -351,6 +352,7 @@ public partial class App : System.Windows.Application
             case nameof(MainViewModel.IsEffectivelyMuted):
             case nameof(MainViewModel.SuppressionEnabled):
             case nameof(MainViewModel.MonitorEnabled):
+            case nameof(MainViewModel.Mode):
             case nameof(MainViewModel.SelectedProfile):
             case nameof(MainViewModel.ActiveProfileId):
             case nameof(MainViewModel.Profiles):
@@ -378,8 +380,8 @@ public partial class App : System.Windows.Application
     }
 
     /// <summary>
-    /// The titlebar and the Mica backdrop are Windows' to draw, so they are told about
-    /// the new palette separately. This also covers a switch Windows started itself.
+    /// The title bar is drawn by Windows, so it is told about the new palette separately.
+    /// This also covers a switch Windows started itself.
     /// </summary>
     private void OnThemeChanged(object? sender, EventArgs eventArgs)
     {
@@ -448,6 +450,7 @@ public partial class App : System.Windows.Application
             _viewModel.SuppressionEnabled,
             _viewModel.MonitorEnabled,
             _viewModel.CompactMode,
+            _viewModel.Mode,
             _viewModel.ActiveProfileName,
             _viewModel.ActiveProfileId,
             _viewModel.Profiles.ToArray(),

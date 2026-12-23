@@ -1,0 +1,40 @@
+<UserControl x:Class="Muted.App.Views.DevicesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Muted.App.Controls"
+             xmlns:models="clr-namespace:Muted.App.ViewModels">
+    <StackPanel>
+        <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource ErrorTextStyle}" Margin="0,0,0,16" Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
+        <TextBlock Text="Stop Muted to change the microphone or the cable." Style="{StaticResource SecondStyle}" Margin="0,0,0,16" Visibility="{Binding IsStopped, Converter={StaticResource InverseBoolToVisibility}}" />
+        <controls:SettingRow Margin="0" Title="Microphone" Stacked="True">
+            <ComboBox ItemsSource="{Binding InputDevices}" SelectedItem="{Binding SelectedInput}" DisplayMemberPath="DisplayName" IsEnabled="{Binding CanSelectInput}" AutomationProperties.Name="Microphone" />
+        </controls:SettingRow>
+        <TextBlock Text="{Binding MicrophoneWarning}" Style="{StaticResource WarningTextStyle}" Margin="0,6,0,0" Visibility="{Binding MicrophoneWarning, Converter={StaticResource TextToVisibility}}" />
+        <controls:SettingRow Title="Follow the Windows default microphone" Description="Switches along whenever Windows does.">
+            <CheckBox IsChecked="{Binding FollowDefaultInput}" AutomationProperties.Name="Follow the Windows default microphone" />
+        </controls:SettingRow>
+
+        <Rectangle Style="{StaticResource LineStyle}" />
+        <controls:SettingRow Margin="0" Title="Virtual cable" Description="Your voice goes out here. Your call app listens to the other side of it." Stacked="True">
+            <ComboBox ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding SelectedOutput}" DisplayMemberPath="DisplayName" IsEnabled="{Binding IsStopped}" AutomationProperties.Name="Virtual cable" />
+        </controls:SettingRow>
+        <controls:SettingRow Title="This is my virtual cable" Description="Muted does not know this device as a cable. Only turn this on when it is one: on speakers or headphones nobody in your call would hear you." Visibility="{Binding ShowOutputOverride, Converter={StaticResource BoolToVisibility}}">
+            <CheckBox IsChecked="{Binding UseOutputAnyway}" IsEnabled="{Binding IsStopped}" AutomationProperties.Name="This is my virtual cable" />
+        </controls:SettingRow>
+        <StackPanel Visibility="{Binding NeedsVirtualCableSetup, Converter={StaticResource BoolToVisibility}}" Margin="0,8,0,0">
+            <TextBlock Text="There is no virtual cable on this PC yet." Style="{StaticResource WarningTextStyle}" />
+            <Button Content="Install one" Style="{StaticResource LinkStyle}" Margin="0,4,0,0" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.CallApp}" />
+        </StackPanel>
+
+        <Rectangle Style="{StaticResource LineStyle}" />
+        <controls:SettingRow Margin="0" Title="Headphones" Description="Where you hear voice tests, yourself and the push-to-talk clicks." Stacked="True">
+            <ComboBox ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding SelectedMonitor}" DisplayMemberPath="DisplayName" AutomationProperties.Name="Headphones" />
+        </controls:SettingRow>
+
+        <Rectangle Style="{StaticResource LineStyle}" />
+        <controls:SettingRow Margin="0" Title="Reconnect by itself" Description="When a device disappears during a call, Muted keeps trying until it is back.">
+            <CheckBox IsChecked="{Binding AutoRecoverDevices}" AutomationProperties.Name="Reconnect by itself" />
+        </controls:SettingRow>
+        <Button Content="Scan for devices again" Command="{Binding RescanDevicesCommand}" Style="{StaticResource ButtonStyle}" HorizontalAlignment="Left" Margin="0,24,0,0" />
+    </StackPanel>
+</UserControl>

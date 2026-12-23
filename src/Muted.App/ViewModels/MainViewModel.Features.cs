@@ -17,8 +17,10 @@ internal sealed partial class MainViewModel
     private DispatcherTimer _featureTimer = null!;
     private bool _speakingTrayEnabled = true, _muteReminderEnabled = true, _healthWarningsEnabled = true;
     private bool _pushToTalkSoundsEnabled, _traySpeaking, _previewMuted, _clipBusy, _lastTalkOpen, _isRecording, _isClipPlaying, _suppressTalkCue;
-    private string _featureStatus = "Ready. Recordings stay in memory until you explicitly save a diagnosis clip.";
-    private string _sessionText = "Start audio to collect session statistics.";
+    private const string NothingCounted = "Nothing counted yet.";
+    private string _recordingTime = string.Empty;
+    private string _featureStatus = string.Empty;
+    private string _sessionText = NothingCounted;
     private string _healthWarning = string.Empty;
     private readonly CancellationTokenSource _featureLifetime = new();
     private float[]? _lastClip;
@@ -32,11 +34,6 @@ internal sealed partial class MainViewModel
     private bool _cuePlaying;
 
     public event EventHandler<string>? NotificationRequested;
-    public AsyncRelayCommand NaturalPresetCommand { get; private set; } = null!;
-    public AsyncRelayCommand GamingPresetCommand { get; private set; } = null!;
-    public AsyncRelayCommand PodcastPresetCommand { get; private set; } = null!;
-    public AsyncRelayCommand MeetingPresetCommand { get; private set; } = null!;
-    public AsyncRelayCommand WarmRadioPresetCommand { get; private set; } = null!;
     public RelayCommand ExportProfilesCommand { get; private set; } = null!;
     public RelayCommand ExportSelectedProfileCommand { get; private set; } = null!;
     public RelayCommand ImportProfilesCommand { get; private set; } = null!;
@@ -56,9 +53,8 @@ internal sealed partial class MainViewModel
     public string SessionText { get => _sessionText; private set => SetProperty(ref _sessionText, value); }
     public string HealthWarning { get => _healthWarning; private set => SetProperty(ref _healthWarning, value); }
     public bool ClipBusy { get => _clipBusy; private set { SetProperty(ref _clipBusy, value); RefreshFeatureCommands(); } }
-    public bool IsRecording { get => _isRecording; private set { if (SetProperty(ref _isRecording, value)) { OnPropertyChanged(nameof(RecordingButtonText)); RefreshFeatureCommands(); } } }
+    public bool IsRecording { get => _isRecording; private set { if (SetProperty(ref _isRecording, value)) { RefreshFeatureCommands(); } } }
     public bool IsClipPlaying { get => _isClipPlaying; private set { if (SetProperty(ref _isClipPlaying, value)) { OnPropertyChanged(nameof(PlayPauseText)); RefreshFeatureCommands(); } } }
-    public string RecordingButtonText => IsRecording ? "Recording…" : "Start recording";
     public string PlayPauseText => IsClipPlaying ? "Pause" : "Play";
     public double ClipPosition
     {
@@ -72,20 +68,16 @@ internal sealed partial class MainViewModel
             OnPropertyChanged(nameof(ClipTimeText));
         }
     }
-    public double ClipDuration { get => _clipDuration; private set { SetProperty(ref _clipDuration, value); OnPropertyChanged(nameof(ClipTimeText)); } }
+    public double ClipDuration { get => _clipDuration; private set { SetProperty(ref _clipDuration, value); OnPropertyChanged(nameof(ClipTimeText)); OnPropertyChanged(nameof(HasClip)); } }
+    public bool HasClip => ClipDuration > 0;
     public string ClipTimeText => $"{FormatClipTime(ClipPosition)} / {FormatClipTime(ClipDuration)}";
 
     private void InitializeFeatures()
     {
-        NaturalPresetCommand = new(() => UsePresetAsync("Natural"), () => !IsBusy && !ClipBusy);
-        GamingPresetCommand = new(() => UsePresetAsync("Gaming"), () => !IsBusy && !ClipBusy);
-        PodcastPresetCommand = new(() => UsePresetAsync("Podcast"), () => !IsBusy && !ClipBusy);
-        MeetingPresetCommand = new(() => UsePresetAsync("Meeting"), () => !IsBusy && !ClipBusy);
-        WarmRadioPresetCommand = new(() => UsePresetAsync("Warm Radio"), () => !IsBusy && !ClipBusy);
         ExportProfilesCommand = new(() => ExportProfiles(false));
         ExportSelectedProfileCommand = new(() => ExportProfiles(true));
         ImportProfilesCommand = new(ImportProfiles);
-        StartRecordingCommand = new(StartRecording, () => IsRunning && !IsRecording && !ClipBusy);
+        StartRecordingCommand = new(StartRecording, () => IsRunning && !IsRecording && !IsRecordingVoice && !ClipBusy);
         StopRecordingCommand = new(StopRecording, () => IsRecording);
         PlayPauseClipCommand = new(TogglePlayback, () => _lastClip is not null && !IsRecording);
         ReplayClipCommand = new(ReplayClip, () => _lastClip is not null && !IsRecording);
@@ -108,72 +100,17 @@ internal sealed partial class MainViewModel
             OnPropertyChanged(name);
     }
 
-    private async Task UsePresetAsync(string name)
-    {
-        if (IsBusy || ClipBusy) return;
-        try
-        {
-            var id = "preset-" + name.ToLowerInvariant().Replace(' ', '-');
-            var warmRadio = name == "Warm Radio";
-
-            // One profile per name: a preset reuses the profile that already carries it, whether
-            // it came from an earlier preset or from the default profiles, and keeps its id so
-            // the active profile and program rules still point at it.
-            var existing = Profiles.FirstOrDefault(p => p.Id == id)
-                           ?? Profiles.FirstOrDefault(p => p.Name.Trim().Equals(name, StringComparison.OrdinalIgnoreCase));
-            if (existing is null && Profiles.Count >= AppSettings.MaximumProfiles)
-                throw new InvalidOperationException("Delete a profile before adding another preset (maximum 20).");
-            var reference = SelectedEchoReference is { } selected && selected.Id != SelectedOutput?.Id &&
-                !WasapiDeviceCatalog.IsLikelyVirtualCable(selected.Name) ? selected : OutputDevices.FirstOrDefault(d =>
-                !WasapiDeviceCatalog.IsLikelyVirtualCable(d.Name) && d.Id != SelectedOutput?.Id);
-            var profile = new AudioProfile
-            {
-                Id = existing?.Id ?? id, Name = name,
-                InputDeviceId = existing?.InputDeviceId,
-                OutputDeviceId = existing?.OutputDeviceId,
-                VoiceGateEnabled = name != "Natural",
-                VoiceThreshold = name == "Gaming" ? .68f : .42f,
-                VoiceHoldMilliseconds = name == "Gaming" ? 160 : 400,
-                HighPassEnabled = true,
-                // The warm sound lives in the low end, so only the rumble below it goes.
-                HighPassFrequency = warmRadio ? 60f : 80f,
-                AutoGainEnabled = name is "Podcast" or "Meeting" or "Warm Radio",
-                AutoGainTargetDb = name is "Podcast" or "Warm Radio" ? -16 : -18,
-                EchoCancellationEnabled = name == "Meeting" && SpeakerEcho.IsNeeded(reference),
-                EchoReferenceDeviceId = reference?.Id,
-                VoiceCharacterEnabled = warmRadio,
-                Warmth = warmRadio ? .75f : .6f,
-                Proximity = warmRadio ? .7f : .5f,
-                Smoothness = warmRadio ? .7f : .6f,
-                Compression = warmRadio ? .6f : .5f,
-                Saturation = warmRadio ? .35f : .3f,
-
-                // A preset changes how you sound, never whether your friends' ears are protected.
-                ShoutGuardEnabled = ShoutGuardEnabled,
-                ShoutThresholdDb = (float)ShoutThresholdDb,
-                ShoutGuardMode = ShoutGuardDucks ? ShoutGuardMode.Duck : ShoutGuardMode.Silence
-            };
-            if (existing is not null) Profiles[Profiles.IndexOf(existing)] = profile;
-            else Profiles.Add(profile);
-            OnPropertyChanged(nameof(Profiles));
-            SaveProfileCommand.RaiseCanExecuteChanged();
-            await ApplyProfileAsync(profile.Id);
-            FeatureStatus = name == "Meeting" ? SpeakerEcho.MeetingStatus(reference) : name + " preset applied.";
-        }
-        catch (Exception exception) { FeatureStatus = exception.Message; }
-    }
-
     private void ExportProfiles(bool selectedOnly)
     {
         try
         {
-            if (selectedOnly && SelectedProfile is null) { FeatureStatus = "Select a profile first."; return; }
+            if (selectedOnly && SelectedProfile is null) { FeatureStatus = "Choose a profile first."; return; }
             var dialog = new SaveFileDialog { Filter = "Muted profiles (*.json)|*.json", FileName = "Muted-profiles.json" };
             if (dialog.ShowDialog() != true) return;
             File.WriteAllText(dialog.FileName, ProfileExchange.Export(selectedOnly ? new[] { SelectedProfile! } : Profiles));
-            FeatureStatus = "Profiles exported without device identifiers.";
+            FeatureStatus = "Saved, without your devices.";
         }
-        catch (Exception exception) { FeatureStatus = "Export failed: " + exception.Message; }
+        catch (Exception exception) { FeatureStatus = "It could not be saved: " + exception.Message; }
     }
 
     private void ImportProfiles()
@@ -185,7 +122,7 @@ internal sealed partial class MainViewModel
             if (new FileInfo(dialog.FileName).Length > 256_000) throw new InvalidDataException("Profile file is too large.");
             var imported = ProfileExchange.Import(File.ReadAllText(dialog.FileName));
             if (Profiles.Count + imported.Length > AppSettings.MaximumProfiles)
-                throw new InvalidDataException("Not enough space. Muted supports 20 profiles; delete some before importing.");
+                throw new InvalidDataException("Muted keeps 20 profiles at most. Delete some first.");
             foreach (var profile in imported)
             {
                 var name = profile.Name;
@@ -198,9 +135,11 @@ internal sealed partial class MainViewModel
             OnPropertyChanged(nameof(Profiles));
             SaveProfileCommand.RaiseCanExecuteChanged();
             QueueSave();
-            FeatureStatus = $"Imported {imported.Length} profile(s). Select Apply to use one.";
+            FeatureStatus = imported.Length == 1
+                ? "1 profile added. Choose it in the list to use it."
+                : $"{imported.Length} profiles added. Choose one in the list to use it.";
         }
-        catch (Exception exception) { FeatureStatus = "Import failed: " + exception.Message; }
+        catch (Exception exception) { FeatureStatus = "It could not be added: " + exception.Message; }
     }
 
     private string PlaybackDeviceId()
@@ -208,7 +147,7 @@ internal sealed partial class MainViewModel
         var device = SelectedMonitor ?? OutputDevices.FirstOrDefault(d => d.IsDefault &&
             !WasapiDeviceCatalog.IsLikelyVirtualCable(d.Name) && d.Id != SelectedOutput?.Id);
         if (device is null || device.Id == SelectedOutput?.Id || WasapiDeviceCatalog.IsLikelyVirtualCable(device.Name))
-            throw new InvalidOperationException("Select headphones or speakers as the monitor output under Advanced Audio for playback and cues.");
+            throw new InvalidOperationException("Choose your headphones under Settings, Devices first.");
         return device.Id;
     }
 
@@ -221,8 +160,9 @@ internal sealed partial class MainViewModel
             _recordingBuffer = new AudioClipBuffer(120);
             _engine.BeginClip(_recordingBuffer, new AudioClipBuffer(120));
             _recordingStarted = Stopwatch.GetTimestamp();
+            _recordingTime = FormatClipTime(0);
             IsRecording = true;
-            FeatureStatus = "Recording… Press Stop when you are finished (maximum 2 minutes).";
+            FeatureStatus = "Two minutes at most.";
         }
         catch (Exception exception) { _recordingBuffer = null; IsRecording = false; FeatureStatus = exception.Message; }
     }
@@ -237,7 +177,7 @@ internal sealed partial class MainViewModel
         _diagnosisClip = _lastClip.Length > 0;
         ClipDuration = _lastClip.Length / 48_000d;
         ClipPosition = 0;
-        FeatureStatus = _lastClip.Length == 0 ? "No audio was captured." : "Recording ready. Play it, or save a before/after WAV to hear what Muted removed.";
+        FeatureStatus = _lastClip.Length == 0 ? "Nothing was recorded." : "Save it before and after, below, to hear what Muted takes away.";
         RefreshFeatureCommands();
     }
 
@@ -257,13 +197,13 @@ internal sealed partial class MainViewModel
             if (_clipPlayer.IsPlaying) PausePlayback();
             else StartPlayback(restart: false);
         }
-        catch (Exception exception) { EndPlaybackMute(); FeatureStatus = "Playback failed: " + exception.Message; }
+        catch (Exception exception) { EndPlaybackMute(); FeatureStatus = "It could not be played: " + exception.Message; }
     }
 
     private void ReplayClip()
     {
         try { EnsurePlayer(); StartPlayback(restart: true); }
-        catch (Exception exception) { EndPlaybackMute(); FeatureStatus = "Playback failed: " + exception.Message; }
+        catch (Exception exception) { EndPlaybackMute(); FeatureStatus = "It could not be played: " + exception.Message; }
     }
 
     private void RewindClip()
@@ -274,9 +214,8 @@ internal sealed partial class MainViewModel
             if (_clipPlayer is null) return;
             _clipPlayer.PositionSeconds = Math.Max(0, _clipPlayer.PositionSeconds - 10);
             ClipPosition = _clipPlayer.PositionSeconds;
-            FeatureStatus = "Rewound 10 seconds.";
         }
-        catch (Exception exception) { FeatureStatus = "Rewind failed: " + exception.Message; }
+        catch (Exception exception) { FeatureStatus = "It could not be played: " + exception.Message; }
     }
 
     private void StartPlayback(bool restart)
@@ -287,7 +226,7 @@ internal sealed partial class MainViewModel
         RaiseMuteChanged();
         _clipPlayer.Play();
         IsClipPlaying = true;
-        FeatureStatus = restart ? "Playing again from the beginning." : "Playing recording. Drag the timeline to seek.";
+        FeatureStatus = "Nobody hears you while it plays.";
     }
 
     private void PausePlayback()
@@ -295,7 +234,7 @@ internal sealed partial class MainViewModel
         _clipPlayer?.Pause();
         IsClipPlaying = false;
         EndPlaybackMute();
-        FeatureStatus = "Playback paused.";
+        FeatureStatus = string.Empty;
     }
 
     private void EndPlaybackMute()
@@ -312,12 +251,12 @@ internal sealed partial class MainViewModel
         if (_lastClip is null || !_diagnosisClip) return;
         try
         {
-            var dialog = new SaveFileDialog { Filter = "WAV audio (*.wav)|*.wav", FileName = "Muted-diagnosis.wav" };
+            var dialog = new SaveFileDialog { Filter = "WAV audio (*.wav)|*.wav", FileName = "Muted-bug-report.wav" };
             if (dialog.ShowDialog() != true) return;
             File.WriteAllBytes(dialog.FileName, LocalAudioPlayer.WaveBytes(_lastClip));
-            FeatureStatus = "Diagnosis WAV saved locally. Exported files remain until you delete them.";
+            FeatureStatus = "Saved. The file stays there until you delete it.";
         }
-        catch (Exception exception) { FeatureStatus = "Save failed: " + exception.Message; }
+        catch (Exception exception) { FeatureStatus = "It could not be saved: " + exception.Message; }
     }
 
     private void DeleteClip()
@@ -333,7 +272,7 @@ internal sealed partial class MainViewModel
         ClipPosition = 0;
         ClipDuration = 0;
         IsClipPlaying = false;
-        FeatureStatus = "Temporary clip deleted from memory.";
+        FeatureStatus = "The test is deleted.";
         RefreshFeatureCommands();
     }
 
@@ -367,23 +306,21 @@ internal sealed partial class MainViewModel
         PlayPauseClipCommand?.RaiseCanExecuteChanged(); ReplayClipCommand?.RaiseCanExecuteChanged(); RewindClipCommand?.RaiseCanExecuteChanged();
         SaveClipCommand?.RaiseCanExecuteChanged(); DeleteClipCommand?.RaiseCanExecuteChanged();
         SaveComparisonCommand?.RaiseCanExecuteChanged();
-        NaturalPresetCommand?.RaiseCanExecuteChanged(); GamingPresetCommand?.RaiseCanExecuteChanged();
-        PodcastPresetCommand?.RaiseCanExecuteChanged(); MeetingPresetCommand?.RaiseCanExecuteChanged();
-        WarmRadioPresetCommand?.RaiseCanExecuteChanged();
         RefreshTuningCommands();
     }
 
     private void FeatureTick(object? sender, EventArgs args)
     {
         var metrics = _engine.Metrics;
-        TuningTick(metrics);
+        TuningTick();
         GrowthTick();
         if (IsRecording)
         {
             var elapsed = Stopwatch.GetElapsedTime(_recordingStarted).TotalSeconds;
-            FeatureStatus = $"Recording… {FormatClipTime(elapsed)} / 02:00. Press Stop when finished." +
-                (IsEffectivelyMuted ? " Microphone is muted, so silence is being captured." : string.Empty);
-            if (_recordingBuffer?.Complete == true) { StopRecording(); FeatureStatus = "Maximum recording length of 2 minutes reached."; }
+            _recordingTime = FormatClipTime(elapsed);
+            OnPropertyChanged(nameof(VoiceTestStateText));
+            FeatureStatus = IsEffectivelyMuted ? "Your microphone is muted, so this records silence." : "Two minutes at most.";
+            if (_recordingBuffer?.Complete == true) { StopRecording(); FeatureStatus = "It stopped by itself after two minutes."; }
         }
         if (_clipPlayer is not null)
         {
@@ -392,7 +329,7 @@ internal sealed partial class MainViewModel
             {
                 IsClipPlaying = false;
                 EndPlaybackMute();
-                FeatureStatus = "Playback finished. Press Replay to hear it again.";
+                FeatureStatus = string.Empty;
             }
         }
         var feedback = _feedback.Update(_feedbackClock.Elapsed.TotalSeconds, metrics,
@@ -404,7 +341,7 @@ internal sealed partial class MainViewModel
             NotificationRequested?.Invoke(this, "You are speaking while Muted's microphone is muted.");
         }
         HealthWarning = feedback.Unhealthy ?
-            "Audio is struggling. Close heavy apps or increase the buffer under Advanced Audio. Load is audio processing time, not total CPU usage." : string.Empty;
+            "Your PC is too busy for the sound right now. Close something heavy, or give Muted a bigger buffer in Settings, Devices." : string.Empty;
         if (feedback.NotifyHealth)
         {
             NotificationRequested?.Invoke(this, HealthWarning);
@@ -415,9 +352,11 @@ internal sealed partial class MainViewModel
     private void UpdateSessionText()
     {
         var stats = _engine.Session;
-        SessionText = $"{(IsRunning ? "Current" : "Last")} audio session: {TimeSpan.FromSeconds(stats.Seconds):hh\\:mm\\:ss} · " +
-            $"speaking (unmuted): {TimeSpan.FromSeconds(stats.SpeakingSeconds):hh\\:mm\\:ss}\n" +
-            $"Limiter events: {stats.LimiterEvents} · average noise reduction: {stats.AverageNoiseReductionDb:0.0} dB · input peak: {FormatDecibels(stats.PeakInput)}";
+        SessionText = stats.Seconds < 1
+            ? NothingCounted
+            : $"{(IsRunning ? "Since you started" : "Last time")}: {FormatDuration(stats.Seconds)}, " +
+              $"{FormatDuration(stats.SpeakingSeconds)} of it talking, {stats.AverageNoiseReductionDb:0} dB of noise removed on average. " +
+              $"Loudest moment {FormatDecibels(stats.PeakInput)}, held back {stats.LimiterEvents} times.";
     }
 
     private void UpdateTalkCue()
@@ -434,7 +373,7 @@ internal sealed partial class MainViewModel
         _cuePlaying = true;
         try { await LocalAudioPlayer.PlayAsync(LocalAudioPlayer.Cue(open), PlaybackDeviceId(), _featureLifetime.Token); }
         catch (OperationCanceledException) { }
-        catch (Exception exception) { FeatureStatus = "Push-to-talk sound: " + exception.Message; }
+        catch (Exception exception) { FeatureStatus = "The push-to-talk click could not be played: " + exception.Message; }
         finally { _cuePlaying = false; }
     }
     private void DisposeFeatures()

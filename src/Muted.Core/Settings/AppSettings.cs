@@ -27,7 +27,7 @@ public enum OverlayPosition
 
 public sealed record AppSettings
 {
-    public const int CurrentSchemaVersion = 7;
+    public const int CurrentSchemaVersion = 8;
     public const int MaximumProfiles = 20;
 
     public int SchemaVersion { get; init; } = CurrentSchemaVersion;
@@ -36,26 +36,24 @@ public sealed record AppSettings
     public bool FollowDefaultInput { get; init; }
     public bool SuppressionEnabled { get; init; } = true;
     public float WetMix { get; init; } = 1f;
-    public bool VoiceGateEnabled { get; init; } = true;
+    public bool VoiceGateEnabled { get; init; }
     public float VoiceThreshold { get; init; } = 0.55f;
     public int VoiceHoldMilliseconds { get; init; } = 250;
     public float InputGain { get; init; } = 1f;
     public float OutputGain { get; init; } = 1f;
     public bool HighPassEnabled { get; init; }
     public float HighPassFrequency { get; init; } = 80f;
-    public bool StudioVoice { get; init; }
 
-    /// <summary>Which AI model Studio Voice cleans with.</summary>
-    public StudioModel StudioModel { get; init; } = StudioModel.DpdfNet2;
+    /// <summary>What Muted is used for; decides which models clean your voice.</summary>
+    public SoundMode Mode { get; init; } = SoundMode.Everyday;
 
-    /// <summary>Lets Maximum step down to Balanced while the PC is too busy, as in a heavy game.</summary>
-    public bool StudioAutoStepDown { get; init; } = true;
+    /// <summary>Off means only the small standard noise removal, for a very slow PC.</summary>
+    public bool StudioVoice { get; init; } = true;
 
     /// <summary>Keeps a faint room sound under Studio Voice instead of dead silence.</summary>
     public bool StudioRoomTone { get; init; } = true;
 
-    public bool LimiterEnabled { get; init; } = true;
-    public bool AutoGainEnabled { get; init; }
+    public bool AutoGainEnabled { get; init; } = true;
     public float AutoGainTargetDb { get; init; } = -18f;
     public bool EchoCancellationEnabled { get; init; }
     public string? EchoReferenceDeviceId { get; init; }
@@ -70,12 +68,6 @@ public sealed record AppSettings
     public float ShoutThresholdDb { get; init; } = -6f;
     public ShoutGuardMode ShoutGuardMode { get; init; } = ShoutGuardMode.Silence;
 
-    /// <summary>
-    /// Lets Muted keep the boost and the gate right while you talk. Off unless the user
-    /// asks for it: a control that moves by itself should be a choice.
-    /// </summary>
-    public bool AutoTuneEnabled { get; init; }
-
     /// <summary>Holds other voices back once "Tune to my voice" has learned yours.</summary>
     public bool OnlyMyVoice { get; init; }
 
@@ -84,6 +76,9 @@ public sealed record AppSettings
 
     /// <summary>Your voice embedding, Base64. Describes how you sound, not what you said.</summary>
     public string? VoiceProfile { get; init; }
+
+    /// <summary>The microphone the voice sample for Meeting was recorded on.</summary>
+    public string? VoiceSampleDeviceId { get; init; }
     public bool MonitorEnabled { get; init; }
     public string? MonitorDeviceId { get; init; }
     public float MonitorVolume { get; init; } = 0.6f;
@@ -110,11 +105,6 @@ public sealed record AppSettings
     public bool UseSystemAccentColor { get; init; }
     public bool CompactMode { get; init; }
 
-    /// <summary>
-    /// Reveals the rest of the processing chain and the live numbers. Off by default:
-    /// most people want a microphone that works, not a mixing desk.
-    /// </summary>
-    public bool AdvancedMode { get; init; }
     public bool SpeakingTrayEnabled { get; init; } = true;
     public bool MuteReminderEnabled { get; init; } = true;
     public bool PushToTalkSoundsEnabled { get; init; }
@@ -150,7 +140,9 @@ public sealed record AppSettings
     public string? ListeningOutputDeviceId { get; init; }
     public float ListeningStrength { get; init; } = 1f;
 
-    public AppSettings Normalize()
+    public AppSettings Normalize() => (SchemaVersion < 8 ? WithModes() : this).NormalizeValues();
+
+    private AppSettings NormalizeValues()
     {
         var profiles = (Profiles ?? [])
             .Where(profile => profile is not null)
@@ -170,9 +162,12 @@ public sealed record AppSettings
 
         if (profiles.Count == 0)
         {
-            profiles.AddRange(AudioProfile.CreateDefaults(InputDeviceId, OutputDeviceId));
-            profiles[0] = (profiles[0] with
+            profiles.Add((AudioProfile.CreateDefault() with
             {
+                InputDeviceId = InputDeviceId,
+                OutputDeviceId = OutputDeviceId,
+                Mode = Mode,
+                StudioVoice = StudioVoice,
                 SuppressionEnabled = SuppressionEnabled,
                 WetMix = WetMix,
                 VoiceGateEnabled = VoiceGateEnabled,
@@ -182,7 +177,6 @@ public sealed record AppSettings
                 OutputGain = OutputGain,
                 HighPassEnabled = HighPassEnabled,
                 HighPassFrequency = HighPassFrequency,
-                LimiterEnabled = LimiterEnabled,
                 AutoGainEnabled = AutoGainEnabled,
                 AutoGainTargetDb = AutoGainTargetDb,
                 EchoCancellationEnabled = EchoCancellationEnabled,
@@ -197,7 +191,7 @@ public sealed record AppSettings
                 ShoutGuardEnabled = ShoutGuardEnabled,
                 ShoutThresholdDb = ShoutThresholdDb,
                 ShoutGuardMode = ShoutGuardMode
-            }).Normalize();
+            }).Normalize());
         }
 
         var requestedActiveId = ActiveProfileId is not null && merged.TryGetValue(ActiveProfileId, out var keptId)
@@ -249,7 +243,7 @@ public sealed record AppSettings
                 ? Math.Clamp(ShoutThresholdDb, ShoutGuard.MinimumThresholdDb, ShoutGuard.MaximumThresholdDb)
                 : -6f,
             ShoutGuardMode = Enum.IsDefined(ShoutGuardMode) ? ShoutGuardMode : ShoutGuardMode.Silence,
-            StudioModel = Enum.IsDefined(StudioModel) ? StudioModel : StudioModel.DpdfNet2,
+            Mode = Mode.OrEveryday(),
             MonitorVolume = Math.Clamp(MonitorVolume, 0f, 1f),
             TargetLatencyMilliseconds = Math.Clamp(TargetLatencyMilliseconds, 20, 100),
             Theme = Enum.IsDefined(Theme) ? Theme : AppTheme.System,
@@ -259,6 +253,72 @@ public sealed record AppSettings
             Profiles = profiles
         };
     }
+
+    /// <summary>
+    /// Settings from before Game, Everyday and Meeting. Everyone gets the AI cleaner, and the
+    /// gate goes off: it was there for the noise the old cleaner left, and it could clip words.
+    /// </summary>
+    private AppSettings WithModes()
+    {
+        var profiles = (Profiles ?? [])
+            .Where(profile => profile is not null && !IsUnusedStarter(profile))
+            .Select(profile => profile with
+            {
+                Mode = IsNamed(profile, "gaming") ? SoundMode.Game : SoundMode.Everyday,
+                StudioVoice = true,
+                VoiceGateEnabled = false,
+                AutoGainEnabled = profile.AutoGainEnabled || !HasOwnLevels(profile.InputGain, profile.OutputGain)
+            })
+            .ToArray();
+
+        return this with
+        {
+            Mode = profiles.FirstOrDefault(profile => IsActive(profile))?.Mode ?? SoundMode.Everyday,
+            StudioVoice = true,
+            VoiceGateEnabled = false,
+            AutoGainEnabled = AutoGainEnabled || !HasOwnLevels(InputGain, OutputGain),
+            Profiles = profiles
+        };
+    }
+
+    private static bool HasOwnLevels(float inputGain, float outputGain) =>
+        Math.Abs(inputGain - 1f) > 0.001f || Math.Abs(outputGain - 1f) > 0.001f;
+
+    private bool IsActive(AudioProfile profile) =>
+        string.Equals(profile.Id, ActiveProfileId, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The profile a starter name or its preset button made.</summary>
+    private static bool IsNamed(AudioProfile profile, string id) =>
+        string.Equals(profile.Id, id, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(profile.Id, "preset-" + id, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Every install used to come with Balanced, Meeting and Gaming. The last two would now
+    /// share their name with a mode that does something else, so the ones nobody changed, uses
+    /// or points a program at go away.
+    /// </summary>
+    private bool IsUnusedStarter(AudioProfile profile) =>
+        !IsActive(profile)
+        && !(AutoProfileRules ?? []).Any(rule => string.Equals(rule?.ProfileId, profile.Id, StringComparison.OrdinalIgnoreCase))
+        && Starters.Contains(profile with { InputDeviceId = null, OutputDeviceId = null, EchoReferenceDeviceId = null });
+
+    private static readonly AudioProfile[] Starters =
+    [
+        Starter("balanced", "Balanced", 0.55f, 250, false),
+        Starter("meeting", "Meeting", 0.42f, 400, true) with { AutoGainEnabled = true },
+        Starter("gaming", "Gaming", 0.68f, 160, true)
+    ];
+
+    private static AudioProfile Starter(string id, string name, float threshold, int hold, bool highPass) => new()
+    {
+        Id = id,
+        Name = name,
+        VoiceGateEnabled = true,
+        VoiceThreshold = threshold,
+        VoiceHoldMilliseconds = hold,
+        HighPassEnabled = highPass,
+        AutoGainEnabled = false
+    };
 
     /// <summary>
     /// Keeps one profile for every name. The one you are using stays, so what you hear does

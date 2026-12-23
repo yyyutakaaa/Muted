@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Muted.App.Infrastructure;
 using Muted.Audio.Windows.Speech;
 using Muted.Core.Audio;
@@ -9,9 +8,8 @@ namespace Muted.App.ViewModels;
 
 /// <summary>
 /// "Tune to my voice": a short guided calibration that picks the settings and learns
-/// your voice, and an optional automatic mode that keeps the boost and the gate right
-/// while you talk. Speech recognition follows what you read, so each step ends when you
-/// are done instead of after a fixed time.
+/// your voice. Speech recognition follows what you read, so each step ends when you are
+/// done instead of after a fixed time.
 /// </summary>
 internal sealed partial class MainViewModel
 {
@@ -22,8 +20,6 @@ internal sealed partial class MainViewModel
     // Three seconds of speech per embedding; a voice profile needs at least one.
     private const int EnrollmentChunkSamples = 3 * SpeakerFeatures.SampleRate;
 
-    private readonly AutoTuner _autoTuner = new();
-    private readonly Stopwatch _tuningClock = Stopwatch.StartNew();
     private CalibrationRecorder? _calibrationRecorder;
     private CalibrationFlow? _calibrationFlow;
     private CancellationTokenSource? _listenCancellation;
@@ -32,13 +28,10 @@ internal sealed partial class MainViewModel
     private bool _voiceUndoPending;
     private bool _isCalibrating;
     private bool _hasCalibrationResult;
-    private bool _autoTuneEnabled;
-    private bool _isAutoTuning;
     private double _calibrationProgress;
     private string _calibrationPrompt = string.Empty;
     private string _calibrationResultText = string.Empty;
     private string _calibrationIntro = "Takes about 20 seconds: stay quiet, read a sentence aloud, then say one thing loudly. Muted moves on as soon as you are done, and learns your voice on the way.";
-    private string _autoTuneStatusText = "Off";
 
     public RelayCommand StartCalibrationCommand { get; private set; } = null!;
     public RelayCommand CancelCalibrationCommand { get; private set; } = null!;
@@ -93,40 +86,11 @@ internal sealed partial class MainViewModel
         private set => SetProperty(ref _calibrationIntro, value);
     }
 
-    /// <summary>Keeps the boost and the gate right while you talk. Never touches the shout guard.</summary>
-    public bool AutoTuneEnabled
-    {
-        get => _autoTuneEnabled;
-        set
-        {
-            if (!SetProperty(ref _autoTuneEnabled, value))
-            {
-                return;
-            }
-
-            if (value)
-            {
-                ResetAutoTuneBaseline();
-            }
-            else
-            {
-                _autoTuner.Stop();
-            }
-
-            UpdateAutoTuneStatus();
-            QueueSave();
-        }
-    }
-
-    public string AutoTuneStatusText
-    {
-        get => _autoTuneStatusText;
-        private set => SetProperty(ref _autoTuneStatusText, value);
-    }
-
     private void InitializeTuning()
     {
-        StartCalibrationCommand = new(StartCalibration, () => IsRunning && !IsCalibrating && !IsRecording && !ClipBusy);
+        StartCalibrationCommand = new(
+            StartCalibration,
+            () => IsRunning && TuningModels.IsInstalled && !IsCalibrating && !IsRecordingVoice && !IsRecording && !ClipBusy);
         CancelCalibrationCommand = new(() => CancelCalibration("Calibration cancelled."), () => IsCalibrating);
         KeepCalibrationCommand = new(KeepCalibration, () => HasCalibrationResult);
         UndoCalibrationCommand = new(UndoCalibration, () => HasCalibrationResult && (_calibrationUndo is not null || _voiceUndoPending));
@@ -138,6 +102,7 @@ internal sealed partial class MainViewModel
         CancelCalibrationCommand?.RaiseCanExecuteChanged();
         KeepCalibrationCommand?.RaiseCanExecuteChanged();
         UndoCalibrationCommand?.RaiseCanExecuteChanged();
+        RefreshVoiceRecordingCommands();
     }
 
     private void TuningEngineChanged()
@@ -147,82 +112,20 @@ internal sealed partial class MainViewModel
             CancelCalibration("Calibration stopped because audio stopped.");
         }
 
-        if (IsRunning && AutoTuneEnabled)
+        if (!IsRunning)
         {
-            ResetAutoTuneBaseline();
+            StopRecordingVoice("Stopped, because Muted stopped.");
         }
 
-        UpdateAutoTuneStatus();
         RefreshTuningCommands();
     }
 
-    private void TuningTick(AudioMetrics metrics)
+    private void TuningTick()
     {
+        AdvanceVoiceRecording();
         if (IsCalibrating)
         {
             AdvanceCalibration();
-            return;
-        }
-
-        // Studio Voice only removes noise; it never moves a control for you.
-        if (StudioVoice || !AutoTuneEnabled || !IsRunning)
-        {
-            return;
-        }
-
-        var step = _autoTuner.Update(
-            _tuningClock.Elapsed.TotalSeconds,
-            metrics.TrackedSpeechDb,
-            metrics.TrackedQuietProbability,
-            metrics.TrackedSpeechFrames,
-            (float)InputGain,
-            (float)VoiceSensitivity);
-        if (step is not { } change)
-        {
-            return;
-        }
-
-        _isAutoTuning = true;
-        try
-        {
-            InputGain = change.InputGain;
-            VoiceSensitivity = change.VoiceThreshold;
-        }
-        finally
-        {
-            _isAutoTuning = false;
-        }
-
-        AutoTuneStatusText = $"{DateTime.Now:HH:mm} · {change.Reason}";
-    }
-
-    private void ResetAutoTuneBaseline()
-    {
-        if (!AutoTuneEnabled || _isAutoTuning)
-        {
-            return;
-        }
-
-        _autoTuner.Reset(
-            (float)InputGain,
-            (float)VoiceSensitivity,
-            _engine.Metrics.TrackedSpeechFrames,
-            _tuningClock.Elapsed.TotalSeconds);
-    }
-
-    private void UpdateAutoTuneStatus()
-    {
-        if (!AutoTuneEnabled)
-        {
-            AutoTuneStatusText = "Off";
-        }
-        else if (!IsRunning)
-        {
-            AutoTuneStatusText = "Waiting for audio";
-        }
-        else if (!AutoTuneStatusText.Contains('·'))
-        {
-            AutoTuneStatusText = "Listening. Small changes appear here.";
         }
     }
 
@@ -415,7 +318,7 @@ internal sealed partial class MainViewModel
         var after = TuningSnapshot.Capture(this);
         _calibrationUndo = before;
         CalibrationResultText = DescribeCalibration(measurement, recommendation, before, after);
-        CalibrationIntro = "Applied, you are hearing it now. Keep it, or undo to go back.";
+        CalibrationIntro = "Applied. Keep it, or undo to go back.";
         HasCalibrationResult = true;
         LearnVoice(recording, flow.ReadingStartFrame);
     }
@@ -494,27 +397,19 @@ internal sealed partial class MainViewModel
 
     private void ApplyRecommendation(VoiceRecommendation recommendation)
     {
-        _isAutoTuning = true;
-        try
-        {
-            InputGain = recommendation.InputGain;
+        InputGain = recommendation.InputGain;
 
-            // Automatic level already evens out the volume after the noise removal, so
-            // the make-up stays out of its way.
-            OutputGain = AutoGainEnabled ? 1.0 : recommendation.OutputGain;
-            VoiceSensitivity = recommendation.VoiceThreshold;
-            HighPassEnabled = true;
-            HighPassFrequency = recommendation.HighPassFrequency;
-            ShoutThresholdDb = Math.Round(recommendation.ShoutThresholdDb);
-            Warmth = recommendation.Warmth;
-            Proximity = recommendation.Proximity;
-            Smoothness = recommendation.Smoothness;
-            Compression = recommendation.Compression;
-        }
-        finally
-        {
-            _isAutoTuning = false;
-        }
+        // Automatic loudness already evens out the volume after the noise removal, so the
+        // make-up stays out of its way.
+        OutputGain = AutoGainEnabled ? 1.0 : recommendation.OutputGain;
+        VoiceSensitivity = recommendation.VoiceThreshold;
+        HighPassEnabled = true;
+        HighPassFrequency = recommendation.HighPassFrequency;
+        ShoutThresholdDb = Math.Round(recommendation.ShoutThresholdDb);
+        Warmth = recommendation.Warmth;
+        Proximity = recommendation.Proximity;
+        Smoothness = recommendation.Smoothness;
+        Compression = recommendation.Compression;
     }
 
     private void KeepCalibration()
@@ -524,22 +419,13 @@ internal sealed partial class MainViewModel
         _voiceUndoPending = false;
         HasCalibrationResult = false;
         CalibrationIntro = "Saved. Run it again whenever your setup changes.";
-        ResetAutoTuneBaseline();
     }
 
     private void UndoCalibration()
     {
         if (_calibrationUndo is { } previous)
         {
-            _isAutoTuning = true;
-            try
-            {
-                previous.Restore(this);
-            }
-            finally
-            {
-                _isAutoTuning = false;
-            }
+            previous.Restore(this);
         }
 
         if (_voiceUndoPending)
@@ -552,7 +438,6 @@ internal sealed partial class MainViewModel
         _voiceUndoPending = false;
         HasCalibrationResult = false;
         CalibrationIntro = "Back to your previous settings.";
-        ResetAutoTuneBaseline();
     }
 
     private string DescribeCalibration(
@@ -566,7 +451,7 @@ internal sealed partial class MainViewModel
         lines.Add($"Your voice: {pitch}, speech {measurement.SpeechLevelDb:0} dB, room {measurement.NoiseFloorDb:0} dB.");
         lines.Add($"Microphone boost: {FormatGain(before.InputGain)} → {FormatGain(after.InputGain)}");
         lines.Add(AutoGainEnabled
-            ? "Voice level: left to Automatic level."
+            ? "Voice level: left to automatic loudness."
             : $"Voice level, after the noise removal: {FormatGain(before.OutputGain)} → {FormatGain(after.OutputGain)}");
         lines.Add($"Voice gate: {before.VoiceThreshold:0.00} → {after.VoiceThreshold:0.00}");
         lines.Add($"High-pass: {(before.HighPassEnabled ? $"{before.HighPassFrequency:0} Hz" : "off")} → {after.HighPassFrequency:0} Hz");
@@ -574,7 +459,7 @@ internal sealed partial class MainViewModel
                   (ShoutGuardEnabled ? string.Empty : " (switch Shout guard on to use it)"));
         lines.Add($"Warm voice: warmth {FormatAmount(after.Warmth)}, proximity {FormatAmount(after.Proximity)}, " +
                   $"smoothness {FormatAmount(after.Smoothness)}, compression {FormatAmount(after.Compression)}" +
-                  (VoiceCharacterEnabled ? string.Empty : " (switch Warm radio voice on to hear it)"));
+                  (VoiceCharacterEnabled ? string.Empty : " (turn Warm voice up to hear it)"));
         lines.AddRange(recommendation.Notes);
         return string.Join("\n", lines);
     }

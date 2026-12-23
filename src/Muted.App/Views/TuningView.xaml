@@ -1,0 +1,42 @@
+<UserControl x:Class="Muted.App.Views.TuningView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Muted.App.Controls"
+             xmlns:models="clr-namespace:Muted.App.ViewModels">
+    <StackPanel>
+        <TextBlock Text="{Binding CalibrationIntro}" Style="{StaticResource SecondStyle}" />
+
+        <!-- The speech models are a download, because not everyone does this. -->
+        <StackPanel x:Name="Download" DataContext="{Binding TuningModels}" Visibility="{Binding IsInstalled, Converter={StaticResource InverseBoolToVisibility}}" Margin="0,16,0,0">
+            <TextBlock Text="{Binding Text}" Style="{StaticResource CaptionStyle}" />
+            <ProgressBar Value="{Binding Progress, Mode=OneWay}" Margin="0,8,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Download progress" />
+            <Button Content="{Binding ActionText}" Command="{Binding StartCommand}" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" Margin="0,8,0,0" Visibility="{Binding IsBusy, Converter={StaticResource InverseBoolToVisibility}}" />
+            <Button Content="Cancel" Command="{Binding CancelCommand}" Style="{StaticResource ButtonStyle}" HorizontalAlignment="Left" Margin="0,8,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding TuningModels.IsInstalled, Converter={StaticResource BoolToVisibility}}" Margin="0,16,0,0">
+            <Button Content="Start" Command="{Binding StartCalibrationCommand}" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" ToolTip="Muted has to be running" ToolTipService.ShowOnDisabled="True" Visibility="{Binding IsCalibrating, Converter={StaticResource InverseBoolToVisibility}}" />
+            <StackPanel Visibility="{Binding IsCalibrating, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="{Binding CalibrationPrompt}" Style="{StaticResource PageTitleStyle}" AutomationProperties.LiveSetting="Polite" />
+                <ProgressBar Value="{Binding CalibrationProgress, Mode=OneWay}" Margin="0,16,0,0" AutomationProperties.Name="Progress" />
+                <Button Content="Cancel" Command="{Binding CancelCalibrationCommand}" Style="{StaticResource ButtonStyle}" HorizontalAlignment="Left" Margin="0,16,0,0" />
+            </StackPanel>
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding HasCalibrationResult, Converter={StaticResource BoolToVisibility}}">
+            <Rectangle Style="{StaticResource LineStyle}" />
+            <TextBlock Text="{Binding CalibrationResultText}" Style="{StaticResource BodyStyle}" />
+            <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                <Button Content="Keep" Command="{Binding KeepCalibrationCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" />
+                <Button Content="Undo" Command="{Binding UndoCalibrationCommand}" Style="{StaticResource ButtonStyle}" />
+            </StackPanel>
+        </StackPanel>
+
+        <StackPanel Visibility="{Binding HasVoiceProfile, Converter={StaticResource BoolToVisibility}}">
+            <Rectangle Style="{StaticResource LineStyle}" />
+            <controls:SettingRow Margin="0" Title="Your voice" Description="Muted keeps a few numbers that describe your voice, and for Meeting a short recording. Both stay on this PC.">
+                <Button Content="Forget my voice" Command="{Binding ForgetVoiceCommand}" Style="{StaticResource ButtonStyle}" />
+            </controls:SettingRow>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

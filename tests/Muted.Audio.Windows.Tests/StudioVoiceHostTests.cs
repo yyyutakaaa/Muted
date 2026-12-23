@@ -153,6 +153,7 @@ public sealed class StudioVoiceHostTests
         });
 
         host.Request(StudioModel.DpdfNet8);
+        Assert.True(SpinWait.SpinUntil(() => host.Error is not null, 10_000));
         var output = new float[Frame];
         for (var frame = 0; frame < 100; frame++)
         {

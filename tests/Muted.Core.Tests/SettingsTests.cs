@@ -6,62 +6,26 @@ namespace Muted.Core.Tests;
 public sealed class SettingsTests
 {
     [Fact]
-    public void StudioVoice_IsOffByDefaultAndSurvivesSaving()
+    public void StudioVoice_CanBeSwitchedOffAndStaysOff()
     {
-        Assert.False(new AppSettings().StudioVoice);
-        Assert.False(new SuppressionOptions().StudioVoice);
+        var json = System.Text.Json.JsonSerializer.Serialize(new AppSettings { StudioVoice = false });
 
-        var json = System.Text.Json.JsonSerializer.Serialize(new AppSettings { StudioVoice = true });
-        var loaded = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(json)!.Normalize();
-
-        Assert.True(loaded.StudioVoice);
-        Assert.True(new SuppressionOptions(StudioVoice: true).Normalize().StudioVoice);
+        Assert.False(System.Text.Json.JsonSerializer.Deserialize<AppSettings>(json)!.Normalize().StudioVoice);
     }
 
     [Fact]
-    public void StudioModel_SurvivesSavingAndDefaultsToBalanced()
-    {
-        Assert.Equal(StudioModel.DpdfNet2, new AppSettings().StudioModel);
-        Assert.Equal(StudioModel.DpdfNet2, new SuppressionOptions().Normalize().StudioModel);
-
-        var json = System.Text.Json.JsonSerializer.Serialize(new AppSettings
-        {
-            StudioVoice = true,
-            StudioModel = StudioModel.DpdfNet8
-        });
-        var loaded = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(json)!.Normalize();
-
-        Assert.Equal(StudioModel.DpdfNet8, loaded.StudioModel);
-        Assert.Equal(StudioModel.DpdfNet8, new SuppressionOptions(StudioModel: StudioModel.DpdfNet8).Normalize().StudioModel);
-    }
-
-    [Fact]
-    public void UnknownModelFallsBackInsteadOfThrowing()
-    {
-        Assert.Equal(StudioModel.DpdfNet2, new AppSettings { StudioModel = (StudioModel)99 }.Normalize().StudioModel);
+    public void UnknownModelFallsBackInsteadOfThrowing() =>
         Assert.Equal(StudioModel.DpdfNet2, new SuppressionOptions(StudioModel: (StudioModel)99).Normalize().StudioModel);
-    }
 
     [Fact]
-    public void ClassicIsGone_AndItsUsersGetBalanced()
+    public void FieldsMutedNoLongerHas_AreIgnored()
     {
-        // Classic was model 0 in the settings file.
+        // The model, the step-down switch, the limiter switch and an old tuning mode.
         var loaded = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(
-            "{\"SchemaVersion\":7,\"StudioVoice\":true,\"StudioModel\":0}")!.Normalize();
-
-        Assert.Equal(StudioModel.DpdfNet2, loaded.StudioModel);
-        Assert.True(loaded.StudioVoice);
-    }
-
-    [Fact]
-    public void SettingsFromTheRemovedTuningSwitchStillLoad()
-    {
-        // An earlier build saved a TuningMode; it is gone now and must simply be ignored.
-        var loaded = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(
-            "{\"StudioVoice\":true,\"StudioModel\":1,\"TuningMode\":1,\"InputGain\":1.2}")!.Normalize();
+            "{\"SchemaVersion\":7,\"StudioVoice\":true,\"StudioModel\":0,\"StudioAutoStepDown\":false," +
+            "\"LimiterEnabled\":false,\"TuningMode\":1,\"InputGain\":1.2}")!.Normalize();
 
         Assert.True(loaded.StudioVoice);
-        Assert.Equal(StudioModel.DpdfNet2, loaded.StudioModel);
         Assert.Equal(1.2f, loaded.InputGain);
     }
 
@@ -137,7 +101,7 @@ public sealed class SettingsTests
     [Fact]
     public void Normalize_LeavesDistinctProfilesAlone()
     {
-        var profiles = AudioProfile.CreateDefaults();
+        AudioProfile[] profiles = [Profile("a", "One"), Profile("b", "Two"), Profile("c", "Three")];
         var settings = new AppSettings { Profiles = profiles }.Normalize();
 
         Assert.Equal(profiles.Select(p => p.Id), settings.Profiles.Select(p => p.Id));
@@ -173,21 +137,20 @@ public sealed class SettingsTests
             OutputDeviceId = "cable",
             SuppressionEnabled = false,
             WetMix = 0.35f,
-            VoiceGateEnabled = false,
+            VoiceGateEnabled = true,
             VoiceThreshold = 0.72f,
             VoiceHoldMilliseconds = 600
         };
 
         var normalized = settings.Normalize();
 
-        Assert.Equal(3, normalized.Profiles.Count);
-        Assert.Equal("balanced", normalized.ActiveProfileId);
-        var current = normalized.Profiles[0];
+        var current = Assert.Single(normalized.Profiles);
+        Assert.Equal(current.Id, normalized.ActiveProfileId);
         Assert.Equal("microphone", current.InputDeviceId);
         Assert.Equal("cable", current.OutputDeviceId);
         Assert.False(current.SuppressionEnabled);
         Assert.Equal(0.35f, current.WetMix);
-        Assert.False(current.VoiceGateEnabled);
+        Assert.True(current.VoiceGateEnabled);
         Assert.Equal(0.72f, current.VoiceThreshold);
         Assert.Equal(600, current.VoiceHoldMilliseconds);
     }
@@ -265,8 +228,7 @@ public sealed class SettingsTests
             InputGain = 2f,
             HighPassEnabled = true,
             HighPassFrequency = 120f,
-            LimiterEnabled = false,
-            AutoGainEnabled = true,
+            AutoGainEnabled = false,
             AutoGainTargetDb = -12f
         };
 
@@ -275,8 +237,7 @@ public sealed class SettingsTests
         Assert.Equal(2f, profile.InputGain);
         Assert.True(profile.HighPassEnabled);
         Assert.Equal(120f, profile.HighPassFrequency);
-        Assert.False(profile.LimiterEnabled);
-        Assert.True(profile.AutoGainEnabled);
+        Assert.False(profile.AutoGainEnabled);
         Assert.Equal(-12f, profile.AutoGainTargetDb);
     }
 

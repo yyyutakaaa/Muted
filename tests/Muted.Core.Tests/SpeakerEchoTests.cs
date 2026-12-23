@@ -32,18 +32,16 @@ public sealed class SpeakerEchoTests
     }
 
     [Fact]
-    public void TheMeetingPresetSaysWhatItDidAboutEcho()
+    public void TheEchoSwitchSaysWhetherYouNeedIt()
     {
-        Assert.Equal(
-            "Meeting preset applied. It removes the sound of Speakers (Realtek(R) Audio) from your microphone. " +
-            "If you hear the call somewhere else, pick that under Advanced, Processing.",
-            SpeakerEcho.MeetingStatus(Output("Speakers (Realtek(R) Audio)")));
-        Assert.Equal(
-            "Meeting preset applied. Echo cancellation is off, because Headphones (USB) does not reach your microphone.",
-            SpeakerEcho.MeetingStatus(Output("Headphones (USB)", isHeadphones: true)));
-        Assert.Equal(
-            "Meeting preset applied. Echo cancellation is off, because there are no speakers to listen to.",
-            SpeakerEcho.MeetingStatus(null));
+        var speakers = Output("Speakers (Realtek(R) Audio)");
+        var headphones = Output("Headphones (USB)", isHeadphones: true);
+
+        Assert.Equal("Turn this on when you hear others through speakers, so they do not hear themselves.", SpeakerEcho.Hint(speakers, enabled: false));
+        Assert.Equal("Takes the sound of Speakers (Realtek(R) Audio) out of your microphone.", SpeakerEcho.Hint(speakers, enabled: true));
+        Assert.Equal("Not needed: you listen on headphones, and your microphone does not hear those.", SpeakerEcho.Hint(headphones, enabled: false));
+        Assert.Equal("Not needed: you listen on headphones, and your microphone does not hear those.", SpeakerEcho.Hint(headphones, enabled: true));
+        Assert.Equal("There are no speakers to listen to.", SpeakerEcho.Hint(null, enabled: true));
     }
 
     private static AudioDeviceInfo Output(string name, bool isHeadphones = false) =>

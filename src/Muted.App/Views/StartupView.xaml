@@ -1,0 +1,28 @@
+<UserControl x:Class="Muted.App.Views.StartupView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Muted.App.Controls"
+             xmlns:models="clr-namespace:Muted.App.ViewModels">
+    <StackPanel>
+        <controls:SettingRow Margin="0" Title="Start with Windows">
+            <CheckBox IsChecked="{Binding StartWithWindows}" AutomationProperties.Name="Start with Windows" />
+        </controls:SettingRow>
+        <controls:SettingRow Title="Start without a window" Description="Muted only shows up in the tray, next to the clock.">
+            <CheckBox IsChecked="{Binding StartMinimized}" AutomationProperties.Name="Start without a window" />
+        </controls:SettingRow>
+        <controls:SettingRow Title="Start muted" Description="Nobody hears you until you unmute.">
+            <CheckBox IsChecked="{Binding StartMuted}" AutomationProperties.Name="Start muted" />
+        </controls:SettingRow>
+        <controls:SettingRow Title="Keep running when I close the window" Description="Muted goes on in the tray.">
+            <CheckBox IsChecked="{Binding MinimizeToTray}" AutomationProperties.Name="Keep running when I close the window" />
+        </controls:SettingRow>
+        <Rectangle Style="{StaticResource LineStyle}" />
+        <controls:SettingRow Margin="0" Title="Small window" Description="A panel that stays on top, with the sound you send and a mute button.">
+            <CheckBox IsChecked="{Binding CompactMode}" AutomationProperties.Name="Small window" />
+        </controls:SettingRow>
+        <Rectangle Style="{StaticResource LineStyle}" />
+        <controls:SettingRow Margin="0" Title="Quit Muted" Description="Stops cleaning your microphone. Also in the tray menu.">
+            <Button Content="Quit" Style="{StaticResource ButtonStyle}" Click="Quit_OnClick" AutomationProperties.Name="Quit Muted" />
+        </controls:SettingRow>
+    </StackPanel>
+</UserControl>

@@ -1,97 +1,26 @@
-<?xml version="1.0" ?>
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework" x:Class="Muted.App.MainWindow" Title="Muted" Icon="pack://siteoforigin:,,,/icon.ico" Width="780" Height="880" MinWidth="480" MinHeight="540" WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="NoResize" Background="{DynamicResource BackgroundBrush}" Foreground="{DynamicResource TextBrush}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14">
-    <shell:WindowChrome.WindowChrome>
-        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="0" CornerRadius="16" GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
-    </shell:WindowChrome.WindowChrome>
-    <Window.Resources>
-        <Style x:Key="PageIconToggleStyle" TargetType="ToggleButton">
-            <Setter Property="Width" Value="42"/>
-            <Setter Property="Height" Value="42"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-            <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ToggleButton">
-                        <Grid Background="Transparent" RenderTransformOrigin="0.5,0.5">
-                            <Grid.RenderTransform>
-                                <ScaleTransform x:Name="IconScale"/>
-                            </Grid.RenderTransform>
-                            <Border x:Name="HoverTint" Background="{DynamicResource TextBrush}" CornerRadius="10" Opacity="0"/>
-                            <Border x:Name="ActiveTint" Background="{DynamicResource AccentSoftBrush}" CornerRadius="10" Opacity="0"/>
-                            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Trigger.EnterActions>
-                                    <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="HoverTint" Storyboard.TargetProperty="Opacity" To="0.07" Duration="0:0:0.14"/></Storyboard></BeginStoryboard>
-                                </Trigger.EnterActions>
-                                <Trigger.ExitActions>
-                                    <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="HoverTint" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.22"/></Storyboard></BeginStoryboard>
-                                </Trigger.ExitActions>
-                            </Trigger>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
-                                <Trigger.EnterActions>
-                                    <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="ActiveTint" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.18"/></Storyboard></BeginStoryboard>
-                                </Trigger.EnterActions>
-                                <Trigger.ExitActions>
-                                    <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="ActiveTint" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.14"/></Storyboard></BeginStoryboard>
-                                </Trigger.ExitActions>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Trigger.EnterActions>
-                                    <BeginStoryboard><Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="IconScale" Storyboard.TargetProperty="ScaleX" To="0.9" Duration="0:0:0.08"/>
-                                        <DoubleAnimation Storyboard.TargetName="IconScale" Storyboard.TargetProperty="ScaleY" To="0.9" Duration="0:0:0.08"/>
-                                    </Storyboard></BeginStoryboard>
-                                </Trigger.EnterActions>
-                                <Trigger.ExitActions>
-                                    <BeginStoryboard><Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="IconScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.26"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction></DoubleAnimation>
-                                        <DoubleAnimation Storyboard.TargetName="IconScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.26"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction></DoubleAnimation>
-                                    </Storyboard></BeginStoryboard>
-                                </Trigger.ExitActions>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-    </Window.Resources>
-    <Border Background="{DynamicResource BackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="16">
-        <Grid>
-        <Grid Margin="28,16,28,24">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="48"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
-            <Grid Background="Transparent" MouseLeftButtonDown="TitleBar_OnMouseLeftButtonDown">
-                <!-- The logo is the way home from any page; right-click it for the window menu. -->
-                <Button HorizontalAlignment="Left" VerticalAlignment="Center" Style="{StaticResource TextButtonStyle}" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" Padding="4"
-                        Click="Logo_OnClick" MouseRightButtonUp="Logo_OnRightClick"
-                        ToolTip="Home (Esc). Right-click for the window menu; drag here to move."
-                        AutomationProperties.Name="Home">
-                    <TextBlock FontSize="24" FontWeight="SemiBold"><Run Text="muted"/><Run Text="." Foreground="{DynamicResource AccentBrush}"/></TextBlock>
-                </Button>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button Content="&#xE921;" FontFamily="Segoe MDL2 Assets" FontSize="16" Width="42" Height="42" Style="{StaticResource TextButtonStyle}" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" Padding="0" Click="Minimize_OnClick" ToolTip="Minimize Muted to the taskbar or system tray" AutomationProperties.Name="Minimize window" Margin="0,0,8,0"/>
-                    <ToggleButton Style="{StaticResource PageIconToggleStyle}" IsChecked="{Binding IsAdvancedPageOpen}" ToolTip="Advanced: how you sound" AutomationProperties.Name="Advanced" Margin="0,0,8,0">
-                        <Path Data="M1,3 H19 M1,10 H19 M1,17 H19 M14,1 V5 M6,8 V12 M12,15 V19" VerticalAlignment="Center" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
-                    </ToggleButton>
-                    <ToggleButton Style="{StaticResource PageIconToggleStyle}" IsChecked="{Binding IsSettingsPageOpen}" ToolTip="Settings: devices and the app itself" AutomationProperties.Name="Settings">
-                        <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="18" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}"/>
-                    </ToggleButton>
-                    <Button Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="14" Width="42" Height="42" Style="{StaticResource TextButtonStyle}" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" Padding="0" Click="Close_OnClick" ToolTip="Close the window. With Minimize to tray on, Muted keeps running in the tray." AutomationProperties.Name="Close window" Margin="8,0,0,0"/>
-                </StackPanel>
+<Window x:Class="Muted.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Muted"
+        Icon="pack://siteoforigin:,,,/icon.ico"
+        Width="576" Height="680"
+        MinWidth="400" MinHeight="420"
+        WindowStartupLocation="CenterScreen"
+        Style="{StaticResource {x:Type Window}}">
+    <!-- Windows draws the title bar, so snapping, double-clicking and the keyboard all work
+         the way they do everywhere else. -->
+    <DockPanel>
+        <DockPanel x:Name="PageHeader" DockPanel.Dock="Top" Margin="16,12,24,0" LastChildFill="True" Visibility="{Binding IsHomePage, Converter={StaticResource InverseBoolToVisibility}}">
+            <Button x:Name="BackButton" Command="{Binding GoBackCommand}" Style="{StaticResource ButtonStyle}" BorderThickness="0" Width="32" Padding="0" Margin="0,0,4,0" ToolTip="Back (Esc)" AutomationProperties.Name="Back">
+                <Path Data="M5,0 L0,5 L5,10" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" />
+            </Button>
+            <TextBlock Text="{Binding PageTitle}" Style="{StaticResource PageTitleStyle}" VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level1" />
+        </DockPanel>
+        <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <!-- At least as tall as the window, so Home can keep its buttons at the bottom. -->
+            <Grid MinHeight="{Binding ViewportHeight, ElementName=PageScroll}">
+                <ContentControl x:Name="PageHost" Margin="24,20,24,24" MaxWidth="640" Focusable="False" />
             </Grid>
-            <ScrollViewer x:Name="PageScroll" Grid.Row="1" VerticalScrollBarVisibility="Visible" HorizontalContentAlignment="Stretch" Padding="0,0,8,0">
-                <ContentControl x:Name="PageHost" HorizontalContentAlignment="Stretch"/>
-            </ScrollViewer>
-        </Grid>
-        <TextBlock x:Name="VersionLabel" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,4" FontSize="11" LineHeight="13" TextAlignment="Right" IsHitTestVisible="False" Style="{StaticResource CaptionStyle}" AutomationProperties.Name="Muted version"/>
-        </Grid>
-    </Border>
+        </ScrollViewer>
+    </DockPanel>
 </Window>

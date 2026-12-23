@@ -1,0 +1,19 @@
+<UserControl x:Class="Muted.App.Views.UpdatesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Muted.App.Controls"
+             xmlns:models="clr-namespace:Muted.App.ViewModels">
+    <StackPanel>
+        <controls:SettingRow Margin="0" Title="New versions" Description="{Binding UpdateStatusText}">
+            <Button Content="Check now" Command="{Binding CheckForUpdatesCommand}" Style="{StaticResource ButtonStyle}" />
+        </controls:SettingRow>
+        <controls:SettingRow Title="Which versions" Description="Beta gets new things first, and now and then a new bug. An installed copy updates itself; the ZIP version does not." Stacked="True">
+            <Border Style="{StaticResource SegmentFrameStyle}" HorizontalAlignment="Left">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton GroupName="Channel" Content="Stable" Width="104" Style="{StaticResource FirstSegmentStyle}" IsChecked="{Binding UpdateChannel, Converter={StaticResource EnumToBoolean}, ConverterParameter=Stable}" />
+                    <RadioButton GroupName="Channel" Content="Beta" Width="104" Style="{StaticResource LastSegmentStyle}" IsChecked="{Binding UpdateChannel, Converter={StaticResource EnumToBoolean}, ConverterParameter=Beta}" />
+                </StackPanel>
+            </Border>
+        </controls:SettingRow>
+    </StackPanel>
+</UserControl>

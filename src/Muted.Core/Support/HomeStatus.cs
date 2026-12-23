@@ -6,6 +6,7 @@ namespace Muted.Core.Support;
 /// <param name="WaitsForPushToTalk">Muted only because the push-to-talk key is up.</param>
 /// <param name="RemovesNoise">False when noise removal is switched off.</param>
 /// <param name="BusyText">What starting or stopping is called.</param>
+/// <param name="Listeners">The apps that record from the cable; null while that is not known.</param>
 public readonly record struct HomeState(
     bool IsRunning = false,
     bool IsRecovering = false,
@@ -15,7 +16,8 @@ public readonly record struct HomeState(
     bool IsMuted = false,
     bool WaitsForPushToTalk = false,
     bool RemovesNoise = false,
-    string BusyText = "");
+    string BusyText = "",
+    IReadOnlyList<string>? Listeners = null);
 
 /// <summary>The headline of the home screen and the short line under it.</summary>
 public static class HomeStatus
@@ -25,7 +27,7 @@ public static class HomeStatus
         { IsRecovering: true } => "Reconnecting…",
         { IsRunning: true, IsMuted: true } => "Your mic is muted",
         { IsRunning: true, RemovesNoise: false } => "Noise removal is off",
-        { IsRunning: true } => "Cleaning your mic",
+        { IsRunning: true } => "Your voice is clean",
         { IsBusy: true } => state.BusyText,
         { HasError: true } => "Couldn't start",
         { IsReady: false } => "Choose your devices",
@@ -39,6 +41,20 @@ public static class HomeStatus
         { IsRunning: true, IsMuted: true, WaitsForPushToTalk: true } => "Hold your push-to-talk key to talk",
         { IsRunning: true, IsMuted: true } => "Nobody hears you",
         { IsRunning: true, RemovesNoise: false } => "Your microphone goes out as it is",
+        { IsRunning: true, Listeners: { } listeners } => Listening(listeners),
+        { IsRunning: false, IsBusy: false, HasError: false, IsReady: true } => "Your call app hears nothing",
         _ => ""
+    };
+
+    /// <summary>Everything runs, but no app picked the cable as its microphone.</summary>
+    public static bool OffersListeningHelp(HomeState state) =>
+        state is { IsRunning: true, IsRecovering: false, IsMuted: false, RemovesNoise: true, Listeners.Count: 0 };
+
+    private static string Listening(IReadOnlyList<string> apps) => apps.Count switch
+    {
+        0 => "No app is listening yet",
+        1 => $"{apps[0]} is listening",
+        2 => $"{apps[0]} and {apps[1]} are listening",
+        _ => $"{apps[0]}, {apps[1]} and {apps.Count - 2} more are listening"
     };
 }

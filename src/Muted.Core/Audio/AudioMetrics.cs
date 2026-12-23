@@ -20,10 +20,7 @@ public readonly record struct AudioMetrics(
     float CompressorReductionDb = 0f,
     bool ShoutGuardEngaged = false,
     long ShoutGuardTriggers = 0,
-    float TrackedSpeechDb = -100f,
-    float TrackedNoiseDb = -100f,
-    float TrackedQuietProbability = 0f,
-    long TrackedSpeechFrames = 0)
+    float SentSpeechDb = float.NaN)
 {
-    public static AudioMetrics Empty => new();
+    public static AudioMetrics Empty => new() { SentSpeechDb = float.NaN };
 }

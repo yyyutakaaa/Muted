@@ -1,0 +1,35 @@
+<UserControl x:Class="Muted.App.Views.CallAppView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Muted.App.Controls"
+             xmlns:models="clr-namespace:Muted.App.ViewModels">
+    <StackPanel>
+        <TextBlock Text="1. A virtual cable" Style="{StaticResource SectionStyle}" />
+        <TextBlock Text="{Binding SetupCableText}" Style="{StaticResource SecondStyle}" Margin="0,4,0,0" Visibility="{Binding NeedsVirtualCableSetup, Converter={StaticResource InverseBoolToVisibility}}" />
+        <StackPanel x:Name="CablePanel" DataContext="{Binding CableSetup}" Visibility="{Binding DataContext.NeedsVirtualCableSetup, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="{Binding Text}" Style="{StaticResource SecondStyle}" Margin="0,4,0,0" AutomationProperties.LiveSetting="Polite" />
+            <TextBlock Text="{Binding Problem}" Style="{StaticResource WarningTextStyle}" Margin="0,6,0,0" Visibility="{Binding Problem, Converter={StaticResource TextToVisibility}}" AutomationProperties.LiveSetting="Polite" />
+            <WrapPanel Margin="0,12,0,0">
+                <Button Content="{Binding ActionText}" Command="{Binding ActionCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,8" Visibility="{Binding ActionText, Converter={StaticResource TextToVisibility}}" />
+                <Button Content="I already have the ZIP…" Command="{Binding PickCommand}" Style="{StaticResource ButtonStyle}" Margin="0,0,8,8" />
+                <Button Content="Scan again" Command="{Binding DataContext.RescanDevicesCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource ButtonStyle}" Margin="0,0,0,8" />
+            </WrapPanel>
+        </StackPanel>
+
+        <TextBlock Text="2. Microphone in, cable out" Style="{StaticResource SectionStyle}" Margin="0,24,0,0" />
+        <TextBlock Text="{Binding SetupRoutingText}" Style="{StaticResource SecondStyle}" Margin="0,4,0,0" />
+        <Button Content="Change devices" Style="{StaticResource LinkStyle}" Margin="0,4,0,0" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.Devices}" />
+
+        <TextBlock Text="3. Start Muted" Style="{StaticResource SectionStyle}" Margin="0,24,0,0" />
+        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+            <Button Content="{Binding ProcessingActionText}" Command="{Binding ToggleCommand}" Style="{StaticResource ButtonStyle}" MinWidth="88" />
+            <TextBlock Text="{Binding HomeHeadline}" Style="{StaticResource SecondStyle}" VerticalAlignment="Center" Margin="16,0,0,0" />
+        </StackPanel>
+
+        <TextBlock Text="4. Choose the cable in your app" Style="{StaticResource SectionStyle}" Margin="0,24,0,0" />
+        <TextBlock Text="{Binding SetupCallAppText}" Style="{StaticResource SecondStyle}" Margin="0,4,0,0" />
+        <TextBlock Text="{Binding HomeDetail}" Style="{StaticResource BodyStyle}" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite" />
+
+        <Button Content="Done" Command="{Binding FinishSetupCommand}" Style="{StaticResource ButtonStyle}" HorizontalAlignment="Left" MinWidth="88" Margin="0,24,0,0" Visibility="{Binding ShowSetupGuide, Converter={StaticResource BoolToVisibility}}" />
+    </StackPanel>
+</UserControl>

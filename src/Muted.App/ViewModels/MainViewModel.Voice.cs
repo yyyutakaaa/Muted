@@ -19,10 +19,52 @@ internal sealed partial class MainViewModel
     private string _shoutGuardStatusText = "Not running";
     private string _compressionStatusText = "0.0 dB";
 
+    /// <summary>The warm voice as one slider, 0 to 1. The five parts of it are in Expert.</summary>
+    public double WarmVoiceAmount
+    {
+        get => WarmVoice.AmountOf(BuildVoiceCharacterOptions());
+        set
+        {
+            var voice = WarmVoice.At((float)value);
+            if (voice.Enabled)
+            {
+                (_warmth, _proximity, _smoothness, _compression, _saturation) =
+                    (voice.Warmth, voice.Proximity, voice.Smoothness, voice.Compression, voice.Saturation);
+            }
+
+            // One change for the engine and one for the settings file, not six.
+            _voiceCharacterEnabled = voice.Enabled;
+            foreach (var name in WarmVoicePropertyNames)
+            {
+                OnPropertyChanged(name);
+            }
+
+            if (_initialized)
+            {
+                ApplySuppression();
+                QueueSave();
+            }
+        }
+    }
+
+    public string WarmVoiceText => WarmVoiceAmount > 0 ? FormatAmount(WarmVoiceAmount) : "Off";
+
     public bool VoiceCharacterEnabled
     {
         get => _voiceCharacterEnabled;
-        set => SetAudioProperty(ref _voiceCharacterEnabled, value);
+        set
+        {
+            if (SetAudioProperty(ref _voiceCharacterEnabled, value))
+            {
+                RaiseWarmVoiceChanged();
+            }
+        }
+    }
+
+    private void RaiseWarmVoiceChanged()
+    {
+        OnPropertyChanged(nameof(WarmVoiceAmount));
+        OnPropertyChanged(nameof(WarmVoiceText));
     }
 
     public double Warmth
@@ -33,6 +75,7 @@ internal sealed partial class MainViewModel
             if (SetAudioProperty(ref _warmth, value))
             {
                 OnPropertyChanged(nameof(WarmthText));
+                RaiseWarmVoiceChanged();
             }
         }
     }
@@ -47,6 +90,7 @@ internal sealed partial class MainViewModel
             if (SetAudioProperty(ref _proximity, value))
             {
                 OnPropertyChanged(nameof(ProximityText));
+                RaiseWarmVoiceChanged();
             }
         }
     }
@@ -61,6 +105,7 @@ internal sealed partial class MainViewModel
             if (SetAudioProperty(ref _smoothness, value))
             {
                 OnPropertyChanged(nameof(SmoothnessText));
+                RaiseWarmVoiceChanged();
             }
         }
     }
@@ -75,6 +120,7 @@ internal sealed partial class MainViewModel
             if (SetAudioProperty(ref _compression, value))
             {
                 OnPropertyChanged(nameof(CompressionText));
+                RaiseWarmVoiceChanged();
             }
         }
     }
@@ -89,6 +135,7 @@ internal sealed partial class MainViewModel
             if (SetAudioProperty(ref _saturation, value))
             {
                 OnPropertyChanged(nameof(SaturationText));
+                RaiseWarmVoiceChanged();
             }
         }
     }
@@ -159,9 +206,14 @@ internal sealed partial class MainViewModel
         _shoutGuardEnabled = settings.ShoutGuardEnabled;
         _shoutThresholdDb = settings.ShoutThresholdDb;
         _shoutGuardMode = settings.ShoutGuardMode;
-        _autoTuneEnabled = settings.AutoTuneEnabled;
-        UpdateAutoTuneStatus();
     }
+
+    private static readonly string[] WarmVoicePropertyNames =
+    [
+        nameof(WarmVoiceAmount), nameof(WarmVoiceText), nameof(VoiceCharacterEnabled), nameof(Warmth), nameof(WarmthText),
+        nameof(Proximity), nameof(ProximityText), nameof(Smoothness), nameof(SmoothnessText), nameof(Compression),
+        nameof(CompressionText), nameof(Saturation), nameof(SaturationText)
+    ];
 
     private static readonly string[] VoicePropertyNames =
     [
@@ -169,7 +221,7 @@ internal sealed partial class MainViewModel
         nameof(ProximityText), nameof(Smoothness), nameof(SmoothnessText), nameof(Compression),
         nameof(CompressionText), nameof(Saturation), nameof(SaturationText),
         nameof(ShoutGuardEnabled), nameof(ShoutThresholdDb), nameof(ShoutThresholdText),
-        nameof(ShoutGuardDucks), nameof(AutoTuneEnabled)
+        nameof(ShoutGuardDucks), nameof(WarmVoiceAmount), nameof(WarmVoiceText)
     ];
 
     private void ApplyVoiceProfile(AudioProfile profile)
@@ -183,9 +235,6 @@ internal sealed partial class MainViewModel
         ShoutGuardEnabled = profile.ShoutGuardEnabled;
         ShoutThresholdDb = profile.ShoutThresholdDb;
         ShoutGuardDucks = profile.ShoutGuardMode == ShoutGuardMode.Duck;
-
-        // A profile is a new starting point for the automatic tuning.
-        ResetAutoTuneBaseline();
     }
 
     private AudioProfile WithVoiceSettings(AudioProfile profile) => profile with
@@ -211,8 +260,7 @@ internal sealed partial class MainViewModel
         Saturation = (float)Saturation,
         ShoutGuardEnabled = ShoutGuardEnabled,
         ShoutThresholdDb = (float)ShoutThresholdDb,
-        ShoutGuardMode = _shoutGuardMode,
-        AutoTuneEnabled = AutoTuneEnabled
+        ShoutGuardMode = _shoutGuardMode
     };
 
     private void UpdateVoiceReadouts(AudioMetrics metrics, bool running)
