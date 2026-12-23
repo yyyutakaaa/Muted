@@ -15,12 +15,14 @@ internal static class SpeechFixture
 
     public static float[] Load()
     {
-        if (_cached is not null)
-        {
-            return _cached;
-        }
+        _cached ??= Read(Path);
+        return _cached;
+    }
 
-        using var stream = File.OpenRead(Path);
+    /// <summary>Reads a 16-bit mono WAV file.</summary>
+    public static float[] Read(string path)
+    {
+        using var stream = File.OpenRead(path);
         using var reader = new BinaryReader(stream);
         stream.Seek(12, SeekOrigin.Begin);
         while (stream.Position < stream.Length - 8)
@@ -39,10 +41,9 @@ internal static class SpeechFixture
                 samples[index] = reader.ReadInt16() / 32768f;
             }
 
-            _cached = samples;
             return samples;
         }
 
-        throw new InvalidDataException("The speech fixture has no data chunk.");
+        throw new InvalidDataException($"{path} has no data chunk.");
     }
 }

@@ -17,6 +17,15 @@ namespace Muted.Audio.Windows.Engine;
 /// </remarks>
 internal sealed class VoiceCleaner(RnnoiseProcessor rnnoise, StudioVoiceHost studio)
 {
+    /// <summary>
+    /// How loud the untouched signal comes back under Studio Voice with room tone on:
+    /// 30 dB down. Over 60 noisy recordings that scored better than 20 dB, through DPDFNet 2
+    /// as well as DPDFNet 8 (SIGMOS +0.22, PESQ +0.21 and +0.24). The price: 3.1 and 2.2
+    /// points more speech frames went quiet. Such scores always favour less background, so
+    /// ears may still disagree.
+    /// </summary>
+    internal const float RoomToneGain = 0.0316f;
+
     private const int Frame = RnnoiseProcessor.ExpectedFrameSize;
 
     // RNNoise judges a frame as it goes in. Its own sound comes out two frames later and the
@@ -126,6 +135,21 @@ internal sealed class VoiceCleaner(RnnoiseProcessor rnnoise, StudioVoiceHost stu
             ConfirmProbability = VoiceProbability;
             StrictProbability = VoiceProbability;
         }
+    }
+
+    /// <summary>
+    /// Mixes some of the untouched sound back in. Without Studio Voice that is what Gentle
+    /// and Balanced do. Studio Voice does all the cleaning; with room tone on, the untouched
+    /// sound comes back 30 dB down, so the background is a faint room instead of dead
+    /// silence and the voice keeps the detail full removal shaves off.
+    /// </summary>
+    public void Mix(SuppressionOptions options, Span<float> output)
+    {
+        var wet = !options.Enabled ? 0f
+            : !StudioTimeline ? options.WetMix
+            : options.StudioRoomTone ? 1f - RoomToneGain
+            : 1f;
+        AudioMath.Mix(Dry, Wet, output, wet);
     }
 
     /// <summary>
