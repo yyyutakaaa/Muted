@@ -5,29 +5,25 @@
 [![CI](https://github.com/yyyutakaaa/Muted/actions/workflows/ci.yml/badge.svg)](https://github.com/yyyutakaaa/Muted/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-violet)](LICENSE)
 
-Muted is a Windows app that runs your microphone through
-[RNNoise](https://github.com/xiph/rnnoise), locally, before Discord, Teams, or
-your game ever hears the signal. Fan noise, mic hiss, and keyboard clatter get
-filtered out along the way. Studio Voice goes further and takes out room
-echo as well. It can clean what you hear from others too.
+Muted is a Windows app that cleans your microphone on your own PC, before Discord,
+Teams or your game hears it. It takes out fans, keyboards and room echo with small AI
+models that leave your game enough processor to run. For a meeting it can take out one
+other person in the room as well.
 
 <p align="center">
-  <img src="docs/images/home.webp" alt="Muted's home screen: the power button, the microphone picker, the Studio Voice switch and a Test your voice button" width="360">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/home-light.webp">
+    <img src="docs/images/home-dark.webp" alt="Muted's home screen. It says your voice is clean and Discord is listening, and draws what the microphone hears above what is sent" width="480">
+  </picture>
 </p>
 
 **[Download the installer](https://github.com/yyyutakaaa/Muted/releases/latest)** ·
 free, no account, no cloud, no telemetry.
 
-## Screenshots
-
-The home screen is the only thing most people need. The Advanced page has the
-rest.
-
-| Sound | Processing | Profiles |
-|-------|------------|-----------|
-| <img src="docs/images/sound.webp" alt="The Sound page: Studio Voice with the Classic, Balanced and Maximum models, natural room tone, stepping down when the PC is busy and the voice level" width="260"> | <img src="docs/images/processing.webp" alt="The Processing page: echo cancellation, voice gate, levels, shout guard, warm radio voice and buffer size" width="260"> | <img src="docs/images/profiles.webp" alt="The Profiles page: presets, saved profiles and automatic profiles" width="260"> |
-
-The version number sits in the bottom right corner of the window, on every page.
+This page describes 0.12, which is in beta. Until it is done, the latest release is an
+older version with a different window. You get the beta from the
+[releases page](https://github.com/yyyutakaaa/Muted/releases), or inside Muted by choosing
+Beta under Settings, Updates.
 
 ## Why Muted
 
@@ -44,10 +40,9 @@ The version number sits in the bottom right corner of the window, on every page.
 | Signed, no Windows warning        | no    | yes              | yes          |
 
 Where Muted is the weaker choice: it needs a virtual audio cable, like the free
-VB-CABLE, because Windows only lets signed drivers add a new microphone. The
-setup guide inside the app walks you through it, but it is an extra step the
-others do not have. The installer is not code signed yet, so Windows warns
-before it runs (see [Install](#install)).
+VB-CABLE, because Windows only lets signed drivers add a new microphone. Muted
+helps you install it, but it is an extra step the others do not have. The installer
+is not code signed yet, so Windows warns before it runs (see [Install](#install)).
 
 If you only talk in Discord, the Krisp noise suppression built into Discord is
 already there and needs no setup. Muted is for when you want the same clean
@@ -68,8 +63,10 @@ your PC and no account.
 
 - **Portable**: unzip `Muted-win-x64.zip` anywhere and run `Muted.exe`.
 
-The download is about 170 MB, because the AI models for Studio Voice, Tune to
-my voice and Only my voice are inside it. Nothing is downloaded later.
+The models for Game and Everyday are inside the download. Two others are only
+fetched when you ask for them, once, from this repository's releases: about 110 MB for
+Meeting and about 95 MB for Tune to my voice. Muted checks every file against a hash
+that is built into the app.
 
 ### "Windows protected your PC"
 
@@ -98,21 +95,18 @@ settings in `%LOCALAPPDATA%\Muted` as well.
 
 ## Getting started
 
-Muted opens with a four-step setup guide the first time; it walks through the same steps as below.
+Windows only lets an app publish a new, selectable microphone through a signed audio
+driver, and that's not something Muted ships. So it relies on a virtual cable, like
+[VB-CABLE](https://vb-audio.com/Cable/). **Settings → Connect your call app** walks you
+through all of this:
 
-Windows only lets an app publish a new, selectable microphone through a
-signed audio driver, and that's not something Muted ships. So it relies on a
-virtual cable you've already installed, like [VB-CABLE](https://vb-audio.com/Cable/).
-
-1. Install a signed virtual audio cable, and restart Windows if the installer
-   asks for it.
-2. Start Muted.
-3. Pick your real microphone under **Microphone**.
-4. Pick the cable's playback side under **Cable output**, usually
-   `CABLE Input` or `CABLE In 16ch` for VB-CABLE.
-5. Hit the power button.
-6. In Discord, Teams, Zoom, or your game, select the cable's recording side as
-   your microphone, usually `CABLE Output` or `CABLE Out 16ch` for VB-CABLE.
+1. Install a virtual cable. Muted opens the site of VB-CABLE, sees when the download is
+   there, checks who signed it and starts the setup. Restart Windows if the cable does not
+   show up.
+2. Choose your real microphone on Home. The cable is found by itself.
+3. Press **Start**.
+4. In Discord, Teams, Zoom or your game, choose the cable's recording side as your
+   microphone, usually `CABLE Output`. Home then says that this app is listening.
 
 Muted deliberately refuses to start into regular speakers or a headset.
 Without that guard, a missing cable at autostart could quietly feed your own
@@ -126,27 +120,22 @@ one.
 
 ## Features
 
-- **Studio Voice**: AI noise removal that also removes room echo. Switch it on
-  from the home screen, and pick Classic, Balanced or Maximum under Advanced,
-  Sound. If a model can't load, the standard noise suppression keeps working.
-- **Noise suppression** with the official, pinned Xiph RNNoise model, at 48 kHz
-  with 20 ms of delay.
+- **Game, Everyday and Meeting**: three modes for how hard Muted works. Game leaves the
+  processor to your game, Everyday sounds best, and Meeting also takes out one other
+  person in the room.
+- **See what is sent**: the last five seconds of your microphone, with what others get
+  right under it, and the name of the app that is listening.
+- **One loudness goal** that keeps you equally loud, with a limiter behind it and a shout
+  guard that catches a shout before its first loud sample.
 - **Echo cancellation**, so you can use speakers instead of a headset.
-- **Voice gate, automatic level, high-pass and a limiter**, plus a shout guard
-  that catches a shout before its first loud sample.
-- **Tune to my voice**: a short calibration that sets boost, gate and limits for
-  you, and can keep adjusting while you talk if you turn that on. It listens to
-  what you read, so it moves on as soon as you are done. The sentence to read is
-  in English.
-- **Only my voice**: once the calibration has learned your voice, Muted holds
-  other voices back, like the TV or someone behind you, while you are not
-  talking.
-- **Voice presets and profiles**, which can switch on their own while a game or
-  call app runs.
-- **Push to talk, push to mute** and other global shortcuts that work in
-  full-screen games, plus commands for Stream Deck, OBS and scripts.
-- **Clean what you hear**: the same model on other people's audio.
-- **Recordings and before/after clips**, kept in memory until you save them.
+- **Tune to my voice**: a short calibration that sets everything for your microphone and
+  your voice. The sentence to read is in English.
+- **Only my voice**: turns your microphone down while someone else talks and you don't.
+- **Push to talk, push to mute** and other shortcuts that work in full-screen games,
+  plus commands for Stream Deck, OBS and scripts.
+- **Profiles** that can switch by themselves while a game or call app runs.
+- **Clean what you hear**: the same cleaning on other people's audio.
+- **Voice tests and before/after recordings**, kept in memory until you save them.
 - **An in-game indicator**, tray controls, a setup check and automatic updates.
 
 The full tour, with where to find each setting, is in
@@ -176,24 +165,25 @@ Muted processes your audio on your own PC. It has no account and no telemetry,
 and it never uploads audio. Recordings stay in memory until you save one
 yourself.
 
-Tune to my voice stores a voice profile for Only my voice: a list of 512
-numbers that describes how your voice sounds, in `settings.json` in
-`%LOCALAPPDATA%\Muted` on your PC. It is not audio, it never leaves your PC, and
-calibrating again or Reset everything replaces or removes it.
+Tune to my voice and Meeting store what your voice sounds like in
+`%LOCALAPPDATA%\Muted` on your PC: 512 numbers in `settings.json` and, for Meeting, a
+recording of a few seconds in `voice-sample.wav`. They never leave your PC. **Forget my
+voice** under Tune to my voice, or **Start over** under Help and checks, removes both.
 
 The only network request Muted makes on its own is the update check: when it
 starts, and every six hours while it runs, it asks the public GitHub API whether
 a newer release exists. That
 request carries no personal data, only what every web request does, such as
-your IP address. Downloading an update happens only after you approve it.
+your IP address. Updates and extra models are downloaded from GitHub, and only after
+you click for them.
 GitHub's [privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)
 applies to that request. **Report a problem** opens a pre-filled bug report in
 your browser; nothing is sent until you submit it yourself.
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome. In Muted, **Settings → Help → Check
-setup → Report a problem** opens a bug report with your setup filled in. For questions, use
+Bug reports, ideas and pull requests are welcome. In Muted, **Settings → Help and
+checks → Report a problem** opens a bug report with your setup filled in. For questions, use
 [Discussions](https://github.com/yyyutakaaa/Muted/discussions).
 
 To build it yourself:
@@ -221,6 +211,6 @@ the license stay with it.
 The 0.10.0 betas carried the PolyForm Noncommercial License. Every release from
 here on is MIT again, like 0.9.1 and everything before it.
 
-RNNoise (BSD-3-Clause), NAudio (MIT) and the other bundled components keep their
-own licenses, see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and the
+RNNoise (BSD-3-Clause), DPDFNet (Apache-2.0), NAudio (MIT) and the other components
+keep their own licenses, see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and the
 `licenses` folder.

@@ -24,7 +24,7 @@ body:
     attributes:
       label: Muted version
       description: Shown in the bottom right corner of the window, and under Settings, About.
-      placeholder: "0.11.0"
+      placeholder: "0.12.0"
   - type: input
     id: call-app
     attributes:

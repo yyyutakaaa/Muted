@@ -11,6 +11,53 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.12.0-11223] - 2026-12-23
+
+Beta 1 of 0.12.0. A new window, three modes instead of a list of models, and a mode for
+meetings.
+
+### Added
+
+- **Game, Everyday and Meeting.** You choose what you use Muted for, not a model. Game is
+  light, Everyday sounds best.
+- **Meeting takes out one other person in the room.** It downloads its models once, about
+  110 MB, and asks you to read a short text so it knows your voice. It only works while
+  someone else is around and is too heavy next to a game. Two voices that sound alike are
+  still hard for it, and in a loud room with a lot of echo it can weaken your own voice
+  for a moment, so record a test first.
+- **Home shows what is sent**: the last five seconds of your microphone, with what others
+  get right under it.
+- **Home names the app that is listening**, and helps you when there is none.
+- **Muted helps you install VB-CABLE.** It opens the site, sees when the download is there,
+  checks who signed the setup and starts it when you say so.
+- A warning when your microphone runs at a low quality, as most Bluetooth headsets do.
+- The mode is in the tray menu too.
+- The window follows the contrast themes of Windows.
+
+### Changed
+
+- **A new window**: Home, Adjust sound and Settings, with everything for experts on one
+  page. New typefaces, plain greys, and violet only for your voice.
+- **The best model is about five times lighter.** DPDFNet 8, which was called Maximum, now
+  takes about 1.5 ms of every 10 ms on one core of our build machine. That is why Everyday
+  uses it.
+- **One goal for loudness.** Muted keeps you equally loud. If you had set your own levels,
+  it leaves them alone.
+- Sound goes before other programs in Windows, so a busy game crackles less.
+- When your PC is too busy, Muted fades to something lighter instead of leaving gaps.
+- Switching profiles keeps the sound going, unless the other profile uses other devices.
+- **The installer is almost half the size**, 93 MB instead of 168 MB. The models for Tune to
+  my voice are downloaded when you use it, about 95 MB.
+- Your settings and profiles come along. A profile called Gaming becomes Game, everything
+  else becomes Everyday, and the voice gate starts switched off because the models already
+  do its work.
+
+### Removed
+
+- The Classic model, DeepFilterNet3. The new Game mode is better and lighter.
+- Keep tuning while I talk. The loudness goal does that now.
+- The voice presets. Presets that you used stay as a profile.
+
 ## [0.11.0-41223] - 2026-12-23
 
 Beta 4 of 0.11.0.
