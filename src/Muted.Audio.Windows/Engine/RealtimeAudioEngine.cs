@@ -158,6 +158,11 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
                 return StudioVoiceStatus.Active;
             }
 
+            if (_studioSteppedDown && !_studio.IsSwitching)
+            {
+                return StudioVoiceStatus.Resting;
+            }
+
             return _studio.Error is null ? StudioVoiceStatus.Loading : StudioVoiceStatus.Unavailable;
         }
     }
@@ -177,7 +182,7 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
     /// <summary>Which model is actually cleaning right now; they are not the same thing.</summary>
     public StudioModel? StudioVoiceActiveModel => _studio.ActiveModel;
 
-    /// <summary>True while Maximum has stepped down to Balanced because the PC is too busy.</summary>
+    /// <summary>True while something lighter stands in for the chosen model because the PC is too busy.</summary>
     public bool StudioVoiceSteppedDown => _studioSteppedDown;
 
     /// <summary>True while a newly chosen model loads or settles next to the active one.</summary>
@@ -356,25 +361,16 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
     }
 
     /// <summary>
-    /// Turns Studio Voice's local signal-to-noise estimate into a speech probability:
-    /// -5 dB and below is surely not a voice, +10 dB and above surely is.
-    /// </summary>
-    internal static float StudioSpeechProbability(float localSnrDb) =>
-        float.IsFinite(localSnrDb) ? Math.Clamp((localSnrDb + 5f) / 15f, 0f, 1f) : 0f;
-
-    /// <summary>
     /// Asks for the chosen Studio Voice model. It loads off the audio thread; until it
     /// is ready the current model keeps cleaning, or RNNoise when there is none yet.
     /// </summary>
     private void EnsureStudioVoice(SuppressionOptions suppression)
     {
-        if (suppression.StudioVoice)
+        // While the PC is too busy for the chosen model, the audio thread decides what
+        // cleans; a settings change must not undo that.
+        if (suppression.StudioVoice && !(_studioSteppedDown && suppression.StudioAutoStepDown))
         {
-            // While the PC is too busy for Maximum, Balanced stands in; a settings change
-            // must not undo that.
-            _studio.Request(_studioSteppedDown && suppression.StudioAutoStepDown && suppression.StudioModel == StudioModel.DpdfNet8
-                ? StudioModel.DpdfNet2
-                : suppression.StudioModel);
+            _studio.Request(DenoiserFactory.Supported(suppression.StudioModel));
         }
     }
 
@@ -527,8 +523,7 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
         _processorThread = new Thread(() => ProcessingLoop(generation, processorToken))
         {
             IsBackground = true,
-            Name = "Muted RNNoise",
-            Priority = ThreadPriority.AboveNormal
+            Name = "Muted voice"
         };
         _processorThread.Start();
         _capture.StartRecording();
@@ -752,23 +747,12 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
     private void ProcessingLoop(long generation, CancellationToken cancellationToken)
     {
         var input = new float[FrameSize];
-        var delayedDry = new float[FrameSize];
-        var wet = new float[FrameSize];
         var mixed = new float[FrameSize];
         var monitorFrame = new float[FrameSize];
         var driftOutput = new float[FrameSize + 1];
-        var dryDelay = new SampleDelayLine(RnnoiseProcessor.AlgorithmicDelaySamples);
-
-        // Studio Voice runs later than RNNoise, so the untouched signal gets its own,
-        // longer delay. Both lines keep running so switching never misaligns the mix.
-        var studioDelayedDry = new float[FrameSize];
-        var studioDryDelay = new SampleDelayLine(IDenoiser.LatencySamples);
-        var studioWet = new float[FrameSize];
-        var studioNeedsReset = true;
-        var studioPriority = false;
-        var studioWatchdog = new StudioWatchdog();
-        var studioGovernor = new StudioLoadGovernor();
-        var studioRequested = (StudioModel?)null;
+        var studioReserve = false;
+        var studioResets = 0L;
+        VoiceCleaner? cleaner = null;
         var lastLoad = 0f;
         var lastUnderruns = 0L;
         var voiceGate = new VoiceGate();
@@ -782,11 +766,16 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
         var tracker = new VoiceTracker(SampleRate / (float)FrameSize);
         var rawFrame = new float[FrameSize];
 
-        // RNNoise and the matching dry delay put the output exactly this far behind the
-        // input, so analysing the input gives the shout guard look-ahead for free.
+        // Cleaning puts the output behind the input, so analysing the input gives the shout
+        // guard look-ahead for free.
         var shoutGuard = new ShoutGuard(SampleRate, RnnoiseProcessor.AlgorithmicDelaySamples);
         var smoothedLoad = 0f;
         var smoothedReduction = 0f;
+
+        if (!AudioThreadPriority.Raise())
+        {
+            Thread.CurrentThread.Priority = ThreadPriority.Highest;
+        }
 
         try
         {
@@ -813,6 +802,7 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
                     continue;
                 }
 
+                cleaner ??= new VoiceCleaner(rnnoise, _studio);
                 var started = Stopwatch.GetTimestamp();
 
                 // Echo first: the reference describes the raw sound in the room, so
@@ -845,94 +835,31 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
                 }
 
                 var shout = suppression.ShoutGuard ?? ShoutGuardOptions.Disabled;
+
+                var underruns = outputProvider.UnderrunSamples;
+                cleaner.Process(input, suppression, lastLoad, underruns > lastUnderruns);
+                lastUnderruns = underruns;
+                _studioSteppedDown = cleaner.SteppedDown;
+                Interlocked.Add(ref _studioResets, cleaner.StudioResets - studioResets);
+                studioResets = cleaner.StudioResets;
+                var voiceProbability = cleaner.VoiceProbability;
+                var dry = cleaner.Dry;
+                var wet = cleaner.Wet;
+
+                if (shoutGuard.LookAheadSamples != cleaner.LatencySamples)
+                {
+                    shoutGuard.SetLookAhead(cleaner.LatencySamples);
+                }
+
                 shoutGuard.Analyze(input, shout.ThresholdDb, shout.Enabled);
 
-                dryDelay.Process(input, delayedDry);
-                studioDryDelay.Process(input, studioDelayedDry);
-
-                // RNNoise always runs: its speech probability drives the gate, auto-tuning
-                // and the meters, also while Studio Voice does the cleaning.
-                var voiceProbability = rnnoise.Process(input, wet);
-                var dry = delayedDry;
-                var gateProbability = voiceProbability;
-
-                // What keeps the gate open: Studio Voice's own confidence, which lines up
-                // with the audio at the gate. RNNoise has heard the same moment 40 to 50 ms
-                // earlier, so its probability is what opens the gate before a word arrives.
-                var confirmProbability = voiceProbability;
-                var earlyProbability = 0f;
-                var studioWanted = suppression.StudioVoice && suppression.Enabled;
-                var studioActive = false;
-
-                // Judge the last frame: did it take longer than its 10 ms, did the output
-                // run dry? Too often with Maximum, and Balanced stands in for a while.
-                var underruns = outputProvider.UnderrunSamples;
-                var effectiveModel = studioGovernor.Observe(
-                    suppression.StudioModel,
-                    _studio.ActiveModel,
-                    _studio.IsSwitching,
-                    lastLoad,
-                    underruns > lastUnderruns,
-                    studioWanted && suppression.StudioAutoStepDown);
-                lastUnderruns = underruns;
-                _studioSteppedDown = studioGovernor.SteppedDown;
-                if (studioWanted && effectiveModel != studioRequested)
+                if (cleaner.StudioTimeline != studioReserve)
                 {
-                    _studio.Request(effectiveModel);
-                    studioRequested = effectiveModel;
-                }
-                else if (!studioWanted)
-                {
-                    studioRequested = null;
-                }
-
-                if (studioWanted)
-                {
-                    if (studioNeedsReset)
-                    {
-                        _studio.Reset();
-                        studioWatchdog.Reset();
-                        studioNeedsReset = false;
-                    }
-
-                    // Process also picks up a model that just finished loading, so it runs
-                    // even before any model is active; it reports whether one cleaned.
-                    studioActive = _studio.Process(input, studioWet);
-                    if (studioActive)
-                    {
-                        dry = studioDelayedDry;
-
-                        // Both lines are delayed by the same amount, so this compares a
-                        // frame with exactly what the model made of it.
-                        if (!_studio.IsSwitching &&
-                            studioWatchdog.Observe(AudioMath.Rms(studioDelayedDry), AudioMath.Rms(studioWet), voiceProbability))
-                        {
-                            // The model stopped cleaning: start it fresh, as switching it off and on does.
-                            _studio.Reset();
-                            Interlocked.Increment(ref _studioResets);
-                        }
-
-                        // RNNoise mistakes about one key click in five for speech; Studio
-                        // Voice almost never does. The gate opens only when both hear a
-                        // voice, so typing stays silent.
-                        gateProbability = MathF.Min(voiceProbability, _studio.SpeechConfidence);
-                        confirmProbability = _studio.SpeechConfidence;
-                        earlyProbability = voiceProbability;
-                    }
-                }
-                else
-                {
-                    studioNeedsReset = true;
-                }
-
-                if (studioActive != studioPriority)
-                {
-                    // Studio Voice runs a heavier model; a higher priority keeps its frames
-                    // on time, and a deeper output reserve absorbs the ones that are late.
-                    Thread.CurrentThread.Priority = studioActive ? ThreadPriority.Highest : ThreadPriority.AboveNormal;
+                    // Studio Voice's models take longer per frame; a deeper output reserve
+                    // absorbs the ones that are late.
+                    studioReserve = cleaner.StudioTimeline;
                     outputProvider.SetTargetBufferedSamples(
-                        SteadyOutputTargetSamples + (studioActive ? StudioExtraOutputSamples : 0));
-                    studioPriority = studioActive;
+                        SteadyOutputTargetSamples + (studioReserve ? StudioExtraOutputSamples : 0));
                 }
 
                 tracker.Process(rawFrame, voiceProbability, shoutGuard.IsEngaged);
@@ -942,10 +869,9 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
                 // 30 dB down, so the background is a faint room instead of dead silence and
                 // the voice keeps the detail full removal shaves off.
                 var wetMix = suppression.Enabled ? suppression.WetMix : 0f;
-                if (dry == studioDelayedDry)
+                if (cleaner.StudioTimeline)
                 {
                     wetMix = suppression.StudioRoomTone ? 1f - StudioRoomToneGain : 1f;
-                    studioWet.AsSpan().CopyTo(wet);
                 }
 
                 AudioMath.Mix(
@@ -961,16 +887,17 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
                 var onlyMyVoice = suppression.Enabled && suppression.OnlyMyVoice && speaker is { IsEnabled: true };
                 if (onlyMyVoice)
                 {
-                    speaker!.Push(mixed, gateProbability);
+                    speaker!.Push(mixed, cleaner.StrictProbability);
                 }
+
                 voiceGate.Process(
                     mixed,
-                    earlyProbability,
-                    confirmProbability,
+                    cleaner.EarlyProbability,
+                    cleaner.ConfirmProbability,
                     suppression.VoiceThreshold,
                     suppression.VoiceHoldMilliseconds,
                     suppression.Enabled && suppression.VoiceGateEnabled,
-                    studioActive && suppression.StudioRoomTone ? VoiceGate.RoomToneFloorGain : VoiceGate.DefaultFloorGain);
+                    cleaner.StudioTimeline && suppression.StudioRoomTone ? VoiceGate.RoomToneFloorGain : VoiceGate.DefaultFloorGain);
                 speakerGate.Process(
                     mixed,
                     onlyMyVoice ? speaker!.Similarity : float.NaN,
@@ -990,7 +917,7 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
                 // speech, so room noise can never push the level up.
                 autoGain.Process(
                     mixed,
-                    gateProbability,
+                    cleaner.StrictProbability,
                     suppression.AutoGainTargetDb,
                     suppression.AutoGainEnabled);
 
@@ -1075,10 +1002,15 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
         {
             HandleFault(exception, generation);
         }
+        finally
+        {
+            _studioSteppedDown = false;
+        }
     }
 
     private void OnCaptureDataAvailable(object? sender, WaveInEventArgs eventArgs)
     {
+        AudioThreadPriority.Raise();
         var generation = Volatile.Read(ref _generation);
         if (!ReferenceEquals(sender, _capture) || generation != Volatile.Read(ref _generation))
         {
@@ -1100,6 +1032,7 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
     /// <summary>Downmixes the loopback to the mono 48 kHz the canceller expects.</summary>
     private void OnReferenceDataAvailable(object? sender, WaveInEventArgs eventArgs)
     {
+        AudioThreadPriority.Raise();
         if (!ReferenceEquals(sender, _referenceCapture))
         {
             return;

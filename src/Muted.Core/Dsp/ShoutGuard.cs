@@ -24,14 +24,14 @@ public sealed class ShoutGuard
     public const float DuckDepthDb = -20f;
 
     public const int MaximumFrameLength = 4096;
-    public const int MaximumLookAheadSamples = 4096;
+    public const int MaximumLookAheadSamples = 9_600;
 
     private const float DisableRampMilliseconds = 5f;
     private const float ModeSmoothingMilliseconds = 5f;
 
     private static readonly float DuckFloor = MathF.Pow(10f, DuckDepthDb / 20f);
 
-    private readonly int _lookAheadSamples;
+    private int _lookAheadSamples;
     private readonly int _attackSamples;
     private readonly int _holdSamples;
     private readonly int _releaseSamples;
@@ -99,15 +99,30 @@ public sealed class ShoutGuard
 
         _attackRamp[_attackSamples] = 1f;
 
-        _required = new float[lookAheadSamples + MaximumFrameLength + _attackSamples + 1];
+        _required = new float[MaximumLookAheadSamples + MaximumFrameLength + _attackSamples + 1];
         Reset();
     }
+
+    /// <summary>How far <see cref="Apply"/> runs behind <see cref="Analyze"/>.</summary>
+    public int LookAheadSamples => _lookAheadSamples;
 
     /// <summary>True while gain is below unity because of a shout.</summary>
     public bool IsEngaged => _closure > 0f;
 
     /// <summary>Distinct shout events since construction or Reset.</summary>
     public long TriggerCount => _triggerCount;
+
+    /// <summary>
+    /// Follows the processing when it starts taking longer or shorter. Call it between
+    /// frames, before <see cref="Analyze"/>.
+    /// </summary>
+    public void SetLookAhead(int samples)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(samples);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(samples, MaximumLookAheadSamples);
+        _applyPosition += _lookAheadSamples - samples;
+        _lookAheadSamples = samples;
+    }
 
     public void Analyze(ReadOnlySpan<float> earlyFrame, float thresholdDb, bool enabled)
     {
