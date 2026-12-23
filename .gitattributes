@@ -2,3 +2,6 @@
 # touch their line endings.
 *.onnx binary
 src/Muted.Audio.Windows/models/*.txt -text
+
+# native/rnnoise/build.ps1 checks this file against upstream's hash.
+native/rnnoise/LICENSE.txt -text

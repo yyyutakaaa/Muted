@@ -252,6 +252,9 @@ $baseCompilerArguments = @(
     '/wd4305',
     '/Brepro',
     '/DRNNOISE_BUILD',
+    # Upstream's default: only the int8 weights. Without it every frame runs the float
+    # copy, which is there for debugging and costs about three times as much.
+    '/DDISABLE_DEBUG_FLOAT',
     '/DDLL_EXPORT',
     '/DWIN32',
     '/D_CRT_SECURE_NO_WARNINGS',

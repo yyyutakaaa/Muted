@@ -51,7 +51,10 @@ The build uses the static release CRT (`/MT`) so the native binary has no
 separate Visual C++ runtime deployment requirement. The generic path targets
 the x64 SSE2 baseline; RNNoise dispatches to SSE4.1 or AVX2 kernels when the
 CPU supports them. Link-time optimization and dead-code folding keep the DLL
-as small as practical while retaining the full model.
+as small as practical while retaining the full model. `DISABLE_DEBUG_FLOAT`,
+upstream's own default, leaves out the float copy of the weights: that copy is
+meant for debugging, takes about three times as long per frame and makes the DLL
+four times as big.
 
 ## Runtime contract
 
