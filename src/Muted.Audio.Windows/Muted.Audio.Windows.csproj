@@ -19,22 +19,29 @@
 
   <!-- Native libraries, built from pinned source by the scripts under native/. -->
   <ItemGroup>
-    <Content Include="runtimes\win-x64\native\*.dll"
+    <Content Include="runtimes\win-x64\native\*.dll;runtimes\win-x64\native\*.sha256"
              TargetPath="%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!--
-    AI models, each with a SHA-256 next to it. DPDFNet cleans your voice: the .f32 weights
-    for the fast runtime, the .onnx file for processors without AVX2. Whisper follows what
-    you read during "Tune to my voice", and CAM++ learns your voice for "Only my voice".
+    AI models, each with a SHA-256 next to it. DPDFNet cleans your voice and comes with every
+    copy: the .f32 weights for the fast runtime, the .onnx file for processors without AVX2.
+    Whisper follows what you read during "Tune to my voice", and CAM++ tells voices apart.
+    Those are here for the tests; the app downloads them when you first need them (see
+    Speech\ModelPack.cs).
   -->
   <ItemGroup>
-    <Content Include="models\*"
+    <Content Include="models\dpdfnet*"
              TargetPath="models\%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="models\*"
+             Exclude="models\dpdfnet*"
+             TargetPath="models\%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="Never" />
   </ItemGroup>
 
 </Project>

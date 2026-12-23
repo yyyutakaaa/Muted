@@ -47,6 +47,7 @@ public sealed class SpeakerVerifier : IDisposable
     private volatile SpeakerCheckStatus _status = SpeakerCheckStatus.Off;
     private volatile string? _error;
     private long _checks;
+    private long _framesHandled;
 
     public SpeakerVerifier(Func<SpeakerEmbedder>? factory = null)
     {
@@ -69,6 +70,9 @@ public sealed class SpeakerVerifier : IDisposable
 
     /// <summary>How many embeddings were compared, for tests and diagnostics.</summary>
     public long Checks => Interlocked.Read(ref _checks);
+
+    /// <summary>How many frames the worker is done with; tests wait for it.</summary>
+    internal long FramesHandled => Interlocked.Read(ref _framesHandled);
 
     public bool IsEnabled => Volatile.Read(ref _enabled) != 0;
 
@@ -121,6 +125,7 @@ public sealed class SpeakerVerifier : IDisposable
         var speechFrames = 0;
         var voicedSinceCheck = 0;
         var silentFrames = 0;
+        var framesRead = 0L;
         try
         {
             while (!token.IsCancellationRequested)
@@ -165,6 +170,7 @@ public sealed class SpeakerVerifier : IDisposable
                     _status = SpeakerCheckStatus.Listening;
                 }
 
+                Interlocked.Exchange(ref _framesHandled, framesRead);
                 if (_probabilities.Count < 1 || _samples.Count < FrameSize)
                 {
                     token.WaitHandle.WaitOne(20);
@@ -173,6 +179,7 @@ public sealed class SpeakerVerifier : IDisposable
 
                 _probabilities.Read(probability);
                 _samples.Read(frame);
+                framesRead++;
                 var written = downsampler.Process(frame, frame16k);
                 if (probability[0] < VoicedProbability)
                 {

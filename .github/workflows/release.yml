@@ -92,6 +92,41 @@ jobs:
             throw "Could not push $env:TAG."
           }
 
+      # Whisper, CAM++ and VoxLock are downloads: Muted fetches them from this release when
+      # somebody first needs them. It is made once and never changed. New files mean a new
+      # number in ModelPack.cs, and this step then makes the next release.
+      - name: Publish the model files
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $source = Get-Content -LiteralPath src/Muted.Audio.Windows/Speech/ModelPack.cs -Raw
+          if ($source -notmatch 'ReleaseTag = "(models-\d+)"') {
+            throw 'ModelPack.cs does not name a model release.'
+          }
+          $modelTag = $Matches[1]
+          $existing = gh release list --limit 100 --json tagName --jq '.[].tagName'
+          if ($existing -contains $modelTag) {
+            Write-Host "$modelTag is already there."
+            exit 0
+          }
+
+          python -m pip install --quiet onnx==1.24.0
+          python native/voxlock/split.py model-files
+          if ($LASTEXITCODE -ne 0) {
+            throw "split.py failed with exit code $LASTEXITCODE."
+          }
+          Remove-Item model-files/voxlock_*.onnx
+          Copy-Item src/Muted.Audio.Windows/models/whisper-*, src/Muted.Audio.Windows/models/wespeaker-* model-files -Exclude *.sha256
+          Copy-Item licenses/Whisper.txt, licenses/WeSpeaker.txt, licenses/VoxLock.txt model-files
+          $files = (Get-ChildItem -LiteralPath model-files -File).FullName
+          gh release create $modelTag @files --target $env:GITHUB_SHA --prerelease --latest=false `
+            --title "Model files ($modelTag)" `
+            --notes 'Files that Muted downloads by itself when you turn on Meeting or tune it to your voice. This is not a version of the app, and there is nothing here to install.'
+          if ($LASTEXITCODE -ne 0) {
+            throw "gh release create failed with exit code $LASTEXITCODE."
+          }
+
       - name: Publish GitHub release
         shell: pwsh
         env:
@@ -108,6 +143,13 @@ jobs:
           )
           if ($env:PRERELEASE -eq 'true') {
             $arguments += '--prerelease'
+          }
+
+          # Without this, the generated notes would count from the model files.
+          $previous = gh release list --limit 100 --json tagName --jq '.[].tagName' |
+            Where-Object { $_ -match '^v\d' } | Select-Object -First 1
+          if ($previous) {
+            $arguments += @('--notes-start-tag', $previous)
           }
 
           # Put this version's CHANGELOG.md section above the generated notes. A tag
