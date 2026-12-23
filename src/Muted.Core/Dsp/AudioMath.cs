@@ -45,6 +45,27 @@ public static class AudioMath
         }
     }
 
+    /// <summary>
+    /// Gain without a ceiling, for everything in front of the limiter: samples above full
+    /// scale are fine there, because the limiter turns them down instead of cutting them off.
+    /// </summary>
+    public static void ApplyGain(Span<float> samples, float gain)
+    {
+        for (var index = 0; index < samples.Length; index++)
+        {
+            samples[index] *= gain;
+        }
+    }
+
+    /// <summary>The last guard before the output, for when the limiter is off.</summary>
+    public static void Clamp(Span<float> samples)
+    {
+        for (var index = 0; index < samples.Length; index++)
+        {
+            samples[index] = Math.Clamp(samples[index], -1f, 1f);
+        }
+    }
+
     public static void Mix(
         ReadOnlySpan<float> dry,
         ReadOnlySpan<float> wet,

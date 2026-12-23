@@ -1008,9 +1008,13 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
                     gateProbability,
                     suppression.AutoGainTargetDb,
                     suppression.AutoGainEnabled);
-                AudioMath.ApplyGainAndClamp(mixed, suppression.OutputGain);
+
+                // Nothing in front of the limiter may cut off peaks: the limiter turns them
+                // down cleanly. The clamp behind it only matters when the limiter is off.
+                AudioMath.ApplyGain(mixed, suppression.OutputGain);
                 shoutGuard.Apply(mixed, shout.Mode, shout.Enabled);
                 limiter.Process(mixed, suppression.LimiterEnabled);
+                AudioMath.Clamp(mixed);
                 if (suppression.IsMuted)
                 {
                     mixed.AsSpan().Clear();

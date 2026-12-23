@@ -62,6 +62,77 @@ public sealed class ProcessingTests
         Assert.All(loud, sample => Assert.True(float.IsFinite(sample)));
     }
 
+    /// <summary>
+    /// How far a loud tone is from a clean one after a gain and the limiter, in dB. Clipping
+    /// before the limiter shows up as distortion; turning down does not.
+    /// </summary>
+    private static float DistortionAfterLimiterDb(Action<float[]> gain)
+    {
+        const int length = 48_000;
+        var clean = Tone(200, length, amplitude: 0.5f);
+        var samples = (float[])clean.Clone();
+        var limiter = new SoftLimiter(SampleRate);
+        var frame = new float[480];
+        for (var offset = 0; offset < length; offset += 480)
+        {
+            samples.AsSpan(offset, 480).CopyTo(frame);
+            gain(frame);
+            limiter.Process(frame, enabled: true);
+            frame.CopyTo(samples.AsSpan(offset));
+        }
+
+        // The last 100 ms, long after the limiter settled: subtract the best scaled copy.
+        var output = samples.AsSpan(length - 4_800);
+        var reference = clean.AsSpan(length - 4_800);
+        double cross = 0, power = 0;
+        for (var index = 0; index < output.Length; index++)
+        {
+            cross += output[index] * (double)reference[index];
+            power += reference[index] * (double)reference[index];
+        }
+
+        var scale = cross / power;
+        double error = 0, signal = 0;
+        for (var index = 0; index < output.Length; index++)
+        {
+            var wanted = scale * reference[index];
+            error += (output[index] - wanted) * (output[index] - wanted);
+            signal += wanted * wanted;
+        }
+
+        return (float)(10 * Math.Log10((error + 1e-12) / signal));
+    }
+
+    [Fact]
+    public void Limiter_TurnsALoudVoiceDownInsteadOfClippingIt()
+    {
+        Assert.True(DistortionAfterLimiterDb(frame => AudioMath.ApplyGain(frame, 4f)) < -40f);
+    }
+
+    [Fact]
+    public void AutoGain_LeavesLoudSyllablesToTheLimiter()
+    {
+        // A quiet talker brings the gain up, and then laughs.
+        var control = new AutoGainControl(frameRate: 100f);
+        for (var frame = 0; frame < 2_000; frame++)
+        {
+            control.Process(Tone(200, 480, amplitude: 0.03f), voiceProbability: 0.9f, targetDb: -18f, enabled: true);
+        }
+
+        Assert.True(control.CurrentGain > 3.5f);
+        Assert.True(DistortionAfterLimiterDb(frame => control.Process(frame, 0f, -18f, enabled: true)) < -40f);
+    }
+
+    [Fact]
+    public void Clamp_IsTheLastGuardWithTheLimiterOff()
+    {
+        float[] samples = [-3f, -1f, 0.25f, 1.5f];
+
+        AudioMath.Clamp(samples);
+
+        Assert.Equal([-1f, -1f, 0.25f, 1f], samples);
+    }
+
     [Fact]
     public void Limiter_LeavesQuietSignalAlone()
     {
