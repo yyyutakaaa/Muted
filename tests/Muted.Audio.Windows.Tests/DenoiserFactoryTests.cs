@@ -6,12 +6,7 @@ namespace Muted.Audio.Windows.Tests;
 
 public sealed class DenoiserFactoryTests
 {
-    public static TheoryData<StudioModel> Models => new()
-    {
-        StudioModel.DeepFilterNet3,
-        StudioModel.DpdfNet2,
-        StudioModel.DpdfNet8
-    };
+    public static TheoryData<StudioModel> Models => new() { StudioModel.DpdfNet2, StudioModel.DpdfNet8 };
 
     [Theory]
     [MemberData(nameof(Models))]
@@ -19,7 +14,6 @@ public sealed class DenoiserFactoryTests
     {
         using var denoiser = DenoiserFactory.Create(model);
         Assert.Equal(DenoiserFactory.Id(model), denoiser.Id);
-        Assert.True(File.Exists(DenoiserFactory.ModelPath(model)), DenoiserFactory.ModelPath(model));
     }
 
     [Theory]
@@ -36,9 +30,20 @@ public sealed class DenoiserFactoryTests
     [Fact]
     public void IdsAreStableAndDistinct()
     {
-        var models = new[] { StudioModel.DeepFilterNet3, StudioModel.DpdfNet2, StudioModel.DpdfNet8 };
-        var ids = models.Select(DenoiserFactory.Id).ToArray();
-        Assert.Equal(["deepfilternet3", "dpdfnet2", "dpdfnet8"], ids);
-        Assert.Equal(ids.Length, ids.Distinct().Count());
+        Assert.Equal("dpdfnet2", DenoiserFactory.Id(StudioModel.DpdfNet2));
+        Assert.Equal("dpdfnet8", DenoiserFactory.Id(StudioModel.DpdfNet8));
+    }
+
+    /// <summary>Maximum on ONNX Runtime needs 7 to 8 ms of every 10; an old processor cannot keep that up.</summary>
+    [Fact]
+    public void WithoutTheFastRuntimeBalancedCleansForBoth()
+    {
+        Assert.Equal(StudioModel.DpdfNet2, DenoiserFactory.Supported(StudioModel.DpdfNet8, fastRuntime: false));
+        Assert.Equal(StudioModel.DpdfNet2, DenoiserFactory.Supported(StudioModel.DpdfNet2, fastRuntime: false));
+        Assert.Equal(StudioModel.DpdfNet8, DenoiserFactory.Supported(StudioModel.DpdfNet8, fastRuntime: true));
+
+        using var balanced = DenoiserFactory.Create(StudioModel.DpdfNet2, fastRuntime: false);
+        Assert.Equal("dpdfnet2", balanced.Id);
+        Assert.Throws<NotSupportedException>(() => DenoiserFactory.Create(StudioModel.DpdfNet8, fastRuntime: false));
     }
 }

@@ -5,6 +5,7 @@ using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
 using Muted.Audio.Windows.Dsp;
 using Muted.Audio.Windows.Engine;
+using Muted.Core.Audio;
 using Muted.Core.Dsp;
 using Muted.Core.Speech;
 
@@ -12,11 +13,11 @@ namespace Muted.Audio.Windows.Tests;
 
 /// <summary>One way to set up the chain for the quality harness.</summary>
 /// <param name="Name">How the CSV names it.</param>
-/// <param name="StudioModel">The Studio Voice model file name, or null for RNNoise alone.</param>
+/// <param name="StudioModel">The Studio Voice model, or null for RNNoise alone.</param>
 /// <param name="NewGate">True for the early-opening gate with a floor; false for the old min() gate that closed to silence.</param>
 /// <param name="RoomTone">True to keep the untouched signal under Studio Voice, at <paramref name="RoomToneGain"/>.</param>
 /// <param name="RoomToneGain">How loud the untouched signal comes back with room tone on.</param>
-internal sealed record ChainSetup(string Name, string? StudioModel, bool NewGate, bool RoomTone, float RoomToneGain = RealtimeAudioEngine.StudioRoomToneGain, float? GateFloor = null);
+internal sealed record ChainSetup(string Name, StudioModel? StudioModel, bool NewGate, bool RoomTone, float RoomToneGain = RealtimeAudioEngine.StudioRoomToneGain, float? GateFloor = null);
 
 /// <summary>
 /// The parts of the engine that decide how a voice sounds, run offline on a recording:
@@ -36,8 +37,7 @@ internal static class OfflineChain
         using var studio = setup.StudioModel switch
         {
             null => null,
-            "deepfilternet3" => (IDenoiser)new DeepFilterProcessor(ModelPath("deepfilternet3")),
-            var name => new DpdfNetProcessor(ModelPath(name), name)
+            { } model => DenoiserFactory.Create(model)
         };
         var dryDelay = new SampleDelayLine(RnnoiseProcessor.AlgorithmicDelaySamples);
         var studioDryDelay = new SampleDelayLine(IDenoiser.LatencySamples);
@@ -140,8 +140,6 @@ internal static class OfflineChain
 
         return output;
     }
-
-    private static string ModelPath(string name) => Path.Combine(AppContext.BaseDirectory, "models", name + ".onnx");
 }
 
 /// <summary>

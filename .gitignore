@@ -6,9 +6,11 @@ TestResults/
 *.user
 *.suo
 
-# Native RNNoise scratch/cache (the verified runtime DLL stays tracked)
+# Native RNNoise and DPDFNet scratch/cache (the verified runtime DLL stays tracked)
 native/rnnoise/.build/
 native/rnnoise/.downloads/
+native/dpdfnet/.build/
+native/dpdfnet/.downloads/
 
 # IDE and OS files
 .vs/

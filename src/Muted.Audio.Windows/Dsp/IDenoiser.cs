@@ -9,8 +9,8 @@ public interface IDenoiser : IDisposable
 {
     /// <summary>
     /// The total delay every Studio Voice model delivers, in samples: five 10 ms frames.
-    /// The models differ by nature (DeepFilterNet3 needs three frames, DPDFNet needs
-    /// four), and staging makes up the rest, so switching never shifts the timeline.
+    /// DPDFNet's look-ahead and its windows add up to this. One shared number means
+    /// switching never shifts the timeline.
     /// </summary>
     const int LatencySamples = 2_400;
 

@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\Muted.Core\Muted.Core.csproj" />
@@ -17,95 +17,24 @@
     <Platforms>x64</Platforms>
   </PropertyGroup>
 
-  <ItemGroup Condition="Exists('runtimes\win-x64\native\rnnoise.dll')">
-    <Content Include="runtimes\win-x64\native\rnnoise.dll">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-      <TargetPath>rnnoise.dll</TargetPath>
-    </Content>
+  <!-- Native libraries, built from pinned source by the scripts under native/. -->
+  <ItemGroup>
+    <Content Include="runtimes\win-x64\native\*.dll"
+             TargetPath="%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <!-- Studio Voice (DeepFilterNet3). The SHA-256 next to it is checked by the release package. -->
-  <ItemGroup Condition="Exists('models\deepfilternet3.onnx')">
-    <Content Include="models\deepfilternet3.onnx">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-      <TargetPath>models\deepfilternet3.onnx</TargetPath>
-    </Content>
-    <Content Include="models\deepfilternet3.onnx.sha256">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-      <TargetPath>models\deepfilternet3.onnx.sha256</TargetPath>
-    </Content>
-  </ItemGroup>
-
-  <!-- Studio Voice: the two DPDFNet variants, Balanced and Maximum quality. -->
-  <ItemGroup Condition="Exists('models\dpdfnet2_48khz_hr.onnx')">
-    <Content Include="models\dpdfnet2_48khz_hr.onnx">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-      <TargetPath>models\dpdfnet2_48khz_hr.onnx</TargetPath>
-    </Content>
-    <Content Include="models\dpdfnet2_48khz_hr.onnx.sha256">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-      <TargetPath>models\dpdfnet2_48khz_hr.onnx.sha256</TargetPath>
-    </Content>
-    <Content Include="models\dpdfnet8_48khz_hr.onnx">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-      <TargetPath>models\dpdfnet8_48khz_hr.onnx</TargetPath>
-    </Content>
-    <Content Include="models\dpdfnet8_48khz_hr.onnx.sha256">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-      <TargetPath>models\dpdfnet8_48khz_hr.onnx.sha256</TargetPath>
-    </Content>
-  </ItemGroup>
-
-  <!-- Speech: Whisper tiny.en follows what you read during "Tune to my voice", and the
-       CAM++ speaker model learns your voice for "Only my voice". -->
-  <ItemGroup Condition="Exists('models\whisper-tiny.en-encoder.onnx')">
-    <Content Include="models\whisper-tiny.en-encoder.onnx">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-      <TargetPath>models\whisper-tiny.en-encoder.onnx</TargetPath>
-    </Content>
-    <Content Include="models\whisper-tiny.en-encoder.onnx.sha256">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-      <TargetPath>models\whisper-tiny.en-encoder.onnx.sha256</TargetPath>
-    </Content>
-    <Content Include="models\whisper-tiny.en-decoder.onnx">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-      <TargetPath>models\whisper-tiny.en-decoder.onnx</TargetPath>
-    </Content>
-    <Content Include="models\whisper-tiny.en-decoder.onnx.sha256">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-      <TargetPath>models\whisper-tiny.en-decoder.onnx.sha256</TargetPath>
-    </Content>
-    <Content Include="models\whisper-tiny.en-tokens.txt">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-      <TargetPath>models\whisper-tiny.en-tokens.txt</TargetPath>
-    </Content>
-    <Content Include="models\whisper-tiny.en-tokens.txt.sha256">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-      <TargetPath>models\whisper-tiny.en-tokens.txt.sha256</TargetPath>
-    </Content>
-    <Content Include="models\wespeaker-campplus.onnx">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-      <TargetPath>models\wespeaker-campplus.onnx</TargetPath>
-    </Content>
-    <Content Include="models\wespeaker-campplus.onnx.sha256">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-      <TargetPath>models\wespeaker-campplus.onnx.sha256</TargetPath>
-    </Content>
+  <!--
+    AI models, each with a SHA-256 next to it. DPDFNet cleans your voice: the .f32 weights
+    for the fast runtime, the .onnx file for processors without AVX2. Whisper follows what
+    you read during "Tune to my voice", and CAM++ learns your voice for "Only my voice".
+  -->
+  <ItemGroup>
+    <Content Include="models\*"
+             TargetPath="models\%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

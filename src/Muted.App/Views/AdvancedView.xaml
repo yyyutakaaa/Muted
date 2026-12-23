@@ -109,7 +109,7 @@
                                 </StackPanel>
                             </DockPanel>
 
-                            <!-- The three models, only meaningful while Studio Voice is on. -->
+                            <!-- The two models, only meaningful while Studio Voice is on. -->
                             <StackPanel Visibility="{Binding StudioVoice, Converter={StaticResource BoolToVisibility}}">
                                 <Rectangle Style="{StaticResource RowDividerStyle}"/>
                                 <TextBlock Text="Model" Style="{StaticResource CaptionStyle}" Margin="0,0,0,12"/>
@@ -120,11 +120,7 @@
                                                 <TranslateTransform/>
                                             </Border.RenderTransform>
                                         </Border>
-                                        <UniformGrid Columns="3">
-                                            <RadioButton Content="Classic" GroupName="StudioModel" Style="{StaticResource Segment}"
-                                                         IsChecked="{Binding StudioModel, Converter={StaticResource EnumToBoolean}, ConverterParameter=DeepFilterNet3}"
-                                                         ToolTip="DeepFilterNet3 · lightest, and strong in quiet rooms"
-                                                         AutomationProperties.Name="Classic, DeepFilterNet3"/>
+                                        <UniformGrid Columns="2">
                                             <RadioButton Content="Balanced" GroupName="StudioModel" Style="{StaticResource Segment}"
                                                          IsChecked="{Binding StudioModel, Converter={StaticResource EnumToBoolean}, ConverterParameter=DpdfNet2}"
                                                          ToolTip="DPDFNet 2 · also removes noise that sits in the same band as your voice"

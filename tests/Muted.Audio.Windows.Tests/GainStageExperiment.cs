@@ -78,7 +78,6 @@ public sealed class GainStageExperiment
 
         var studio = model switch
         {
-            "classic" => DenoiserFactory.Create(StudioModel.DeepFilterNet3),
             "balanced" => DenoiserFactory.Create(StudioModel.DpdfNet2),
             _ => DenoiserFactory.Create(StudioModel.DpdfNet8)
         };
@@ -136,7 +135,7 @@ public sealed class GainStageExperiment
         foreach (var speechDb in new[] { -32f })
         {
             var speechScale = (float)(Math.Pow(10, speechDb / 20.0) / activeRms);
-            foreach (var model in new[] { "rnnoise", "classic", "balanced", "maximum" })
+            foreach (var model in new[] { "rnnoise", "balanced", "maximum" })
             {
                 foreach (var pre in new[] { 0f, 5f, 10f })
                 {

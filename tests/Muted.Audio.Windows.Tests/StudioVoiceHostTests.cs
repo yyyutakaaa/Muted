@@ -48,8 +48,8 @@ public sealed class StudioVoiceHostTests
         var signal = SpeechFixture.Load();
         var position = 0;
 
-        host.Request(StudioModel.DeepFilterNet3);
-        RunUntilSettled(host, StudioModel.DeepFilterNet3, signal, ref position);
+        host.Request(StudioModel.DpdfNet8);
+        RunUntilSettled(host, StudioModel.DpdfNet8, signal, ref position);
         Assert.Equal(1, host.Loads);
 
         host.Request(StudioModel.DpdfNet2);
@@ -81,10 +81,9 @@ public sealed class StudioVoiceHostTests
         using var host = new StudioVoiceHost();
         var signal = SpeechFixture.Load();
         var position = 0;
-        host.Request(StudioModel.DeepFilterNet3);
-        RunUntilSettled(host, StudioModel.DeepFilterNet3, signal, ref position);
-
         host.Request(StudioModel.DpdfNet2);
+        RunUntilSettled(host, StudioModel.DpdfNet2, signal, ref position);
+
         host.Request(StudioModel.DpdfNet8);
         host.Request(StudioModel.DpdfNet2);
         host.Request(StudioModel.DpdfNet8);
@@ -99,8 +98,8 @@ public sealed class StudioVoiceHostTests
     {
         var signal = SpeechFixture.Load();
 
-        // Reference: Classic alone over the same input.
-        using var reference = new DeepFilterProcessor(DenoiserFactory.ModelPath(StudioModel.DeepFilterNet3));
+        // Reference: Maximum alone over the same input.
+        using var reference = DenoiserFactory.Create(StudioModel.DpdfNet8);
         var expected = new float[signal.Length];
         var frameOut = new float[Frame];
         for (var start = 0; start + Frame <= signal.Length; start += Frame)
@@ -110,9 +109,9 @@ public sealed class StudioVoiceHostTests
         }
 
         using var host = new StudioVoiceHost();
-        host.Request(StudioModel.DeepFilterNet3);
+        host.Request(StudioModel.DpdfNet8);
         var position = 0;
-        RunUntilSettled(host, StudioModel.DeepFilterNet3, new float[Frame * 4], ref position);
+        RunUntilSettled(host, StudioModel.DpdfNet8, new float[Frame * 4], ref position);
 
         // Start the speech from the top with a settled model, then switch halfway.
         host.Reset();

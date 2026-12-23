@@ -28,17 +28,17 @@ public enum StudioVoiceStatus
     Unavailable
 }
 
-/// <summary>The AI models Studio Voice can clean with. All three run at 48 kHz mono.</summary>
+/// <summary>
+/// The AI models Studio Voice can clean with, both at 48 kHz mono. The numbers are in
+/// settings files; 0 was DeepFilterNet3, which Muted no longer has.
+/// </summary>
 public enum StudioModel
 {
-    /// <summary>DeepFilterNet3: the original Studio Voice, lightest of the three.</summary>
-    DeepFilterNet3,
-
-    /// <summary>DPDFNet 2: dual-path RNN, stronger on noise that looks like a voice.</summary>
-    DpdfNet2,
+    /// <summary>DPDFNet 2: dual-path RNN, light enough to run next to a game.</summary>
+    DpdfNet2 = 1,
 
     /// <summary>DPDFNet 8: the same family with eight dual-path blocks, the best quality.</summary>
-    DpdfNet8
+    DpdfNet8 = 2
 }
 
 /// <summary>

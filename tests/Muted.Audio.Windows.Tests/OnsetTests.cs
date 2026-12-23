@@ -1,5 +1,6 @@
 using System.IO;
 using Muted.Audio.Windows.Dsp;
+using Muted.Core.Audio;
 using Muted.Core.Dsp;
 
 namespace Muted.Audio.Windows.Tests;
@@ -20,7 +21,7 @@ public sealed class OnsetTests
     internal sealed record OnsetResult(double KeptFirst60Ms, double KeptFirst150Ms, double MillisecondsUntilOpen);
 
     /// <summary>The engine's gate decision before this change: the stricter of the two detectors.</summary>
-    internal static OnsetResult Measure(string studioModel, Func<float, float, VoiceGate, float[], float> gate)
+    internal static OnsetResult Measure(StudioModel studioModel, Func<float, float, VoiceGate, float[], float> gate)
     {
         var speech = SpeechFixture.Load();
         var random = new Random(11);
@@ -52,9 +53,7 @@ public sealed class OnsetTests
         }
 
         using var rnnoise = new RnnoiseProcessor();
-        using var studio = studioModel == "deepfilternet3"
-            ? (IDenoiser)new DeepFilterProcessor(Path.Combine(AppContext.BaseDirectory, "models", "deepfilternet3.onnx"))
-            : new DpdfNetProcessor(Path.Combine(AppContext.BaseDirectory, "models", studioModel + ".onnx"), studioModel);
+        using var studio = DenoiserFactory.Create(studioModel);
         var voiceGate = new VoiceGate();
         var wet = new float[Frame];
         var studioWet = new float[Frame];
@@ -144,10 +143,9 @@ public sealed class OnsetTests
     }
 
     [Theory]
-    [InlineData("dpdfnet2_48khz_hr")]
-    [InlineData("dpdfnet8_48khz_hr")]
-    [InlineData("deepfilternet3")]
-    public void TheGateLetsTheWholeFirstWordThrough(string model)
+    [InlineData(StudioModel.DpdfNet2)]
+    [InlineData(StudioModel.DpdfNet8)]
+    public void TheGateLetsTheWholeFirstWordThrough(StudioModel model)
     {
         _oldHold = 0;
         _oldGain = 0f;

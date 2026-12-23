@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO;
+using Muted.Core.Audio;
 using Muted.Core.Speech;
 
 namespace Muted.Audio.Windows.Tests;
@@ -20,12 +21,10 @@ public sealed class QualityHarnessTests
     [
         new("rnnoise-old-gate", null, NewGate: false, RoomTone: false),
         new("rnnoise-new-gate", null, NewGate: true, RoomTone: false),
-        new("classic-old", "deepfilternet3", NewGate: false, RoomTone: false),
-        new("classic-new", "deepfilternet3", NewGate: true, RoomTone: true),
-        new("balanced-old", "dpdfnet2_48khz_hr", NewGate: false, RoomTone: false),
-        new("balanced-new", "dpdfnet2_48khz_hr", NewGate: true, RoomTone: true),
-        new("maximum-old", "dpdfnet8_48khz_hr", NewGate: false, RoomTone: false),
-        new("maximum-new", "dpdfnet8_48khz_hr", NewGate: true, RoomTone: true)
+        new("balanced-old", StudioModel.DpdfNet2, NewGate: false, RoomTone: false),
+        new("balanced-new", StudioModel.DpdfNet2, NewGate: true, RoomTone: true),
+        new("maximum-old", StudioModel.DpdfNet8, NewGate: false, RoomTone: false),
+        new("maximum-new", StudioModel.DpdfNet8, NewGate: true, RoomTone: true)
     ];
 
     /// <summary>Eleven seconds: the speech sample three times, with fan noise and key clicks all through.</summary>
@@ -100,7 +99,7 @@ public sealed class QualityHarnessTests
         // tone. The scores differ per processor: on ten GitHub runners the new chain came
         // out 0 to 0.14 below the old one (largest on the newer EPYC and Xeon machines,
         // the same on every run of one machine type), so the margin sits just above that.
-        foreach (var model in new[] { "rnnoise", "classic", "balanced", "maximum" })
+        foreach (var model in new[] { "rnnoise", "balanced", "maximum" })
         {
             var oldName = model == "rnnoise" ? "rnnoise-old-gate" : model + "-old";
             var newName = model == "rnnoise" ? "rnnoise-new-gate" : model + "-new";

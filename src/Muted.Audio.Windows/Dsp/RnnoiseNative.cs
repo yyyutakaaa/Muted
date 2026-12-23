@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
@@ -8,10 +7,7 @@ internal static class RnnoiseNative
 {
     internal const string LibraryName = "rnnoise";
 
-    static RnnoiseNative()
-    {
-        NativeLibrary.SetDllImportResolver(typeof(RnnoiseNative).Assembly, ResolveLibrary);
-    }
+    static RnnoiseNative() => NativeLibraries.Register();
 
     [DllImport(LibraryName, CallingConvention = CallingConvention.Cdecl)]
     internal static extern int rnnoise_get_frame_size();
@@ -27,35 +23,6 @@ internal static class RnnoiseNative
         SafeRnnoiseHandle state,
         float* output,
         float* input);
-
-    private static IntPtr ResolveLibrary(
-        string libraryName,
-        Assembly assembly,
-        DllImportSearchPath? searchPath)
-    {
-        if (!string.Equals(libraryName, LibraryName, StringComparison.OrdinalIgnoreCase))
-        {
-            return IntPtr.Zero;
-        }
-
-        string[] candidates =
-        [
-            Path.Combine(AppContext.BaseDirectory, "rnnoise.dll"),
-            Path.Combine(AppContext.BaseDirectory, "runtimes", "win-x64", "native", "rnnoise.dll"),
-            Path.Combine(Path.GetDirectoryName(assembly.Location) ?? AppContext.BaseDirectory, "rnnoise.dll")
-        ];
-
-        foreach (var candidate in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            if (File.Exists(candidate) && NativeLibrary.TryLoad(candidate, out var handle))
-            {
-                return handle;
-            }
-        }
-
-        throw new DllNotFoundException(
-            $"The verified RNNoise library is missing next to the application: {candidates[0]}");
-    }
 }
 
 internal sealed class SafeRnnoiseHandle : SafeHandleZeroOrMinusOneIsInvalid

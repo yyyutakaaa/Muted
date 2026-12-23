@@ -34,7 +34,7 @@ internal sealed partial class MainViewModel
         }
     }
 
-    /// <summary>Classic, Balanced or Maximum quality. Switching keeps the sound going.</summary>
+    /// <summary>Balanced or Maximum quality. Switching keeps the sound going.</summary>
     public StudioModel StudioModel
     {
         get => _studioModel;
@@ -70,12 +70,11 @@ internal sealed partial class MainViewModel
         set => SetAudioProperty(ref _studioRoomTone, value);
     }
 
-    /// <summary>The three model choices, for the model descriptions.</summary>
+    /// <summary>The two model choices, for the model descriptions.</summary>
     public IReadOnlyList<StudioModelOption> StudioModelOptions { get; } =
     [
-        new(StudioModel.DeepFilterNet3, "Classic", "DeepFilterNet3", "Lightest. Removes fan, hiss and keyboard, and holds up well in quiet rooms."),
         new(StudioModel.DpdfNet2, "Balanced", "DPDFNet 2", "Also removes noise that sits in the same band as your voice, such as a humming fan."),
-        new(StudioModel.DpdfNet8, "Maximum quality", "DPDFNet 8", "The strongest of the three. Uses the most processor and keeps the most detail.")
+        new(StudioModel.DpdfNet8, "Maximum quality", "DPDFNet 8", "The strongest of the two. Uses the most processor and keeps the most detail.")
     ];
 
     /// <summary>The model that is actually cleaning, once the engine has loaded it.</summary>

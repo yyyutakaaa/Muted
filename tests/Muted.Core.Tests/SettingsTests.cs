@@ -43,17 +43,14 @@ public sealed class SettingsTests
     }
 
     [Fact]
-    public void Migration_MovesTheUnusedOldDefaultToBalanced()
+    public void ClassicIsGone_AndItsUsersGetBalanced()
     {
-        // Schema 6 always wrote a model down, also for people who never used Studio Voice.
-        var unused = new AppSettings { SchemaVersion = 6, StudioModel = StudioModel.DeepFilterNet3 };
-        Assert.Equal(StudioModel.DpdfNet2, unused.Normalize().StudioModel);
+        // Classic was model 0 in the settings file.
+        var loaded = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(
+            "{\"SchemaVersion\":7,\"StudioVoice\":true,\"StudioModel\":0}")!.Normalize();
 
-        // Whoever is using Classic keeps it, and so does whoever picks it from now on.
-        Assert.Equal(StudioModel.DeepFilterNet3, (unused with { StudioVoice = true }).Normalize().StudioModel);
-        Assert.Equal(
-            StudioModel.DeepFilterNet3,
-            new AppSettings { StudioModel = StudioModel.DeepFilterNet3 }.Normalize().StudioModel);
+        Assert.Equal(StudioModel.DpdfNet2, loaded.StudioModel);
+        Assert.True(loaded.StudioVoice);
     }
 
     [Fact]
