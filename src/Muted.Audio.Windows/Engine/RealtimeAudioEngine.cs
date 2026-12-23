@@ -50,11 +50,11 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
     private volatile string? _monitorDeviceId;
     private volatile string? _referenceDeviceId;
     private WasapiCapture? _capture;
-    private WasapiLoopbackCapture? _referenceCapture;
+    private WasapiCapture? _referenceCapture;
     private WasapiOut? _render;
     private WasapiOut? _monitorRender;
     private FloatRingBuffer? _inputBuffer;
-    private FloatRingBuffer? _referenceBuffer;
+    private EchoReferenceQueue? _referenceQueue;
     private float[] _referenceScratch = new float[4_096];
     private WaveFormatEncoding _referenceEncoding;
     private int _referenceChannels = 1;
@@ -216,7 +216,7 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
                 Volatile.Read(ref _autoGainDb),
                 Volatile.Read(ref _echoReductionDb),
                 Volatile.Read(ref _monitorProvider) is not null,
-                Volatile.Read(ref _referenceBuffer) is not null,
+                Volatile.Read(ref _referenceQueue) is not null,
                 Volatile.Read(ref _compressorReductionDb),
                 Volatile.Read(ref _shoutGuardEngaged) != 0,
                 Volatile.Read(ref _shoutGuardTriggers),
@@ -452,7 +452,7 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
                 _referenceDeviceId,
                 echo.ReferenceDeviceId,
                 StringComparison.Ordinal);
-            var isRunning = Volatile.Read(ref _referenceBuffer) is not null;
+            var isRunning = Volatile.Read(ref _referenceQueue) is not null;
             if (echo.IsActive && isRunning && !deviceChanged)
             {
                 return;
@@ -591,7 +591,7 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
 
         _referenceDevice = enumerator.GetDevice(echo.ReferenceDeviceId);
         _referenceDeviceId = echo.ReferenceDeviceId;
-        var capture = new WasapiLoopbackCapture(_referenceDevice);
+        var capture = new EventDrivenLoopbackCapture(_referenceDevice);
         var format = ResolveFormat(capture.WaveFormat);
         var name = _referenceDevice.FriendlyName;
 
@@ -623,7 +623,7 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
         _referenceEncoding = format.Encoding;
         _referenceChannels = Math.Max(1, format.Channels);
         _referenceBytesPerSample = format.BitsPerSample / 8;
-        Volatile.Write(ref _referenceBuffer, new FloatRingBuffer(InputCapacitySamples));
+        Volatile.Write(ref _referenceQueue, new EchoReferenceQueue());
         _referenceCapture = capture;
         capture.DataAvailable += OnReferenceDataAvailable;
         capture.RecordingStopped += OnReferenceStopped;
@@ -651,7 +651,7 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
 
     private void StopReferenceCore()
     {
-        Volatile.Write(ref _referenceBuffer, null);
+        Volatile.Write(ref _referenceQueue, null);
 
         var capture = _referenceCapture;
         _referenceCapture = null;
@@ -816,28 +816,11 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
                 // Echo first: the reference describes the raw sound in the room, so
                 // subtracting it before anything else keeps the filter's job linear.
                 var echo = Volatile.Read(ref _options)?.Echo;
-                var referenceBuffer = Volatile.Read(ref _referenceBuffer);
-                var echoEnabled = echo?.Enabled == true && referenceBuffer is not null;
+                var referenceQueue = Volatile.Read(ref _referenceQueue);
+                var echoEnabled = echo?.Enabled == true && referenceQueue is not null;
                 if (echoEnabled)
                 {
-                    // Trim any backlog: a reference that lags behind describes audio
-                    // older than the echo it has to cancel, and the filter cannot
-                    // reach backwards in time.
-                    var backlog = referenceBuffer!.Count;
-                    if (backlog > FrameSize * 8)
-                    {
-                        referenceBuffer.Discard(backlog - (FrameSize * 2));
-                    }
-
-                    if (referenceBuffer.Count >= FrameSize)
-                    {
-                        referenceBuffer.Read(referenceFrame);
-                    }
-                    else
-                    {
-                        // Nothing playing means no echo to cancel.
-                        referenceFrame.AsSpan().Clear();
-                    }
+                    referenceQueue!.Read(referenceFrame, microphoneBacklog: inputBuffer.Count);
                 }
 
                 echoCanceller.Process(input, referenceFrame, echoEnabled, echo?.Strength ?? 0f);
@@ -1120,7 +1103,7 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
             return;
         }
 
-        var buffer = Volatile.Read(ref _referenceBuffer);
+        var buffer = Volatile.Read(ref _referenceQueue);
         if (buffer is null || eventArgs.BytesRecorded <= 0)
         {
             return;
@@ -1180,7 +1163,7 @@ public sealed class RealtimeAudioEngine : IAsyncDisposable
         }
 
         // Losing the reference costs echo cancellation, never the microphone itself.
-        Volatile.Write(ref _referenceBuffer, null);
+        Volatile.Write(ref _referenceQueue, null);
         if (eventArgs.Exception is not null &&
             _state is AudioEngineState.Running or AudioEngineState.Starting)
         {
