@@ -311,7 +311,8 @@ public sealed class VoiceCharacter
                 y = (y * wet) + (_dry[i] * (1f - wet));
             }
 
-            samples[i] = float.IsFinite(y) ? Math.Clamp(y, -1f, 1f) : 0f;
+            // No ceiling here: the limiter further on turns down what gets too loud.
+            samples[i] = float.IsFinite(y) ? y : 0f;
         }
 
         CompressorReductionDb = MathF.Max(CompressorReductionDb, maxComp);

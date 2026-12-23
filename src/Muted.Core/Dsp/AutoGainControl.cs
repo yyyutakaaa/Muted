@@ -102,7 +102,8 @@ public sealed class AutoGainControl
         for (var index = 0; index < samples.Length; index++)
         {
             gain += step;
-            samples[index] = Math.Clamp(samples[index] * gain, -1f, 1f);
+            // No ceiling here: the limiter further on turns down what gets too loud.
+            samples[index] *= gain;
         }
     }
 }

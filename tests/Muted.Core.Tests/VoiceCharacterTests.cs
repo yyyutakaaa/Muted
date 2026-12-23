@@ -171,14 +171,25 @@ public sealed class VoiceCharacterTests
         var levelChange = RmsDb(hot.AsSpan(tail)) - RmsDb(cleanOut.AsSpan(tail));
         Assert.InRange(levelChange, -2f, 1f);
 
-        // Full scale, everything maxed: finite and inside [-1, 1].
+        // Full scale, everything maxed: finite and bounded.
         var extreme = Sine(FrameSize * 20, 200f, 1f);
         RunFrames(new VoiceCharacter(SampleRate), extreme, 1, 1, 1, 1, 1, enabled: true);
         Assert.All(extreme, value =>
         {
             Assert.True(float.IsFinite(value));
-            Assert.InRange(value, -1f, 1f);
+            Assert.InRange(value, -4f, 4f);
         });
+    }
+
+    [Fact]
+    public void ALoudVoice_IsLeftToTheLimiterInsteadOfCutFlat()
+    {
+        // Warmth and proximity lift the low end of a voice that is already near full scale.
+        var loud = Sine(FrameSize * 40, 150f, 0.95f);
+        RunFrames(new VoiceCharacter(SampleRate), loud, 1, 1, 0, 0, 0, enabled: true);
+
+        var loudest = loud.Max(Math.Abs);
+        Assert.True(loudest > 1.05f, $"loudest {loudest}");
     }
 
     [Fact]
@@ -237,7 +248,7 @@ public sealed class VoiceCharacterTests
         {
             var frame = Noise(length, 0.3f, seed: length);
             character.Process(frame, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, enabled: true);
-            Assert.All(frame, value => Assert.True(float.IsFinite(value) && MathF.Abs(value) <= 1f));
+            Assert.All(frame, value => Assert.True(float.IsFinite(value) && MathF.Abs(value) <= 4f));
         }
     }
 
