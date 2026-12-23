@@ -93,7 +93,7 @@ public sealed record SuppressionOptions(
     VoiceCharacterOptions? Character = null,
     ShoutGuardOptions? ShoutGuard = null,
     bool StudioVoice = false,
-    StudioModel StudioModel = StudioModel.DeepFilterNet3,
+    StudioModel StudioModel = StudioModel.DpdfNet2,
     bool StudioAutoStepDown = true,
     bool StudioRoomTone = true,
     bool OnlyMyVoice = false,
@@ -109,7 +109,7 @@ public sealed record SuppressionOptions(
         OutputGain = Math.Clamp(OutputGain, 0.25f, 4f),
         HighPassFrequency = Math.Clamp(HighPassFrequency, 40f, 200f),
         AutoGainTargetDb = Math.Clamp(AutoGainTargetDb, -30f, -6f),
-        StudioModel = Enum.IsDefined(StudioModel) ? StudioModel : StudioModel.DeepFilterNet3,
+        StudioModel = Enum.IsDefined(StudioModel) ? StudioModel : StudioModel.DpdfNet2,
         SpeakerStrictness = float.IsFinite(SpeakerStrictness) ? Math.Clamp(SpeakerStrictness, 0f, 1f) : 0.5f,
         Character = (Character ?? VoiceCharacterOptions.Disabled).Normalize(),
         ShoutGuard = (ShoutGuard ?? ShoutGuardOptions.Disabled).Normalize()
