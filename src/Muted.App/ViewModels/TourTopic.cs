@@ -14,7 +14,7 @@ internal sealed record TourTopic(string Title, AppPage Page, params TourStep[] S
     [
         new("Home", AppPage.Home,
             new TourStep("The two circles", "Blue is your microphone. Orange is what others hear. The purple part, where they overlap, is Muted taking out the noise. When you talk, the edges move.", "Circles"),
-            new TourStep("Start and Mute", "Start turns Muted on. After that the same button mutes you: purple rolls over the orange circle and nobody hears you.", "MuteButton"),
+            new TourStep("Start and Mute", "Start turns Muted on. After that the same button mutes you: the orange circle breaks in two and nobody hears you.", "MuteButton"),
             new TourStep("Game, Everyday and Meeting", "Everyday sounds best. Game is lighter, so your game keeps the processor. Meeting also takes out one other person in the room. It needs a download and a recording of your voice first.", "Modes"),
             new TourStep("The row at the bottom", "From here you record a test, adjust your sound or open Settings. While Muted runs there is a square too, which stops it.", "BottomRow")),
         new("Small window and help", AppPage.Home,

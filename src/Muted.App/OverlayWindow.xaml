@@ -16,7 +16,7 @@
     <!-- Always dark: it sits on top of games, not on top of Muted's own theme. -->
     <Border x:Name="Pill" Margin="8" Padding="10,5,12,5" CornerRadius="14" Background="#E617161E">
         <StackPanel Orientation="Horizontal">
-            <!-- The circles of Home, and the right one is covered while you are muted. -->
+            <!-- The circles of Home, and the right one is broken while you are muted. -->
             <Canvas Width="22" Height="14" VerticalAlignment="Center">
                 <Canvas.Style>
                     <Style TargetType="Canvas">
@@ -32,30 +32,20 @@
                     </Style>
                 </Canvas.Style>
                 <Ellipse Width="14" Height="14" Fill="#6BA1E0" />
-                <Ellipse Canvas.Left="8" Width="14" Height="14">
-                    <Ellipse.Style>
-                        <Style TargetType="Ellipse">
-                            <Setter Property="Fill" Value="#F09A84" />
+                <Canvas>
+                    <Canvas.Style>
+                        <Style TargetType="Canvas">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsEffectivelyMuted}" Value="True">
-                                    <Setter Property="Fill" Value="#C3B4DE" />
+                                    <!-- Everything but a diagonal crack through the right circle. -->
+                                    <Setter Property="Clip" Value="M-5.64,26.36 L34.36,-13.64 L14.36,-33.64 L-25.64,6.36 Z M-4.36,27.64 L35.64,-12.36 L55.64,7.64 L15.64,47.64 Z" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
-                    </Ellipse.Style>
-                </Ellipse>
-                <Path Data="M11,1.26 A7,7 0 0 1 11,12.74 A7,7 0 0 1 11,1.26 Z">
-                    <Path.Style>
-                        <Style TargetType="Path">
-                            <Setter Property="Fill" Value="#3A2D63" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsEffectivelyMuted}" Value="True">
-                                    <Setter Property="Fill" Value="#9C8CBF" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Path.Style>
-                </Path>
+                    </Canvas.Style>
+                    <Ellipse Canvas.Left="8" Width="14" Height="14" Fill="#F09A84" />
+                    <Path Data="M11,1.26 A7,7 0 0 1 11,12.74 A7,7 0 0 1 11,1.26 Z" Fill="#3A2D63" />
+                </Canvas>
             </Canvas>
             <TextBlock Margin="8,0,0,0"
                        VerticalAlignment="Center"

@@ -32,7 +32,6 @@
         <SolidColorBrush x:Key="MicrophoneBrush" Color="#304866" />
         <SolidColorBrush x:Key="SentBrush" Color="#6E443B" />
         <SolidColorBrush x:Key="VoiceBrush" Color="#C3B4DE" />
-        <SolidColorBrush x:Key="CoveredBrush" Color="#988DAE" />
         <SolidColorBrush x:Key="MicrophoneRingBrush" Color="#5C7EA8" />
         <SolidColorBrush x:Key="SentRingBrush" Color="#A8705F" />
         <SolidColorBrush x:Key="WarningBrush" Color="#E8B23A" />
@@ -856,7 +855,6 @@
             <Setter Property="MicrophoneBrush" Value="{DynamicResource MicrophoneBrush}" />
             <Setter Property="SentBrush" Value="{DynamicResource SentBrush}" />
             <Setter Property="VoiceBrush" Value="{DynamicResource VoiceBrush}" />
-            <Setter Property="CoveredBrush" Value="{DynamicResource CoveredBrush}" />
             <Setter Property="MicrophoneRingBrush" Value="{DynamicResource MicrophoneRingBrush}" />
             <Setter Property="SentRingBrush" Value="{DynamicResource SentRingBrush}" />
         </Style>

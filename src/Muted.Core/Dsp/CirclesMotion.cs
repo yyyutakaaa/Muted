@@ -4,7 +4,8 @@ namespace Muted.Core.Dsp;
 /// The two circles of Muted and how they move. The left one is the microphone, the right one
 /// is what goes out, and where they overlap is Muted: they lie over each other while noise
 /// removal is on and stand apart while it is off. A voice runs along their edges as a wave.
-/// Muting rolls the colour of Muted over the right one until it is still.
+/// Muting breaks the right one in two: the halves jump apart and spring back to a narrow
+/// crack, and they snap together again when you are heard.
 /// </summary>
 /// <remarks>Everything is relative to the middle of the figure, for circles of a given radius.</remarks>
 public sealed class CirclesMotion
@@ -12,8 +13,8 @@ public sealed class CirclesMotion
     /// <summary>Points along the edge of one circle.</summary>
     public const int EdgePoints = 240;
 
-    /// <summary>Points along the front that rolls in when you mute.</summary>
-    public const int FrontPoints = 64;
+    /// <summary>Points along the crack through the right circle, from bottom left to top right.</summary>
+    public const int CrackPoints = 81;
 
     private const int Waves = 8;
     private const double WavesPerSecond = 5;
@@ -23,18 +24,34 @@ public sealed class CirclesMotion
     private const double GapApart = 0.1;
     private const double Overlap = 0.8;
     private const double SlideSeconds = 0.16;
-    private const double RollSeconds = 0.2;
+    private const double FadeSeconds = 0.12;
+
+    /// <summary>The width of the crack at rest and how far it reaches, as a part of the radius.</summary>
+    private const double CrackWidth = 0.13;
+    private const double CrackReach = 1.2;
+
+    /// <summary>How long the halves need to meet again, and how long until nothing springs.</summary>
+    private const double CloseSeconds = 0.2;
+    private const double CalmSeconds = 2.5;
+    private const double Diagonal = 0.70710678118654752;
     private const double FillSeconds = 0.16;
 
     private readonly VoiceWave _microphone = new();
     private readonly VoiceWave _sent = new();
     private double _time;
+    private bool _broken;
+    private double _sinceMute = CalmSeconds;
+    private double _openBefore;
+    private double _alongBefore;
 
     /// <summary>0 when the circles stand apart, 1 when they lie over each other.</summary>
     public double Together { get; private set; }
 
-    /// <summary>0 when you are heard, 1 when the right circle is covered.</summary>
-    public double Covered { get; private set; }
+    /// <summary>0 when you are heard, 1 when you are muted.</summary>
+    public double Muted { get; private set; }
+
+    /// <summary>True while the right circle is in two halves.</summary>
+    public bool IsBroken => _broken || _sinceMute < CloseSeconds;
 
     /// <summary>0 when Muted is stopped and only two rings are left, 1 while it runs.</summary>
     public double Filled { get; private set; }
@@ -52,26 +69,41 @@ public sealed class CirclesMotion
 
     public void Step(double microphone, double sent, bool running, bool removesNoise, bool muted, double seconds)
     {
-        // A stopped Muted slides apart into two rings. What covered the right circle fades with it.
+        // A stopped Muted slides apart into two rings. A broken circle fades as it is.
         var filled = running ? 1d : 0d;
         var together = running && removesNoise ? 1d : 0d;
-        var covered = running ? (muted ? 1d : 0d) : Filled > 0 ? Covered : 0;
+        var broken = running ? muted : Filled > 0 && _broken;
         IsStill = _microphone.IsFlat && _sent.IsFlat
-            && Filled == filled && Together == together && Covered == covered;
+            && Filled == filled && Together == together
+            && _broken == broken && Muted == (broken ? 1 : 0) && _sinceMute >= CalmSeconds;
         _time += seconds;
+        _sinceMute += seconds;
+        if (Filled == 0 && !running)
+        {
+            SettleCrack(false);
+        }
+        else if (_broken != broken)
+        {
+            // Someone can press again while the halves still move, so they go on from there.
+            var (open, along) = (Open, Along);
+            _broken = broken;
+            _sinceMute = _openBefore = _alongBefore = 0;
+            (_openBefore, _alongBefore) = (open - Open, along - Along);
+        }
+
         _microphone.Step(microphone, seconds);
         _sent.Step(sent, seconds);
         Together = Approach(Together, together, seconds / SlideSeconds);
-        Covered = Filled > 0 ? Approach(Covered, covered, seconds / RollSeconds) : covered;
+        Muted = Approach(Muted, _broken ? 1 : 0, seconds / FadeSeconds);
         Filled = Approach(Filled, filled, seconds / FillSeconds);
     }
 
-    /// <summary>Skips the slide and the roll: both circles are where they belong.</summary>
+    /// <summary>Skips the slide and the break: both circles are where they belong.</summary>
     public void Settle(bool running, bool removesNoise, bool muted)
     {
         Filled = running ? 1 : 0;
         Together = running && removesNoise ? 1 : 0;
-        Covered = running && muted ? 1 : 0;
+        SettleCrack(running && muted);
         IsStill = false;
     }
 
@@ -88,19 +120,64 @@ public sealed class CirclesMotion
 
     /// <summary>The edge of what goes out. With noise removal off that is the microphone as it is.</summary>
     public void TraceSent(Span<(double X, double Y)> edge, double radius, double strength = 1) =>
-        Trace(edge, Offset(radius), radius, strength * (1 - Covered), (ago, _) =>
-            Mix(_microphone.At(ago), _sent.At(ago), Together));
+        Trace(edge, Offset(radius), radius, strength, (ago, _) =>
+            ((1 - Muted) * Mix(_microphone.At(ago), _sent.At(ago), Together)) + Ripple);
 
-    /// <summary>The wavy front of the cover, from top to bottom. Everything left of it is covered.</summary>
-    public void TraceFront(Span<(double X, double Y)> front, double radius)
+    /// <summary>
+    /// The edge of one half along the crack, before <see cref="Shift"/> moves it. The microphone
+    /// runs along it as a wave, so you see that it still hears you.
+    /// </summary>
+    /// <param name="side">1 for the half at the top left, -1 for the one at the bottom right.</param>
+    public void TraceCrack(Span<(double X, double Y)> crack, double radius, int side, double strength = 1)
     {
-        var x = Offset(radius) + (radius * 1.14 * ((2 * Covered) - 1));
-        for (var index = 0; index < front.Length; index++)
+        // Halves that have met lap over each other, or a thin line would stay between them.
+        var lap = Open < 0.1 ? -0.012 * side : 0;
+        var jagged = _broken ? 0.035 * Math.Exp(-_sinceMute / 0.5) : 0;
+        for (var index = 0; index < crack.Length; index++)
         {
-            var y = (2.2 * index / (front.Length - 1)) - 1.1;
-            front[index] = (x + (radius * 0.078 * Math.Sin((7 * y) - (WavesPerSecond * _time))), y * radius);
+            var part = (double)index / (crack.Length - 1);
+            var along = CrackReach * ((2 * part) - 1);
+            var voice = 0.1 * strength * Muted * _microphone.At(VoiceWave.Memory * part);
+            var across = (jagged * Math.Sin(7 * along)) + (voice * Math.Sin((9 * along) - (6 * _time))) + lap;
+            crack[index] = Turn(along, across, radius, Offset(radius));
         }
     }
+
+    /// <summary>How far a half is from where it belongs.</summary>
+    public (double X, double Y) Shift(double radius, int side) =>
+        Turn(Along * side, CrackWidth / 2 * Math.Max(0, Open) * side, radius, 0);
+
+    /// <summary>A point far behind one end of the crack, to close the shape of a half.</summary>
+    public (double X, double Y) Behind(double radius, int side, bool atTheEnd) =>
+        Turn(atTheEnd ? CrackReach : -CrackReach, 2.5 * side, radius, Offset(radius));
+
+    /// <summary>How far the halves are apart: 1 is the crack at rest, and it springs past that first.</summary>
+    private double Open => (_openBefore * Math.Exp(-_sinceMute / 0.05)) + (_broken
+        ? 1 + (0.9 * Spring(3, 0.15)) - Math.Exp(-_sinceMute / 0.045)
+        : Math.Pow(1 - Math.Min(1, _sinceMute / 0.11), 3));
+
+    /// <summary>How far the halves slide past each other.</summary>
+    private double Along => (_alongBefore * Math.Exp(-_sinceMute / 0.05))
+        + (_broken ? 0.17 * Spring(2.2, 0.16, 0.2) : 0);
+
+    /// <summary>The halves meet, and that runs around the edge once.</summary>
+    private double Ripple => _broken || _sinceMute < 0.1 ? 0
+        : 0.46 * Math.Max(0, Math.Exp(-(_sinceMute - 0.1) / 0.22) * Math.Sin(2 * Math.PI * 0.9 * (_sinceMute - 0.1)));
+
+    private double Spring(double swingsPerSecond, double fadeSeconds, double start = 0) =>
+        Math.Exp(-_sinceMute / fadeSeconds) * Math.Sin((2 * Math.PI * swingsPerSecond * _sinceMute) + start);
+
+    private void SettleCrack(bool broken)
+    {
+        _broken = broken;
+        Muted = broken ? 1 : 0;
+        _sinceMute = CalmSeconds;
+        _openBefore = _alongBefore = 0;
+    }
+
+    /// <summary>From along and across the crack to right and down.</summary>
+    private static (double X, double Y) Turn(double along, double across, double radius, double right) =>
+        (right + ((along - across) * radius * Diagonal), -(along + across) * radius * Diagonal);
 
     private void Trace(
         Span<(double X, double Y)> edge,

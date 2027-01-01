@@ -20,7 +20,7 @@ internal sealed class TrayService : IDisposable
     // Drawn to show on a light and on a dark taskbar. Talking lights the circles up.
     private readonly Icon _listeningIcon = CreateCircles(Color.FromArgb(0x7F, 0xA9, 0xDB), Color.FromArgb(0xE3, 0xA1, 0x91), Color.FromArgb(0x7A, 0x6E, 0x9C), 9);
     private readonly Icon _speakingIcon = CreateCircles(Color.FromArgb(0x5B, 0x93, 0xD6), Color.FromArgb(0xE8, 0x83, 0x6B), Color.FromArgb(0x54, 0x43, 0x7F), 10.5f);
-    private readonly Icon _mutedIcon = CreateCircles(Color.FromArgb(0x5B, 0x93, 0xD6), Color.FromArgb(0x8F, 0x7F, 0xBE), Color.FromArgb(0x6F, 0x60, 0xA0), 9);
+    private readonly Icon _mutedIcon = CreateBroken(Color.FromArgb(0x5B, 0x93, 0xD6), Color.FromArgb(0xE8, 0x83, 0x6B), Color.FromArgb(0x54, 0x43, 0x7F), 10);
     private readonly Icon _stoppedIcon = CreateRings(Color.FromArgb(0x85, 0x82, 0x96));
     private readonly Icon _errorIcon = CreateRings(Color.FromArgb(0xD9, 0x8A, 0x1E));
     private string? _profileMenuKey;
@@ -219,6 +219,37 @@ internal sealed class TrayService : IDisposable
         lens.AddArc(Around(32 - radius, radius), 180 - angle, 2 * angle);
         lens.CloseFigure();
         graphics.FillPath(overlapBrush, lens);
+    });
+
+    /// <summary>The circles with a crack through the right one: nobody hears you.</summary>
+    private static Icon CreateBroken(Color microphone, Color sent, Color overlap, float radius) => Draw(graphics =>
+    {
+        // Large first and then made smaller, because what is cut out here has ragged edges.
+        const int Scale = 8;
+        const float Crack = 3.4f;
+        using var large = new Bitmap(32 * Scale, 32 * Scale);
+        using var drawing = Graphics.FromImage(large);
+        drawing.ScaleTransform(Scale, Scale);
+        using var left = new System.Drawing.Drawing2D.GraphicsPath();
+        left.AddEllipse(Around(radius, radius));
+        using var right = new System.Drawing.Drawing2D.GraphicsPath();
+        right.AddEllipse(Around(32 - radius, radius));
+        using var microphoneBrush = new SolidBrush(microphone);
+        using var sentBrush = new SolidBrush(sent);
+        using var overlapBrush = new SolidBrush(overlap);
+        using var crack = new System.Drawing.Drawing2D.GraphicsPath();
+        var (middle, edge) = (32 - radius, Crack / 2 * 0.7071f);
+        crack.AddPolygon([
+            new PointF(middle - 16 - edge, 32 - edge), new PointF(middle + 16 - edge, -edge),
+            new PointF(middle + 16 + edge, edge), new PointF(middle - 16 + edge, 32 + edge)]);
+
+        drawing.FillPath(microphoneBrush, left);
+        drawing.SetClip(crack, System.Drawing.Drawing2D.CombineMode.Exclude);
+        drawing.FillPath(sentBrush, right);
+        drawing.SetClip(left, System.Drawing.Drawing2D.CombineMode.Intersect);
+        drawing.FillPath(overlapBrush, right);
+        graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+        graphics.DrawImage(large, new Rectangle(0, 0, 32, 32));
     });
 
     /// <summary>Two empty rings next to each other: nothing goes through Muted.</summary>

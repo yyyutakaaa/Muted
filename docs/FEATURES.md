@@ -25,7 +25,8 @@ physical microphone
 - **Home** shows what Muted does right now, in two circles. Blue is your microphone and
   orange is what others get. Where they overlap is Muted, so with the filter off they
   stand apart. Their edges move in waves when you talk and are round when it is quiet.
-  When you mute, purple rolls over the orange circle and only the blue one still moves.
+  When you mute, the orange circle breaks in two. The blue one still moves, and the
+  crack moves with your voice too.
   Below the circles are Mute and the three modes.
 - **Adjust sound** is about how you sound: echo, noise, loudness, the voice test,
   Tune to my voice and Clean what you hear. **Expert**, at the bottom, has every
@@ -169,7 +170,7 @@ This runs separately from your microphone, in mono, and adds about 20 ms.
 
 ## Tray, overlay and sounds
 
-The tray icon has the same two circles as Home. The right one is purple while you are
+The tray icon has the same two circles as Home. The right one is broken while you are
 muted, and two grey rings mean that Muted is stopped. Its menu can start and stop,
 mute, change the mode or the profile, and open the small window.
 

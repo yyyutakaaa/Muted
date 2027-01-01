@@ -91,7 +91,7 @@ public sealed class CirclesMotionTests
     }
 
     [Fact]
-    public void Muting_CoversTheRightCircleAndLeavesTheMicrophoneMoving()
+    public void Muting_BreaksTheRightCircleAndLeavesTheMicrophoneMoving()
     {
         var circles = new CirclesMotion();
         circles.Settle(running: true, removesNoise: true, muted: false);
@@ -99,12 +99,51 @@ public sealed class CirclesMotionTests
 
         Play(circles, seconds: 2, _ => 0.25, _ => 0.25, muted: true);
 
-        Assert.Equal(1, circles.Covered);
+        Assert.Equal(1, circles.Muted);
+        Assert.True(circles.IsBroken);
+        Assert.InRange(Crack(circles), 12, 14);
         Assert.InRange(Unevenness(circles, sent: true), 0, 1e-9);
         Assert.InRange(Unevenness(circles, sent: false), 2, 7);
-        var front = new (double X, double Y)[CirclesMotion.FrontPoints];
-        circles.TraceFront(front, Radius);
-        Assert.All(front, point => Assert.True(point.X > circles.Offset(Radius) + Radius));
+    }
+
+    [Fact]
+    public void TheHalvesSpringApartAndMeetAgain()
+    {
+        var circles = new CirclesMotion();
+        circles.Settle(running: true, removesNoise: true, muted: false);
+
+        var widest = 0d;
+        for (var frame = 0; frame < 30; frame++)
+        {
+            Play(circles, Frame, _ => 0, _ => 0, muted: true);
+            widest = Math.Max(widest, Crack(circles));
+        }
+
+        Assert.InRange(widest, 15, 20);
+        Assert.False(circles.IsStill);
+        Play(circles, seconds: 3, _ => 0, _ => 0, muted: true);
+        Assert.True(circles.IsStill);
+
+        Play(circles, seconds: 0.3, _ => 0, _ => 0);
+        Assert.False(circles.IsBroken);
+        Play(circles, seconds: 3, _ => 0, _ => 0);
+        Assert.InRange(Unevenness(circles, sent: true), 0, 0.01);
+        Assert.True(circles.IsStill);
+    }
+
+    /// <summary>Push to talk flips this fast, and the halves go on from where they are.</summary>
+    [Fact]
+    public void PressingAgainHalfwayDoesNotJump()
+    {
+        var circles = new CirclesMotion();
+        circles.Settle(running: true, removesNoise: true, muted: true);
+        var crack = Crack(circles);
+        for (var frame = 0; frame < 2000; frame++)
+        {
+            circles.Step(0, 0, running: true, removesNoise: true, muted: frame / 50 % 2 == 1, 0.001);
+            Assert.InRange(Math.Abs(Crack(circles) - crack), 0, 1);
+            crack = Crack(circles);
+        }
     }
 
     [Theory]
@@ -119,10 +158,10 @@ public sealed class CirclesMotionTests
         {
             circles.Step(0, 0, running: false, removesNoise: true, muted, 1d / 60);
 
-            // No jump: every frame goes a part of the way, and the cover fades where it is.
+            // No jump: every frame goes a part of the way, and a broken circle fades as it is.
             Assert.InRange(circles.Offset(Radius) - offset, 0.1, 10);
             Assert.InRange(filled - circles.Filled, 0.001, 0.15);
-            Assert.Equal(muted ? 1 : 0, circles.Covered);
+            Assert.Equal(muted, circles.IsBroken);
             (offset, filled) = (circles.Offset(Radius), circles.Filled);
         }
 
@@ -130,7 +169,7 @@ public sealed class CirclesMotionTests
 
         Assert.Equal(0, circles.Filled);
         Assert.Equal(0, circles.Together);
-        Assert.Equal(0, circles.Covered);
+        Assert.False(circles.IsBroken);
         Assert.True(circles.IsStill);
     }
 
@@ -189,6 +228,13 @@ public sealed class CirclesMotionTests
         {
             circles.Step(microphone(frame), sent(frame), running, removesNoise, muted, Frame);
         }
+    }
+
+    /// <summary>The room between the two halves.</summary>
+    private static double Crack(CirclesMotion circles)
+    {
+        var (one, other) = (circles.Shift(Radius, 1), circles.Shift(Radius, -1));
+        return (other.X + other.Y - one.X - one.Y) / Math.Sqrt(2);
     }
 
     /// <summary>How far the edge strays from a perfect circle at most.</summary>

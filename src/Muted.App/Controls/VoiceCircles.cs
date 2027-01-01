@@ -31,6 +31,9 @@ public sealed class VoiceCircles : FrameworkElement
     private const double SmallRadius = 48;
     private const double SmallStrength = 1.7;
 
+    /// <summary>How much of the page shows through what goes out while you are muted.</summary>
+    private const double MutedFade = 0.22;
+
     public static readonly DependencyProperty MicrophoneScopeProperty =
         DependencyProperty.Register(nameof(MicrophoneScope), typeof(WaveformScope), typeof(VoiceCircles));
 
@@ -55,20 +58,19 @@ public sealed class VoiceCircles : FrameworkElement
     public static readonly DependencyProperty MicrophoneBrushProperty = Colour(nameof(MicrophoneBrush));
     public static readonly DependencyProperty SentBrushProperty = Colour(nameof(SentBrush));
     public static readonly DependencyProperty VoiceBrushProperty = Colour(nameof(VoiceBrush));
-    public static readonly DependencyProperty CoveredBrushProperty = Colour(nameof(CoveredBrush));
     public static readonly DependencyProperty MicrophoneRingBrushProperty = Colour(nameof(MicrophoneRingBrush));
     public static readonly DependencyProperty SentRingBrushProperty = Colour(nameof(SentRingBrush));
 
     private readonly float[] _microphonePeaks = new float[Moments];
     private readonly float[] _sentPeaks = new float[Moments];
     private readonly (double X, double Y)[] _edge = new (double X, double Y)[CirclesMotion.EdgePoints];
-    private readonly (double X, double Y)[] _front = new (double X, double Y)[CirclesMotion.FrontPoints];
+    private readonly (double X, double Y)[] _crack = new (double X, double Y)[CirclesMotion.CrackPoints];
     private readonly Point[] _outline = new Point[CirclesMotion.EdgePoints];
-    private readonly Point[] _cover = new Point[CirclesMotion.FrontPoints + 2];
+    private readonly Point[] _half = new Point[CirclesMotion.CrackPoints + 2];
     private readonly CirclesMotion _motion = new();
     private TimeSpan? _steppedAt;
     private bool _subscribed;
-    private (double Filled, double Together, double Covered, bool Speaking) _shown;
+    private (double Filled, double Together, double Muted, bool Speaking) _shown;
     private bool _arrives;
 
     public VoiceCircles()
@@ -133,13 +135,6 @@ public sealed class VoiceCircles : FrameworkElement
         set => SetValue(VoiceBrushProperty, value);
     }
 
-    /// <summary>The microphone under the cover while you are muted.</summary>
-    public Brush CoveredBrush
-    {
-        get => (Brush)GetValue(CoveredBrushProperty);
-        set => SetValue(CoveredBrushProperty, value);
-    }
-
     public Brush MicrophoneRingBrush
     {
         get => (Brush)GetValue(MicrophoneRingBrushProperty);
@@ -166,7 +161,7 @@ public sealed class VoiceCircles : FrameworkElement
         new FrameworkPropertyMetadata(Brushes.Gray, FrameworkPropertyMetadataOptions.AffectsRender));
 
     /// <summary>
-    /// Starting, stopping, muting and the filter all slide and roll. Someone who opens the
+    /// Starting, stopping, muting and the filter all move. Someone who opens the
     /// window finds the circles where they belong, and the noise of the room already known.
     /// </summary>
     private void Arrive()
@@ -253,7 +248,7 @@ public sealed class VoiceCircles : FrameworkElement
     private void ShowWithoutAnimation()
     {
         _motion.Settle(IsActive, RemovesNoise, IsMuted);
-        var shown = (_motion.Filled, _motion.Together, _motion.Covered, _motion.MicrophoneLevel > SpeakingLevel);
+        var shown = (_motion.Filled, _motion.Together, _motion.Muted, _motion.MicrophoneLevel > SpeakingLevel);
         if (shown != _shown)
         {
             _shown = shown;
@@ -315,13 +310,15 @@ public sealed class VoiceCircles : FrameworkElement
         var sent = Shape(_edge, _outline, middle);
 
         context.DrawGeometry(MicrophoneBrush, null, microphone);
-        context.DrawGeometry(SentBrush, null, sent);
-        context.PushClip(microphone);
-        context.DrawGeometry(VoiceBrush, null, sent);
-        context.Pop();
-        if (_motion.Covered > 0)
+        if (_motion.IsBroken)
         {
-            DrawCover(context, middle, radius, microphone, sent);
+            context.PushOpacity(SystemParameters.HighContrast ? 1 : 1 - (MutedFade * _motion.Muted));
+            DrawSent(context, microphone, Half(middle, radius, strength, sent, side: 1), Half(middle, radius, strength, sent, side: -1));
+            context.Pop();
+        }
+        else
+        {
+            DrawSent(context, microphone, sent);
         }
 
         // A contrast theme has no soft colours to tell the circles apart, so it gets outlines.
@@ -330,25 +327,41 @@ public sealed class VoiceCircles : FrameworkElement
             context.DrawGeometry(null, new Pen(MicrophoneRingBrush, 3), microphone);
         }
 
-        if (SystemParameters.HighContrast)
-        {
-            context.DrawGeometry(null, new Pen(SentRingBrush, 3), sent);
-        }
     }
 
-    private void DrawCover(DrawingContext context, Point middle, double radius, Geometry microphone, Geometry sent)
+    /// <summary>One half of the broken circle, moved away from the other.</summary>
+    private CombinedGeometry Half(Point middle, double radius, double strength, Geometry sent, int side)
     {
-        _motion.TraceFront(_front, radius);
-        _cover[^2] = new Point(middle.X - ActualWidth, middle.Y + _front[^1].Y);
-        _cover[^1] = new Point(middle.X - ActualWidth, middle.Y + _front[0].Y);
-        context.PushClip(Shape(_front, _cover, middle));
-        context.DrawGeometry(VoiceBrush, null, sent);
-        context.Pop();
+        _motion.TraceCrack(_crack, radius, side, strength);
+        var (end, start) = (_motion.Behind(radius, side, atTheEnd: true), _motion.Behind(radius, side, atTheEnd: false));
+        _half[^2] = new Point(middle.X + end.X, middle.Y + end.Y);
+        _half[^1] = new Point(middle.X + start.X, middle.Y + start.Y);
+        var (right, down) = _motion.Shift(radius, side);
+        return new CombinedGeometry(GeometryCombineMode.Intersect, sent, Shape(_crack, _half, middle), new TranslateTransform(right, down));
+    }
+
+    /// <summary>What goes out, whole or in two halves, in the colour of Muted where the microphone is under it.</summary>
+    private void DrawSent(DrawingContext context, Geometry microphone, params ReadOnlySpan<Geometry> parts)
+    {
+        foreach (var part in parts)
+        {
+            context.DrawGeometry(SentBrush, null, part);
+        }
+
         context.PushClip(microphone);
-        context.PushOpacity(_motion.Covered);
-        context.DrawGeometry(CoveredBrush, null, sent);
+        foreach (var part in parts)
+        {
+            context.DrawGeometry(VoiceBrush, null, part);
+        }
+
         context.Pop();
-        context.Pop();
+        if (SystemParameters.HighContrast)
+        {
+            foreach (var part in parts)
+            {
+                context.DrawGeometry(null, new Pen(SentRingBrush, 3), part);
+            }
+        }
     }
 
     private void DrawRings(DrawingContext context, Point middle, double radius)

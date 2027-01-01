@@ -62,9 +62,6 @@ internal sealed class ThemeService : IDisposable
         Warning: "#80560A",
         Error: "#B3263A");
 
-    /// <summary>How much of the page shows in the purple where the microphone is under it.</summary>
-    private const float CoveredSoftness = 0.25f;
-
     private readonly ResourceDictionary _resources;
     private readonly Dispatcher _dispatcher;
     private AppTheme _theme = AppTheme.System;
@@ -167,7 +164,6 @@ internal sealed class ThemeService : IDisposable
         SetBrush("WarningBrush", palette.Warning);
         SetBrush("ErrorBrush", palette.Error);
         SetColor("VoiceBrush", accent);
-        SetColor("CoveredBrush", Blend(accent, Parse(palette.Page), CoveredSoftness));
 
         // Buttons and choices are flat shapes. Contrast themes know no such shades, so there
         // they get an edge, and what you chose gets the colour of a selection.

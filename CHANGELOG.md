@@ -13,6 +13,9 @@ workflow puts that section at the top of the GitHub release notes.
 
 ### Changed
 
+- **Mute breaks the orange circle in two.** The halves jump apart and spring back to a narrow
+  crack, which moves with your voice. When you unmute they snap together. The small window,
+  the tray icon and the indicator over your game show the crack too.
 - The installer shows the two circles too.
 
 ### Fixed

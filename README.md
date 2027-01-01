@@ -15,7 +15,7 @@ other person in the room as well.
     <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: light)" srcset="docs/images/home-light.webp">
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/home-dark.webp">
     <source media="(prefers-color-scheme: light)" srcset="docs/images/talk-light.gif">
-    <img src="docs/images/talk-dark.gif" alt="Muted's home screen. Start fills a blue and an orange circle and slides them over each other, and their edges wave while someone talks. Mute rolls purple over the orange circle, and after that only the blue one still moves." width="480">
+    <img src="docs/images/talk-dark.gif" alt="Muted's home screen. Start fills a blue and an orange circle and slides them over each other, and their edges wave while someone talks. Mute breaks the orange circle in two, and the halves snap back together when the sound is on again." width="480">
   </picture>
 </p>
 
@@ -145,8 +145,8 @@ one.
   processor to your game, Everyday sounds best, and Meeting also takes out one other
   person in the room.
 - **See what goes out**: a blue circle is your microphone, an orange one is what others
-  get. They move with your voice, overlap while Muted cleans it, and the orange one turns
-  purple when you mute.
+  get. They move with your voice, overlap while Muted cleans it, and the orange one
+  breaks in two when you mute.
 - **One loudness goal** that keeps you equally loud, with a limiter behind it and a shout
   guard that catches a shout before its first loud sample.
 - **Echo cancellation**, so you can use speakers instead of a headset.
