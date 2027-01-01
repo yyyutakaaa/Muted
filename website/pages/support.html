@@ -1,0 +1,79 @@
+<!--
+title: Support
+summary: Find out why nobody hears you, why your voice sounds strange, and where you can ask for help.
+-->
+<h1>Support</h1>
+<p>Start with <strong>Check my setup</strong> in Muted, under Settings, Help and checks. It goes through your devices and says what to look at.</p>
+
+<h2>Nobody hears me</h2>
+<div class="folds">
+<details><summary>Home says "No app listening"</summary><div class="fold" id="no-app">
+<p>Muted works, but your call app uses another microphone.</p>
+<ol><li>Choose <strong>CABLE Output</strong> as the microphone in your call app or game.</li><li>Join a call. Many apps only listen while you are in one.</li><li>Restart the app if you installed the cable while it was open.</li></ol>
+<p>There is a guide for <a href="tutorials/discord.html">Discord</a>, <a href="tutorials/teams.html">Teams</a>, <a href="tutorials/zoom.html">Zoom</a>, <a href="tutorials/meet.html">Meet</a>, <a href="tutorials/obs.html">OBS</a> and <a href="tutorials/games.html">games</a>.</p>
+</div></details>
+<details><summary>Home says "Live", but it stays quiet</summary><div class="fold" id="quiet">
+<p>Look at the blue circle while you talk.</p>
+<ul><li>If it doesn't move, Muted listens to the wrong microphone. Stop Muted and choose the right one under <strong>Settings</strong>, <strong>Devices</strong>. Check the mute button on your headset too.</li><li>If it moves and the right circle is purple, you are muted in Muted.</li><li>If both move, look in your call app. You may be muted there, or its push to talk is on.</li></ul>
+</div></details>
+<details><summary>Home says "Couldn't start" or "Not set up yet"</summary><div class="fold" id="start">
+<ol><li>Read the line under it. It says what is missing.</li><li>In Windows, open <strong>Settings</strong>, <strong>Privacy &amp; security</strong>, <strong>Microphone</strong> and let desktop apps use your microphone.</li><li>Choose your microphone and the cable again under <strong>Settings</strong>, <strong>Devices</strong> in Muted.</li></ol>
+</div></details>
+<details><summary>Muted doesn't find my virtual cable</summary><div class="fold" id="cable">
+<ol><li>Restart Windows. The cable often shows up only after that.</li><li>Install VB-CABLE again. Right-click <code>VBCABLE_Setup_x64</code> and choose <strong>Run as administrator</strong>.</li><li>Press <strong>Scan for devices again</strong> under <strong>Settings</strong>, <strong>Devices</strong>.</li></ol>
+<p>Do you use another brand of cable? Choose it there and turn on <strong>This is my virtual cable</strong>. Muted doesn't start into normal speakers, because your own voice could then come back into your microphone.</p>
+</div></details>
+<details><summary>Push to talk does nothing in my game</summary><div class="fold" id="push-to-talk">
+<p>Games that run as administrator hide your keys from other programs. Close Muted, right-click it and choose <strong>Run as administrator</strong>, or start the game without it.</p>
+</div></details>
+</div>
+
+<h2>My voice sounds strange</h2>
+<div class="folds">
+<details><summary>It sounds chopped, hollow or like a robot</summary><div class="fold" id="robot">
+<p>Your voice is probably cleaned twice. Turn off noise suppression, echo cancellation and automatic gain in your call app. In Discord that's under the <a href="tutorials/discord.html">Custom profile</a>.</p>
+<p>If it only happens when you both talk, lower <strong>Leftover echo</strong> under <strong>Adjust sound</strong>, <strong>Expert</strong>.</p>
+</div></details>
+<details><summary>It crackles</summary><div class="fold" id="crackle">
+<ol><li>Choose <strong>Game</strong> on Home. If that helps, your PC was too busy.</li><li>Set the cable to 48 kHz, as described <a href="support.html#rate">below</a>.</li><li>Stop Muted and raise <strong>Buffer</strong> under <strong>Adjust sound</strong>, <strong>Expert</strong>. Every step adds a little delay.</li></ol>
+<p>Does it only crackle when you get loud? Turn your microphone down in the Windows sound settings.</p>
+</div></details>
+<details><summary>It sounds like an old phone</summary><div class="fold" id="bluetooth">
+<p>That's often a Bluetooth headset. As soon as its microphone is on, it switches to a lower quality. Use another microphone, and keep the headset for listening.</p>
+</div></details>
+<details><summary>Others hear themselves</summary><div class="fold" id="echo">
+<p>Your microphone picks up your speakers. Use headphones, or turn on <a href="tutorials/speakers.html">Remove echo</a>.</p>
+</div></details>
+<details><summary>The first or last part of my words is gone</summary><div class="fold" id="words">
+<p>Turn off <strong>Silence between words</strong> under <strong>Adjust sound</strong>, <strong>Expert</strong>. In Discord, turn off the automatic input sensitivity and pull the slider to the left.</p>
+</div></details>
+<details><summary>How do I set a device to 48 kHz?</summary><div class="fold" id="rate">
+<ol><li>In Windows, open <strong>Settings</strong>, <strong>System</strong>, <strong>Sound</strong> and then <strong>More sound settings</strong>.</li><li>On the <strong>Playback</strong> tab, double-click CABLE Input and open <strong>Advanced</strong>.</li><li>Choose a format with 48000 Hz and press <strong>OK</strong>.</li><li>Do the same for CABLE Output on the <strong>Recording</strong> tab.</li></ol>
+<p>If you use Remove echo, your speakers need 48000 Hz too.</p>
+</div></details>
+</div>
+
+<h2>Something else</h2>
+<div class="folds">
+<details><summary>I hear nothing anymore since I installed the cable</summary><div class="fold" id="no-sound">
+<p>Windows may have started playing all sound into the cable. Open <strong>Settings</strong>, <strong>System</strong>, <strong>Sound</strong> in Windows and choose your own speakers or headphones under <strong>Output</strong>.</p>
+</div></details>
+<details><summary>My microphone drops out during a call</summary><div class="fold" id="drops">
+<p>Muted keeps trying and comes back by itself when Windows sees the microphone again. If you were muted, you stay muted. If it happens often, try another USB port or cable.</p>
+</div></details>
+<details><summary>The update doesn't work</summary><div class="fold" id="update">
+<p><a href="download.html">Download the installer</a> and run it over the version you have. Your settings stay.</p>
+</div></details>
+<details><summary>I want to start over</summary><div class="fold" id="reset">
+<p>Open <strong>Settings</strong>, <strong>Help and checks</strong> and press <strong>Reset</strong> next to <strong>Start over</strong>. This also deletes what Muted learned about your voice. <strong>Open folder</strong> on the same page shows your settings and the log file.</p>
+</div></details>
+</div>
+
+<h2>Still stuck?</h2>
+<ul class="tiles">
+<li><a href="https://github.com/yyyutakaaa/Muted/discussions"><strong>Ask a question</strong><span>On GitHub Discussions. Press Copy report in Muted and paste it with your question.</span></a></li>
+<li><a href="https://github.com/yyyutakaaa/Muted/issues/new?template=bug_report.yml"><strong>Report a bug</strong><span>Report a problem, under Help and checks, fills in your setup for you.</span></a></li>
+<li><a href="https://github.com/yyyutakaaa/Muted/issues/new?template=feature_request.yml"><strong>Share an idea</strong><span>Tell what you would like Muted to do.</span></a></li>
+<li><a href="https://github.com/yyyutakaaa/Muted/security/advisories/new"><strong>Report a security problem</strong><span>This one is private. Please don't put it in a public question.</span></a></li>
+</ul>
+<p class="second" style="margin-top:16px;font-size:15px">You need a free GitHub account for these. The report has the names of your devices in it, and no sound.</p>

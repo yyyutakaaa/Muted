@@ -1,0 +1,30 @@
+<!--
+title: Control Muted from a Stream Deck
+short: Stream Deck and scripts
+summary: Mute with a button, or from OBS and your own scripts.
+-->
+<p>Start <code>Muted.exe</code> with a command behind it. If Muted is already running, that copy does what you ask and no window opens.</p>
+<h2>On a Stream Deck</h2>
+<ol class="steps">
+<li><p>Put <strong>Open</strong>, under System, on a button.</p></li>
+<li><p>Choose <code>Muted.exe</code> as the app. Right-click Muted in the Start menu and choose <strong>Open file location</strong> if you don't know where it is.</p></li>
+<li><p>Add the command after the path:</p>
+<pre><code>"C:\path\to\Muted.exe" --toggle-mute</code></pre></li>
+</ol>
+<div class="check"><strong>Check that it works</strong><p>Press the button and look at Muted. The orange circle turns purple.</p></div>
+<h2>All commands</h2>
+<div class="table"><table>
+<thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><td><code>--toggle-mute</code></td><td>Mutes you, or lets you talk again</td></tr>
+<tr><td><code>--mute</code> <code>--unmute</code></td><td>Always mutes, or always unmutes</td></tr>
+<tr><td><code>--toggle</code></td><td>Starts or stops Muted</td></tr>
+<tr><td><code>--start</code> <code>--stop</code></td><td>Always starts, or always stops</td></tr>
+<tr><td><code>--toggle-suppression</code></td><td>Turns noise removal on or off</td></tr>
+<tr><td><code>--toggle-overlay</code></td><td>Shows or hides Live and Muted over your game</td></tr>
+<tr><td><code>--toggle-listening</code></td><td>Turns Clean what you hear on or off</td></tr>
+<tr><td><code>--profile "Gaming"</code></td><td>Switches to that profile</td></tr>
+<tr><td><code>--show</code></td><td>Opens the window</td></tr>
+</tbody>
+</table></div>
+<p>The command has to come from the same Windows user that runs Muted.</p>
