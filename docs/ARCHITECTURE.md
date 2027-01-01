@@ -88,7 +88,7 @@ echo cancellation (optional) → input gain → high-pass (optional)
 
 No managed objects are allocated in the capture callback or per DSP frame. The
 UI only reads atomic measurements, five times a second, and pauses that timer when no
-window is visible. The two waveforms on Home read ring buffers with one peak value per
+window is visible. The circles on Home read ring buffers with one peak value per
 frame: the microphone, delayed by as much as the cleaning takes, and what was sent.
 
 A separate 5 Hz timer drives the tray speaking state and optional
