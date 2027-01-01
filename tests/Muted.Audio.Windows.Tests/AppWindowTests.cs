@@ -512,8 +512,9 @@ public sealed class AppWindowTests
             model.MicrophoneScope.Push(0.3f);
         }
 
-        PumpUntil(() => !circles.IsResting);
-        Assert.False(circles.IsResting);
+        // With the animations of Windows off, like on a server, it never has to follow the screen.
+        PumpUntil(() => !circles.IsResting || !SystemParameters.ClientAreaAnimation);
+        Assert.Equal(!SystemParameters.ClientAreaAnimation, circles.IsResting);
         overlay.Close();
         model.IsMuted = false;
     }
