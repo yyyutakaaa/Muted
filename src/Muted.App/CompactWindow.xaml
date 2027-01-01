@@ -14,17 +14,17 @@
     <Border BorderBrush="{DynamicResource OutlineBrush}" BorderThickness="1" Padding="12">
         <StackPanel>
             <DockPanel>
-                <Button DockPanel.Dock="Right" Style="{StaticResource ButtonStyle}" BorderThickness="0" Width="32" Padding="0" Click="HideButton_OnClick" ToolTip="Hide in the tray" AutomationProperties.Name="Hide in the tray">
+                <Button DockPanel.Dock="Right" Style="{StaticResource QuietButtonStyle}" Click="HideButton_OnClick" ToolTip="Hide in the tray" AutomationProperties.Name="Hide in the tray">
                     <Path Data="M0,0 H10" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.4" />
                 </Button>
-                <Button DockPanel.Dock="Right" Style="{StaticResource ButtonStyle}" BorderThickness="0" Width="32" Padding="0" Command="{Binding ToggleCompactCommand}" ToolTip="Back to the full window" AutomationProperties.Name="Back to the full window">
+                <Button DockPanel.Dock="Right" Style="{StaticResource QuietButtonStyle}" Command="{Binding ToggleCompactCommand}" ToolTip="Back to the full window" AutomationProperties.Name="Back to the full window">
                     <Path Data="M0.5,0.5 H9.5 V9.5 H0.5 Z" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.2" />
                 </Button>
                 <TextBlock Text="{Binding HomeHeadline}" Style="{StaticResource SectionStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
             </DockPanel>
-            <controls:VoiceTrace Height="48" Margin="0,8,0,0" SentScope="{Binding Scope}" IsActive="{Binding IsRunning}" />
-            <UniformGrid Rows="1" Margin="0,8,0,0">
-                <Button Content="{Binding MuteActionText}" Command="{Binding ToggleMuteCommand}" Style="{StaticResource ButtonStyle}" Margin="0,0,4,0" Padding="0" />
+            <controls:VoiceCircles Height="68" Margin="0,4,0,0" MicrophoneScope="{Binding MicrophoneScope}" SentScope="{Binding Scope}" RemovesNoise="{Binding SuppressionEnabled}" IsMuted="{Binding IsEffectivelyMuted}" IsActive="{Binding IsRunning}" />
+            <UniformGrid Rows="1" Margin="0,12,0,0">
+                <Button Content="{Binding MuteActionText}" Command="{Binding ToggleMuteCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,4,0" Padding="0" />
                 <Button Content="{Binding ProcessingActionText}" Command="{Binding ToggleCommand}" Style="{StaticResource ButtonStyle}" Margin="4,0,0,0" Padding="0" />
             </UniformGrid>
         </StackPanel>

@@ -22,10 +22,11 @@ physical microphone
 
 ## Where things are
 
-- **Home** shows what Muted does right now: whether your voice goes out, which app
-  is listening, and the last five seconds of sound. The top line is your microphone,
-  the violet one is what others get. Below it are how loud you are, how much noise
-  is gone, the three modes and your microphone.
+- **Home** shows what Muted does right now, in two circles. Blue is your microphone and
+  orange is what others get. Where they overlap is Muted, so with the filter off they
+  stand apart. Their edges move in waves when you talk and are round when it is quiet.
+  When you mute, purple rolls over the orange circle and only the blue one still moves.
+  Below the circles are Mute and the three modes.
 - **Adjust sound** is about how you sound: echo, noise, loudness, the voice test,
   Tune to my voice and Clean what you hear. **Expert**, at the bottom, has every
   separate step.
@@ -81,8 +82,8 @@ the models, not a bug.
 
 There is one goal instead of three volume knobs. **Keep me equally loud** turns you up
 when you are quiet and down when you are loud, slowly and only while you talk, towards
-the goal you set. The bar on Home shows where you are, with the good zone marked. The
-limiter behind it keeps peaks from crackling.
+the goal you set. The bar under Adjust sound shows where you are, with the good zone
+marked. The limiter behind it keeps peaks from crackling.
 
 **Shout guard** cuts the output when you get too loud, so friends are spared an
 earful. It silences by default, or turns a shout down 20 dB. It looks at the input
@@ -91,11 +92,11 @@ back in over 150 ms.
 
 ## Which app is listening
 
-Home names the apps that record from your cable: *Discord is listening*. When no app
-does, it says so and links to **Connect your call app**. Muted reads this from Windows'
-list of audio sessions; it cannot see what those apps do with the sound. It also warns when your
-microphone runs at a low quality, which happens with most Bluetooth headsets as soon as
-their microphone is on.
+**Connect your call app** names the apps that record from your cable: *Discord is
+listening*. When no app does, Home says *No app listening* and links to that page.
+Muted reads this from Windows' list of audio sessions; it cannot see what those apps do
+with the sound. It also warns when your microphone runs at a low quality, which happens
+with most Bluetooth headsets as soon as their microphone is on.
 
 ## Installing VB-CABLE
 
@@ -164,8 +165,9 @@ This runs separately from your microphone, in mono, and adds about 20 ms.
 
 ## Tray, overlay and sounds
 
-The tray icon shows whether you are heard, muted or stopped. Its menu can start and
-stop, mute, change the mode or the profile, and open the small window.
+The tray icon has the same two circles as Home. The right one is purple while you are
+muted, and two grey rings mean that Muted is stopped. Its menu can start and stop,
+mute, change the mode or the profile, and open the small window.
 
 **Settings → Tray, overlay and sounds → In-game indicator** puts a small *Live* or
 *Muted* pill on top of every window while Muted runs. Clicks go through it. Exclusive
@@ -226,8 +228,9 @@ copies do not install updates.
 - Muted can follow the Windows default microphone.
 - Clock drift between your microphone and the cable is corrected sample by sample, so
   long calls stay in sync.
-- The window follows light and dark in Windows, and contrast themes. The violet of your
-  voice can take the Windows accent colour.
+- The window follows light and dark in Windows, and contrast themes. The purple in
+  the middle can take the Windows accent colour. With animations off in Windows the
+  circles stay round, and a ring shows that you talk.
 - **Settings → Help and checks** looks at the cable, sample rates, your microphone, the
   speed and dropouts, and copies the result for a bug report.
 - Settings are in `%LOCALAPPDATA%\Muted\settings.json`, with a copy of the last ones that

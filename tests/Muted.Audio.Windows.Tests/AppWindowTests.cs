@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Muted.App;
+using Muted.App.Controls;
 using Muted.App.Services;
 using Muted.App.ViewModels;
 using Muted.App.Views;
@@ -103,14 +104,14 @@ public sealed class AppWindowTests
                 }
             }
 
-            foreach (var mark in new[] { "OutlineBrush", "VoiceBrush", "NoiseBrush" })
+            foreach (var mark in new[] { "OutlineBrush", "VoiceBrush", "MicrophoneRingBrush", "SentRingBrush" })
             {
                 Assert.True(ThemeService.Contrast(Colour(mark), Colour("PageBrush")) >= 3, $"{mark}, {mode}");
             }
         }
 
         // An accent colour of Windows that would disappear is mixed until it shows.
-        var page = Color.FromRgb(0x16, 0x17, 0x18);
+        var page = Color.FromRgb(0x17, 0x16, 0x1E);
         Assert.True(ThemeService.Contrast(ThemeService.MakeReadable(Color.FromRgb(0, 0, 80), page), page) >= 3);
     }
 
@@ -168,7 +169,7 @@ public sealed class AppWindowTests
             problemsFound.AddRange(FindProblems(window));
             VerifyProfileMenu(window, model);
             VerifyBack(window, model);
-            VerifyCompactWindow(model);
+            VerifySmallWindows(model);
             Assert.True(problemsFound.Count == 0, string.Join(Environment.NewLine, problemsFound.Distinct()));
             Assert.Equal(string.Empty, problems.ToString());
         }
@@ -208,7 +209,10 @@ public sealed class AppWindowTests
     {
         var home = Assert.IsType<HomeView>(Host(window).Content);
         var mute = (Button)home.FindName("MuteButton");
-        Assert.False(mute.IsEnabled);
+        var stop = (Button)home.FindName("StopButton");
+        Assert.Equal("Start", mute.Content);
+        Assert.Same(model.ToggleCommand, mute.Command);
+        Assert.False(stop.IsVisible);
 
         // As if nobody looks: then the view model does not overwrite these with real readings.
         model.SetUiVisible(false);
@@ -218,22 +222,29 @@ public sealed class AppWindowTests
         Set(model, nameof(MainViewModel.SentLevelDb), -19.5);
         PretendSpeech(model.MicrophoneScope, model.Scope);
         Pump();
-        Assert.Equal("Your voice is clean", model.HomeHeadline);
+        Assert.Equal("Live", model.HomeHeadline);
         Assert.Equal("Discord is listening", model.HomeDetail);
+        Assert.Equal("Mute", mute.Content);
         Assert.True(mute.IsEnabled);
+        Assert.True(stop.IsVisible);
         Save(window, "home-dark", 2);
         theme.Apply(AppTheme.Light, false);
         Pump();
         Save(window, "home-light", 2);
         theme.Apply(AppTheme.Dark, false);
 
-        // The button stays under your mouse, whatever the words next to it say.
+        // The button stays under your mouse, whatever the words above it say.
         var place = mute.TranslatePoint(new Point(), window);
         mute.Command.Execute(null);
         Pump();
+        Assert.Equal("Unmute", mute.Content);
         Save(window, "home-muted");
+        theme.Apply(AppTheme.Light, false);
+        Pump();
+        Save(window, "home-muted-light");
+        theme.Apply(AppTheme.Dark, false);
         Assert.Equal(place, mute.TranslatePoint(new Point(), window));
-        Assert.Equal("Your mic is muted", model.HomeHeadline);
+        Assert.Equal("Muted", model.HomeHeadline);
         mute.Command.Execute(null);
 
         model.SuppressionEnabled = false;
@@ -321,7 +332,7 @@ public sealed class AppWindowTests
         Assert.False(model.GoBackCommand.CanExecute(null));
     }
 
-    private static void VerifyCompactWindow(MainViewModel model)
+    private static void VerifySmallWindows(MainViewModel model)
     {
         var compact = new CompactWindow(model);
         compact.Show();
@@ -329,6 +340,18 @@ public sealed class AppWindowTests
         Assert.InRange(compact.ActualHeight, 100, 240);
         Save(compact, "compact", 2);
         compact.Close();
+
+        foreach (var muted in new[] { false, true })
+        {
+            model.IsMuted = muted;
+            var overlay = new OverlayWindow(model);
+            overlay.Show();
+            Pump();
+            Save(overlay, muted ? "overlay-muted" : "overlay-live", 2);
+            overlay.Close();
+        }
+
+        model.IsMuted = false;
     }
 
     private static ContentControl Host(MainWindow window) => (ContentControl)window.FindName("PageHost");
@@ -376,7 +399,7 @@ public sealed class AppWindowTests
     /// <summary>The whole page, also the part you would have to scroll to.</summary>
     private static void SavePage(MainWindow window, string name)
     {
-        window.UpdateLayout();
+        ShowNow(window);
         var page = Host(window);
         var size = new Size(page.ActualWidth, page.ActualHeight);
         var picture = new DrawingVisual();
@@ -391,7 +414,7 @@ public sealed class AppWindowTests
 
     internal static void Save(Window window, string name, double scale = 1)
     {
-        window.UpdateLayout();
+        ShowNow(window);
         var content = (FrameworkElement)window.Content;
         var picture = new DrawingVisual();
         var size = new Size(
@@ -407,6 +430,17 @@ public sealed class AppWindowTests
         }
 
         Write(picture, size, "window-" + name, scale);
+    }
+
+    /// <summary>The circles move with the sound, so a picture has to wait until they are in place.</summary>
+    private static void ShowNow(Window window)
+    {
+        foreach (var circles in Descendants(window).OfType<VoiceCircles>())
+        {
+            circles.ShowNow();
+        }
+
+        window.UpdateLayout();
     }
 
     /// <summary>All of an element where it stands, and not only the part that is drawn on.</summary>

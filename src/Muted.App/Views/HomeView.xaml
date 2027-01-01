@@ -4,137 +4,98 @@
              xmlns:controls="clr-namespace:Muted.App.Controls"
              xmlns:models="clr-namespace:Muted.App.ViewModels">
     <UserControl.Resources>
-        <!-- Home is one table: a name on the left, what it is on the right. -->
-        <Style x:Key="NameStyle" TargetType="TextBlock" BasedOn="{StaticResource SecondStyle}">
-            <Setter Property="Width" Value="104" />
-            <Setter Property="VerticalAlignment" Value="Center" />
+        <Style x:Key="HomeLinkStyle" TargetType="Button" BasedOn="{StaticResource LinkStyle}">
+            <Setter Property="HorizontalAlignment" Value="Center" />
         </Style>
     </UserControl.Resources>
     <DockPanel LastChildFill="True">
         <!-- Always at the bottom, however tall the window is. -->
-        <DockPanel DockPanel.Dock="Bottom" Margin="0,24,0,0" LastChildFill="False">
-            <Button Content="Record a test" Style="{StaticResource ButtonStyle}" Click="Test_OnClick" />
-            <Button DockPanel.Dock="Right" Content="Adjust sound" Style="{StaticResource ForwardStyle}" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.Sound}" />
-            <Button DockPanel.Dock="Right" Content="Settings" Style="{StaticResource ForwardStyle}" Margin="0,0,24,0" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.Settings}" />
-        </DockPanel>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
+            <Button x:Name="StopButton" ToolTip="Stop" Style="{StaticResource IconButtonStyle}" Command="{Binding ToggleCommand}" Visibility="{Binding CanStop, Converter={StaticResource BoolToVisibility}}" Tag="M8,5 H16 A3,3 0 0 1 19,8 V16 A3,3 0 0 1 16,19 H8 A3,3 0 0 1 5,16 V8 A3,3 0 0 1 8,5 Z" />
+            <Button ToolTip="Record a test" Style="{StaticResource IconButtonStyle}" Click="Test_OnClick" Tag="M3,12 A9,9 0 1 0 21,12 A9,9 0 1 0 3,12 Z M9,12 A3,3 0 1 0 15,12 A3,3 0 1 0 9,12 Z" />
+            <Button ToolTip="Adjust sound" Style="{StaticResource IconButtonStyle}" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.Sound}" Tag="M4,7 H13 M19,7 H20 M13,7 A3,3 0 1 0 19,7 A3,3 0 1 0 13,7 Z M4,17 H5 M11,17 H20 M5,17 A3,3 0 1 0 11,17 A3,3 0 1 0 5,17 Z" />
+            <Button ToolTip="Settings" Style="{StaticResource IconButtonStyle}" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.Settings}" Tag="M12.22,2 h-.44 a2,2 0 0 0 -2,2 v.18 a2,2 0 0 1 -1,1.73 l-.43,.25 a2,2 0 0 1 -2,0 l-.15,-.08 a2,2 0 0 0 -2.73,.73 l-.22,.38 a2,2 0 0 0 .73,2.73 l.15,.1 a2,2 0 0 1 1,1.72 v.51 a2,2 0 0 1 -1,1.74 l-.15,.09 a2,2 0 0 0 -.73,2.73 l.22,.38 a2,2 0 0 0 2.73,.73 l.15,-.08 a2,2 0 0 1 2,0 l.43,.25 a2,2 0 0 1 1,1.73 V20 a2,2 0 0 0 2,2 h.44 a2,2 0 0 0 2,-2 v-.18 a2,2 0 0 1 1,-1.73 l.43,-.25 a2,2 0 0 1 2,0 l.15,.08 a2,2 0 0 0 2.73,-.73 l.22,-.39 a2,2 0 0 0 -.73,-2.73 l-.15,-.08 a2,2 0 0 1 -1,-1.74 v-.5 a2,2 0 0 1 1,-1.74 l.15,-.09 a2,2 0 0 0 .73,-2.73 l-.22,-.38 a2,2 0 0 0 -2.73,-.73 l-.15,.08 a2,2 0 0 1 -2,0 l-.43,-.25 a2,2 0 0 1 -1,-1.73 V4 a2,2 0 0 0 -2,-2 Z M9,12 a3,3 0 1 0 6,0 a3,3 0 1 0 -6,0 Z" />
+        </StackPanel>
 
         <StackPanel>
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Right" Width="88" Margin="16,2,0,0">
-                    <Button x:Name="MuteButton" Content="{Binding MuteActionText}" Command="{Binding ToggleMuteCommand}" Style="{StaticResource ButtonStyle}" Padding="0" />
-                    <Button x:Name="PowerButton" Content="{Binding ProcessingActionText}" Command="{Binding ToggleCommand}" Padding="0" Margin="0,8,0,0" AutomationProperties.HelpText="Starts or stops Muted">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsRunning}" Value="True">
-                                        <Setter Property="Background" Value="Transparent" />
-                                        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-                                        <Setter Property="BorderBrush" Value="{DynamicResource OutlineBrush}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                    </Button>
-                </StackPanel>
-                <StackPanel>
-                    <!-- The largest words on the screen are the state itself. -->
-                    <TextBlock Text="{Binding HomeHeadline}" AutomationProperties.LiveSetting="Polite">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock" BasedOn="{StaticResource HeadingStyle}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding HasError}" Value="True">
-                                        <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                    <TextBlock Text="{Binding HomeDetail}" Style="{StaticResource SecondStyle}" Margin="0,2,0,0" AutomationProperties.LiveSetting="Polite" />
-                    <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource SecondStyle}" Margin="0,2,0,0" Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
-                    <Button Content="Connect your call app" Style="{StaticResource LinkStyle}" Margin="0,4,0,0" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.CallApp}" Visibility="{Binding OffersListeningHelp, Converter={StaticResource BoolToVisibility}}" />
-                    <Button Content="Set up Muted" Style="{StaticResource LinkStyle}" Margin="0,4,0,0" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.CallApp}" Visibility="{Binding NeedsDeviceSetup, Converter={StaticResource BoolToVisibility}}" />
-                    <Button Content="Choose other devices" Style="{StaticResource LinkStyle}" Margin="0,4,0,0" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.Devices}" Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
-                    <Button Content="Turn on noise removal" Style="{StaticResource LinkStyle}" Margin="0,4,0,0" Command="{Binding ToggleSuppressionCommand}" Visibility="{Binding OffersNoiseRemoval, Converter={StaticResource BoolToVisibility}}" />
-                </StackPanel>
-            </DockPanel>
+            <controls:VoiceCircles Height="248" Margin="0,16,0,0" MicrophoneScope="{Binding MicrophoneScope}" SentScope="{Binding Scope}" RemovesNoise="{Binding SuppressionEnabled}" IsMuted="{Binding IsEffectivelyMuted}" IsActive="{Binding IsRunning}" />
 
-            <!-- What goes in and what goes out. The gap between the two is the noise. -->
-            <Grid Margin="0,20,0,0">
-                <controls:VoiceTrace Height="172" MicrophoneScope="{Binding MicrophoneScope}" SentScope="{Binding Scope}" IsActive="{Binding IsRunning}" AutomationProperties.Name="Microphone and sent sound of the last five seconds" />
-                <TextBlock Text="Mic" Style="{StaticResource CaptionStyle}" HorizontalAlignment="Left" VerticalAlignment="Top" />
-                <TextBlock Text="Sent" Style="{StaticResource CaptionStyle}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,90,0,0" />
+            <!-- One or two words, and a second line only when there is something to do. -->
+            <TextBlock Text="{Binding HomeHeadline}" TextAlignment="Center" Margin="0,16,0,0" AutomationProperties.LiveSetting="Polite" AutomationProperties.HeadingLevel="Level1">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource HeadingStyle}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasError}" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource SecondStyle}" TextAlignment="Center" Margin="0,4,0,0" Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" AutomationProperties.LiveSetting="Polite" />
+
+            <!-- Keeps its height without a link, so the button under it stays where it is. -->
+            <Grid MinHeight="40">
+                <StackPanel VerticalAlignment="Center">
+                    <Button Content="Connect" AutomationProperties.Name="Connect your call app" Style="{StaticResource HomeLinkStyle}" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.CallApp}" Visibility="{Binding OffersListeningHelp, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="Choose devices" Style="{StaticResource HomeLinkStyle}" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.Devices}" Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="Turn on" AutomationProperties.Name="Turn on the filter" Style="{StaticResource HomeLinkStyle}" Command="{Binding ToggleSuppressionCommand}" Visibility="{Binding OffersNoiseRemoval, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
             </Grid>
-            <DockPanel Margin="0,4,0,0">
-                <TextBlock DockPanel.Dock="Right" Text="now" Style="{StaticResource CaptionStyle}" />
-                <TextBlock Text="5 s ago" Style="{StaticResource CaptionStyle}" />
-            </DockPanel>
 
-            <DockPanel Margin="0,10,0,0" Height="32">
-                <TextBlock Text="Loudness" Style="{StaticResource NameStyle}" />
-                <TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Right" Text="{Binding LoudnessWord}" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" />
-                <controls:LoudnessBar LevelDb="{Binding SentLevelDb}" GoalDb="{Binding LoudnessGoalDb}" VerticalAlignment="Center" Margin="0,0,16,0" AutomationProperties.Name="How loud you are sent" />
-            </DockPanel>
-            <DockPanel Height="32">
-                <TextBlock Text="Noise" Style="{StaticResource NameStyle}" />
-                <TextBlock Text="{Binding NoiseRemovedText}" Style="{StaticResource ReadingStyle}" VerticalAlignment="Center" />
-            </DockPanel>
+            <!-- Start, and then Mute. Before there are devices it opens the page that helps. -->
+            <Button x:Name="MuteButton" HorizontalAlignment="Center" PreviewMouseLeftButtonDown="MuteButton_OnPreviewMouseDown">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource LargeButtonStyle}">
+                        <Setter Property="Content" Value="Start" />
+                        <Setter Property="Command" Value="{Binding ToggleCommand}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding NeedsDeviceSetup}" Value="True">
+                                <Setter Property="Content" Value="Set up" />
+                                <Setter Property="Command" Value="{Binding OpenPageCommand}" />
+                                <Setter Property="CommandParameter" Value="{x:Static models:AppPage.CallApp}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding CanMute}" Value="True">
+                                <Setter Property="Content" Value="{Binding MuteActionText}" />
+                                <Setter Property="Command" Value="{Binding ToggleMuteCommand}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
 
-            <Rectangle Style="{StaticResource LineStyle}" />
+            <Border Style="{StaticResource SegmentFrameStyle}" MaxWidth="368" Margin="0,36,0,0">
+                <UniformGrid Rows="1">
+                    <RadioButton x:Name="GameMode" GroupName="Mode" Content="Game" ToolTip="Lighter, so your game keeps the processor" Style="{StaticResource SegmentStyle}" IsChecked="{Binding Mode, Converter={StaticResource EnumToBoolean}, ConverterParameter=Game}" />
+                    <RadioButton x:Name="EverydayMode" GroupName="Mode" Content="Everyday" ToolTip="The best sound for one voice" Style="{StaticResource SegmentStyle}" IsChecked="{Binding Mode, Converter={StaticResource EnumToBoolean}, ConverterParameter=Everyday}" />
+                    <RadioButton x:Name="MeetingMode" GroupName="Mode" Content="Meeting" ToolTip="Also takes out one other person in the room" Style="{StaticResource SegmentStyle}" IsChecked="{Binding Mode, Converter={StaticResource EnumToBoolean}, ConverterParameter=Meeting}" />
+                </UniformGrid>
+            </Border>
 
-            <DockPanel>
-                <TextBlock Text="Quality" Style="{StaticResource NameStyle}" />
-                <Border Style="{StaticResource SegmentFrameStyle}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition />
-                            <ColumnDefinition />
-                            <ColumnDefinition />
-                        </Grid.ColumnDefinitions>
-                        <RadioButton x:Name="GameMode" GroupName="Mode" Content="Game" Style="{StaticResource FirstSegmentStyle}" IsChecked="{Binding Mode, Converter={StaticResource EnumToBoolean}, ConverterParameter=Game}" />
-                        <RadioButton x:Name="EverydayMode" Grid.Column="1" GroupName="Mode" Content="Everyday" Style="{StaticResource SegmentStyle}" IsChecked="{Binding Mode, Converter={StaticResource EnumToBoolean}, ConverterParameter=Everyday}" />
-                        <RadioButton x:Name="MeetingMode" Grid.Column="2" GroupName="Mode" Content="Meeting" Style="{StaticResource LastSegmentStyle}" IsChecked="{Binding Mode, Converter={StaticResource EnumToBoolean}, ConverterParameter=Meeting}" />
-                    </Grid>
-                </Border>
-            </DockPanel>
-            <StackPanel Margin="104,6,0,0">
-                <TextBlock Text="{Binding ModeHint}" MinHeight="16" AutomationProperties.LiveSetting="Polite">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock" BasedOn="{StaticResource CaptionStyle}">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding ModeHasProblem}" Value="True">
-                                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
+            <StackPanel MaxWidth="368">
+                <TextBlock Text="{Binding ModeHint}" Style="{StaticResource WarningTextStyle}" TextAlignment="Center" Margin="0,12,0,0" Visibility="{Binding ModeHasProblem, Converter={StaticResource BoolToVisibility}}" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Text="{Binding MicrophoneWarning}" Style="{StaticResource WarningTextStyle}" TextAlignment="Center" Margin="0,12,0,0" Visibility="{Binding MicrophoneWarning, Converter={StaticResource TextToVisibility}}" />
 
                 <!-- Meeting asks for one thing at a time: first its model, then your voice. -->
-                <StackPanel x:Name="MeetingDownload" Margin="0,10,0,0" DataContext="{Binding MeetingModels}" Visibility="{Binding DataContext.MeetingStep, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource EnumToVisibility}, ConverterParameter=Download}">
-                    <TextBlock Text="{Binding Text}" Style="{StaticResource CaptionStyle}" />
+                <StackPanel x:Name="MeetingDownload" Margin="0,12,0,0" DataContext="{Binding MeetingModels}" Visibility="{Binding DataContext.MeetingStep, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource EnumToVisibility}, ConverterParameter=Download}">
+                    <TextBlock Text="{Binding Text}" Style="{StaticResource CaptionStyle}" TextAlignment="Center" />
                     <ProgressBar Value="{Binding Progress, Mode=OneWay}" Margin="0,8,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Download progress" />
-                    <Button Content="{Binding ActionText}" Command="{Binding StartCommand}" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" Margin="0,8,0,0" Visibility="{Binding IsBusy, Converter={StaticResource InverseBoolToVisibility}}" />
-                    <Button Content="Cancel" Command="{Binding CancelCommand}" Style="{StaticResource ButtonStyle}" HorizontalAlignment="Left" Margin="0,8,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="{Binding ActionText}" Command="{Binding StartCommand}" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Center" Margin="0,8,0,0" Visibility="{Binding IsBusy, Converter={StaticResource InverseBoolToVisibility}}" />
+                    <Button Content="Cancel" Command="{Binding CancelCommand}" Style="{StaticResource ButtonStyle}" HorizontalAlignment="Center" Margin="0,8,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
-                <StackPanel x:Name="MeetingVoice" Margin="0,10,0,0" Visibility="{Binding MeetingNeedsVoice, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel x:Name="MeetingVoice" Margin="0,12,0,0" Visibility="{Binding MeetingNeedsVoice, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel Visibility="{Binding IsRecordingVoice, Converter={StaticResource InverseBoolToVisibility}}">
-                        <TextBlock Text="{Binding MeetingStepText}" Style="{StaticResource CaptionStyle}" />
-                        <TextBlock Text="{Binding VoiceRecordingNote}" Style="{StaticResource WarningTextStyle}" Margin="0,4,0,0" Visibility="{Binding VoiceRecordingNote, Converter={StaticResource TextToVisibility}}" AutomationProperties.LiveSetting="Polite" />
-                        <Button Content="Record my voice" Command="{Binding RecordVoiceCommand}" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" Margin="0,8,0,0" ToolTip="Muted has to be running" ToolTipService.ShowOnDisabled="True" />
+                        <TextBlock Text="{Binding MeetingStepText}" Style="{StaticResource CaptionStyle}" TextAlignment="Center" />
+                        <TextBlock Text="{Binding VoiceRecordingNote}" Style="{StaticResource WarningTextStyle}" TextAlignment="Center" Margin="0,4,0,0" Visibility="{Binding VoiceRecordingNote, Converter={StaticResource TextToVisibility}}" AutomationProperties.LiveSetting="Polite" />
+                        <Button Content="Record my voice" Command="{Binding RecordVoiceCommand}" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Center" Margin="0,8,0,0" ToolTip="Muted has to be running" ToolTipService.ShowOnDisabled="True" />
                     </StackPanel>
                     <StackPanel Visibility="{Binding IsRecordingVoice, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Text="{Binding VoiceReadingText}" Style="{StaticResource BodyStyle}" />
                         <ProgressBar Value="{Binding VoiceRecordingProgress, Mode=OneWay}" Foreground="{DynamicResource VoiceBrush}" Margin="0,12,0,0" AutomationProperties.Name="How much of your voice is recorded" />
-                        <Button Content="Cancel" Command="{Binding CancelRecordVoiceCommand}" Style="{StaticResource ButtonStyle}" HorizontalAlignment="Left" Margin="0,12,0,0" />
+                        <Button Content="Cancel" Command="{Binding CancelRecordVoiceCommand}" Style="{StaticResource ButtonStyle}" HorizontalAlignment="Center" Margin="0,12,0,0" />
                     </StackPanel>
                 </StackPanel>
             </StackPanel>
-
-            <DockPanel Margin="0,10,0,0">
-                <TextBlock Text="Microphone" Style="{StaticResource NameStyle}" />
-                <ComboBox ItemsSource="{Binding InputDevices}" SelectedItem="{Binding SelectedInput}" DisplayMemberPath="DisplayName" IsEnabled="{Binding CanSelectInput}" ToolTip="{Binding MicrophoneLockedText}" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Microphone" />
-            </DockPanel>
-            <TextBlock Text="{Binding MicrophoneWarning}" Style="{StaticResource WarningTextStyle}" Margin="104,6,0,0" Visibility="{Binding MicrophoneWarning, Converter={StaticResource TextToVisibility}}" />
         </StackPanel>
     </DockPanel>
 </UserControl>

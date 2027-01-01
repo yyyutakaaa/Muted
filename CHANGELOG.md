@@ -11,6 +11,17 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+### Changed
+
+- **Home shows two circles instead of a table.** Blue is your microphone, orange is what
+  others get, and Muted is where they overlap. They move in waves when you talk, and the
+  orange one turns purple when you mute. With noise removal off they stand apart.
+- Home only says more when something needs you. The microphone picker is under Settings,
+  Devices, and the loudness bar and the noise reading are under Adjust sound.
+- A new icon, and the same circles in the tray, the small window and the indicator over
+  your game.
+- New colours for light and dark, and round buttons without an edge.
+
 ## [0.12.0-11223] - 2026-12-23
 
 Beta 1 of 0.12.0. A new window, three modes instead of a list of models, and a mode for

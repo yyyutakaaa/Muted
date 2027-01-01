@@ -23,38 +23,47 @@ namespace Muted.App.Services;
 /// brush cannot change colour again, which is what used to leave the light theme
 /// looking like it did nothing at all.
 /// <para>
-/// The page and its controls are plain greys. Violet is your voice and nothing else, and
-/// only a genuine warning or failure adds amber or red.
+/// Blue is the microphone, orange is what goes out and purple is Muted, where the two
+/// overlap. The rest is quiet, and only a genuine warning or failure adds amber or red.
 /// </para>
 /// </remarks>
 internal sealed class ThemeService : IDisposable
 {
     private static readonly Palette Dark = new(
-        Page: "#161718",
-        Raised: "#1E2022",
-        Hover: "#26292B",
-        Line: "#33363A",
-        Outline: "#7E848A",
-        Text: "#ECEDEE",
-        Second: "#A9AEB3",
-        Voice: "#A78BFA",
-        Noise: "#666B70",
+        Page: "#17161E",
+        Raised: "#201F29",
+        Hover: "#292833",
+        Line: "#3A3846",
+        Outline: "#858296",
+        Text: "#EDECF3",
+        Second: "#ABA9BA",
+        Microphone: "#304866",
+        Sent: "#6E443B",
+        Voice: "#C3B4DE",
+        MicrophoneRing: "#5C7EA8",
+        SentRing: "#A8705F",
         Warning: "#E8B23A",
-        Error: "#F0616D");
+        Error: "#F27883");
 
-    // Text is at least 7:1 against the page, and every outline at least 3:1.
+    // Text is at least 5:1 against everything it stands on, and every outline at least 3:1.
     private static readonly Palette Light = new(
-        Page: "#F2F3F4",
+        Page: "#F5F5F7",
         Raised: "#FFFFFF",
-        Hover: "#E6E8EA",
-        Line: "#D3D6D9",
-        Outline: "#767B80",
-        Text: "#17191B",
-        Second: "#53585D",
-        Voice: "#5B2BC4",
-        Noise: "#7C8288",
-        Warning: "#8A5A00",
+        Hover: "#E4E4EC",
+        Line: "#D2D2DD",
+        Outline: "#767489",
+        Text: "#2A2740",
+        Second: "#5C5A74",
+        Microphone: "#B4CDEB",
+        Sent: "#F2BDAF",
+        Voice: "#7A6E9C",
+        MicrophoneRing: "#6584B4",
+        SentRing: "#BD705A",
+        Warning: "#80560A",
         Error: "#B3263A");
+
+    /// <summary>How much of the page shows in the purple where the microphone is under it.</summary>
+    private const float CoveredSoftness = 0.25f;
 
     private readonly ResourceDictionary _resources;
     private readonly Dispatcher _dispatcher;
@@ -151,10 +160,20 @@ internal sealed class ThemeService : IDisposable
         SetBrush("OutlineBrush", palette.Outline);
         SetBrush("TextBrush", palette.Text);
         SetBrush("SecondBrush", palette.Second);
-        SetBrush("NoiseBrush", palette.Noise);
+        SetBrush("MicrophoneBrush", palette.Microphone);
+        SetBrush("SentBrush", palette.Sent);
+        SetBrush("MicrophoneRingBrush", palette.MicrophoneRing);
+        SetBrush("SentRingBrush", palette.SentRing);
         SetBrush("WarningBrush", palette.Warning);
         SetBrush("ErrorBrush", palette.Error);
         SetColor("VoiceBrush", accent);
+        SetColor("CoveredBrush", Blend(accent, Parse(palette.Page), CoveredSoftness));
+
+        // Buttons and choices are flat shapes. Contrast themes know no such shades, so there
+        // they get an edge, and what you chose gets the colour of a selection.
+        SetColor("EdgeBrush", contrast ? Parse(palette.Text) : Colors.Transparent);
+        SetBrush("ChosenBrush", contrast ? palette.Voice : palette.Page);
+        SetBrush("ChosenTextBrush", contrast ? SystemColors.HighlightTextColor.ToString() : palette.Text);
 
         Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -246,8 +265,11 @@ internal sealed class ThemeService : IDisposable
             Outline: text,
             Text: text,
             Second: text,
+            Microphone: page,
+            Sent: page,
             Voice: SystemColors.HighlightColor.ToString(),
-            Noise: SystemColors.GrayTextColor.ToString(),
+            MicrophoneRing: text,
+            SentRing: text,
             Warning: text,
             Error: text);
     }
@@ -285,8 +307,11 @@ internal sealed class ThemeService : IDisposable
         string Outline,
         string Text,
         string Second,
+        string Microphone,
+        string Sent,
         string Voice,
-        string Noise,
+        string MicrophoneRing,
+        string SentRing,
         string Warning,
         string Error);
 }

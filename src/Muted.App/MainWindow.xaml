@@ -11,7 +11,7 @@
          the way they do everywhere else. -->
     <DockPanel>
         <DockPanel x:Name="PageHeader" DockPanel.Dock="Top" Margin="16,12,24,0" LastChildFill="True" Visibility="{Binding IsHomePage, Converter={StaticResource InverseBoolToVisibility}}">
-            <Button x:Name="BackButton" Command="{Binding GoBackCommand}" Style="{StaticResource ButtonStyle}" BorderThickness="0" Width="32" Padding="0" Margin="0,0,4,0" ToolTip="Back (Esc)" AutomationProperties.Name="Back">
+            <Button x:Name="BackButton" Command="{Binding GoBackCommand}" Style="{StaticResource QuietButtonStyle}" Margin="0,0,4,0" ToolTip="Back (Esc)" AutomationProperties.Name="Back">
                 <Path Data="M5,0 L0,5 L5,10" Stroke="{DynamicResource TextBrush}" StrokeThickness="1.6" />
             </Button>
             <TextBlock Text="{Binding PageTitle}" Style="{StaticResource PageTitleStyle}" VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level1" />

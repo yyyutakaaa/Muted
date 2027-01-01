@@ -1,0 +1,157 @@
+using Muted.Core.Dsp;
+
+namespace Muted.Core.Tests;
+
+/// <summary>The circles on Home have to tell the truth about what goes in and what goes out.</summary>
+public sealed class CirclesMotionTests
+{
+    private const double Radius = 100;
+    private const double Frame = 1d / 30;
+
+    [Fact]
+    public void Silence_IsPerfectlyRoundAndStopsDrawing()
+    {
+        var circles = new CirclesMotion();
+        circles.Settle(removesNoise: true, muted: false);
+
+        Play(circles, seconds: 2, _ => 0, _ => 0);
+
+        Assert.InRange(Unevenness(circles, sent: false), 0, 1e-9);
+        Assert.InRange(Unevenness(circles, sent: true), 0, 1e-9);
+        Assert.True(circles.IsStill);
+    }
+
+    [Fact]
+    public void AFanStaysRoundAndAVoiceOverItMakesWaves()
+    {
+        var circles = new CirclesMotion();
+        circles.Settle(removesNoise: true, muted: false);
+
+        Play(circles, seconds: 4, Fan, _ => 0);
+        Assert.InRange(Unevenness(circles, sent: false), 0, 1);
+
+        Play(circles, seconds: 0.5, _ => 0.25, _ => 0.25);
+        Assert.InRange(Unevenness(circles, sent: false), 3, 7);
+        Assert.InRange(Unevenness(circles, sent: true), 3, 7);
+        Assert.False(circles.IsStill);
+    }
+
+    [Fact]
+    public void ALouderVoiceMakesHigherWaves()
+    {
+        double WavesFor(double sound)
+        {
+            var circles = new CirclesMotion();
+            circles.Settle(removesNoise: true, muted: false);
+            Play(circles, seconds: 1, _ => 0.002, _ => 0.002);
+            Play(circles, seconds: 0.5, _ => sound, _ => sound);
+            return Unevenness(circles, sent: true);
+        }
+
+        Assert.True(WavesFor(0.3) > WavesFor(0.05) + 1);
+    }
+
+    [Fact]
+    public void NoiseThatIsTakenOut_MovesOnlyTheMicrophone()
+    {
+        var circles = new CirclesMotion();
+        circles.Settle(removesNoise: true, muted: false);
+        Play(circles, seconds: 1, _ => 0.002, _ => 0);
+
+        Play(circles, seconds: 0.5, _ => 0.2, _ => 0);
+
+        Assert.InRange(Unevenness(circles, sent: false), 3, 7);
+        Assert.InRange(Unevenness(circles, sent: true), 0, 1e-9);
+
+        // The overlap belongs to Muted: the noise does not get in there.
+        var edge = new (double X, double Y)[CirclesMotion.EdgePoints];
+        circles.TraceMicrophone(edge, Radius);
+        Assert.Equal(Radius - circles.Offset(Radius), edge[0].X, 6);
+    }
+
+    [Fact]
+    public void NoiseRemovalOff_PullsTheCirclesApartAndMovesThemAsOne()
+    {
+        var circles = new CirclesMotion();
+        circles.Settle(removesNoise: true, muted: false);
+        Assert.True(circles.Offset(Radius) < Radius);
+
+        Play(circles, seconds: 1, _ => 0.002, _ => 0, removesNoise: false);
+        Play(circles, seconds: 0.5, _ => 0.2, _ => 0, removesNoise: false);
+
+        Assert.True(circles.Offset(Radius) > Radius);
+        var (microphone, sent) = (new (double X, double Y)[CirclesMotion.EdgePoints], new (double X, double Y)[CirclesMotion.EdgePoints]);
+        circles.TraceMicrophone(microphone, Radius);
+        circles.TraceSent(sent, Radius);
+        for (var point = 0; point < CirclesMotion.EdgePoints; point++)
+        {
+            Assert.Equal(microphone[point].X + (2 * circles.Offset(Radius)), sent[point].X, 6);
+            Assert.Equal(microphone[point].Y, sent[point].Y, 6);
+        }
+    }
+
+    [Fact]
+    public void Muting_CoversTheRightCircleAndLeavesTheMicrophoneMoving()
+    {
+        var circles = new CirclesMotion();
+        circles.Settle(removesNoise: true, muted: false);
+        Play(circles, seconds: 1, _ => 0.002, _ => 0.002);
+
+        Play(circles, seconds: 2, _ => 0.25, _ => 0.25, muted: true);
+
+        Assert.Equal(1, circles.Covered);
+        Assert.InRange(Unevenness(circles, sent: true), 0, 1e-9);
+        Assert.InRange(Unevenness(circles, sent: false), 2, 7);
+        var front = new (double X, double Y)[CirclesMotion.FrontPoints];
+        circles.TraceFront(front, Radius);
+        Assert.All(front, point => Assert.True(point.X > circles.Offset(Radius) + Radius));
+    }
+
+    [Fact]
+    public void AWaveRunsFromLeftToRight()
+    {
+        var wave = new VoiceWave();
+        wave.Step(0.002, 1);
+        for (var frame = 0; frame < 3; frame++)
+        {
+            wave.Step(0.3, Frame);
+        }
+
+        Assert.True(wave.Level > 0.3);
+        Assert.Equal(0, wave.At(0.2));
+    }
+
+    private static double Fan(int frame) => 0.006 + (0.002 * Math.Sin(frame * 2.3));
+
+    private static void Play(
+        CirclesMotion circles,
+        double seconds,
+        Func<int, double> microphone,
+        Func<int, double> sent,
+        bool removesNoise = true,
+        bool muted = false)
+    {
+        for (var frame = 0; frame * Frame < seconds; frame++)
+        {
+            circles.Step(microphone(frame), sent(frame), removesNoise, muted, Frame);
+        }
+    }
+
+    /// <summary>How far the edge strays from a perfect circle at most.</summary>
+    private static double Unevenness(CirclesMotion circles, bool sent)
+    {
+        var edge = new (double X, double Y)[CirclesMotion.EdgePoints];
+        var centre = circles.Offset(Radius);
+        if (sent)
+        {
+            circles.TraceSent(edge, Radius);
+        }
+        else
+        {
+            circles.TraceMicrophone(edge, Radius);
+            centre = -centre;
+        }
+
+        return edge.Max(point => Math.Abs(Math.Sqrt(Math.Pow(point.X - centre, 2) + Math.Pow(point.Y, 2)) - Radius));
+    }
+}

@@ -10,7 +10,7 @@ public sealed class HomeStatusTests
     [Fact]
     public void Running_CleansTheMicrophone()
     {
-        Assert.Equal("Your voice is clean", HomeStatus.Headline(Running));
+        Assert.Equal("Live", HomeStatus.Headline(Running));
         Assert.Equal("", HomeStatus.Detail(Running));
     }
 
@@ -19,7 +19,7 @@ public sealed class HomeStatusTests
     {
         var state = Running with { RemovesNoise = false };
 
-        Assert.Equal("Noise removal is off", HomeStatus.Headline(state));
+        Assert.Equal("Filter off", HomeStatus.Headline(state));
         Assert.Equal("Your microphone goes out as it is", HomeStatus.Detail(state));
     }
 
@@ -28,7 +28,7 @@ public sealed class HomeStatusTests
     {
         var state = Running with { IsMuted = true, RemovesNoise = false };
 
-        Assert.Equal("Your mic is muted", HomeStatus.Headline(state));
+        Assert.Equal("Muted", HomeStatus.Headline(state));
         Assert.Equal("Nobody hears you", HomeStatus.Detail(state));
     }
 
@@ -37,7 +37,7 @@ public sealed class HomeStatusTests
     {
         var state = Running with { IsMuted = true, WaitsForPushToTalk = true };
 
-        Assert.Equal("Your mic is muted", HomeStatus.Headline(state));
+        Assert.Equal("Push to talk", HomeStatus.Headline(state));
         Assert.Equal("Hold your push-to-talk key to talk", HomeStatus.Detail(state));
     }
 
@@ -55,13 +55,22 @@ public sealed class HomeStatusTests
     public void Stopped_SaysWhatIsMissing()
     {
         Assert.Equal("Stopped", HomeStatus.Headline(new HomeState(IsReady: true)));
-        Assert.Equal("Choose your devices", HomeStatus.Headline(new HomeState()));
+        Assert.Equal("Not set up yet", HomeStatus.Headline(new HomeState()));
         Assert.Equal("Couldn't start", HomeStatus.Headline(new HomeState(IsReady: true, HasError: true)));
         Assert.Equal("Starting…", HomeStatus.Headline(new HomeState(IsReady: true, IsBusy: true, BusyText: "Starting…")));
         Assert.Equal("Your call app hears nothing", HomeStatus.Detail(new HomeState(IsReady: true)));
         Assert.Equal("", HomeStatus.Detail(new HomeState()));
         Assert.Equal("", HomeStatus.Detail(new HomeState(IsReady: true, HasError: true)));
         Assert.Equal("", HomeStatus.Detail(new HomeState(IsReady: true, IsBusy: true)));
+    }
+
+    [Fact]
+    public void Running_IsOnlyLiveWhenAnAppListens()
+    {
+        Assert.Equal("Live", HomeStatus.Headline(Running with { Listeners = ["Discord"] }));
+        Assert.Equal("No app listening", HomeStatus.Headline(Running with { Listeners = [] }));
+        Assert.Equal("Muted", HomeStatus.Headline(Running with { Listeners = [], IsMuted = true }));
+        Assert.Equal("Filter off", HomeStatus.Headline(Running with { Listeners = [], RemovesNoise = false }));
     }
 
     [Fact]

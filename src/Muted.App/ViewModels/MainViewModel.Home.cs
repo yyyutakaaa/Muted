@@ -11,7 +11,10 @@ internal sealed partial class MainViewModel
 
     public string PageTitle => SelectedPage.Title();
 
-    public string ProcessingActionText => IsRunning || IsRecovering ? "Stop" : "Start";
+    public string ProcessingActionText => CanStop ? "Stop" : "Start";
+
+    /// <summary>There is something to stop: Muted runs, or it waits for a device to come back.</summary>
+    public bool CanStop => IsRunning || IsRecovering;
 
     public string VoiceTestStateText => IsRecording ? "Recording, " + _recordingTime
         : IsClipPlaying ? "Playing"
@@ -33,7 +36,7 @@ internal sealed partial class MainViewModel
     /// <summary>The big line on the home screen: what Muted is doing right now.</summary>
     public string HomeHeadline => HomeStatus.Headline(HomeState);
 
-    /// <summary>A short line under the headline, only when there is something to do.</summary>
+    /// <summary>The same in a full sentence, for the page that helps you set up your call app.</summary>
     public string HomeDetail => HomeStatus.Detail(HomeState) is { Length: > 0 } detail ? detail
         : !NeedsDeviceSetup ? ""
         : NeedsVirtualCableSetup ? "Install a virtual cable, such as the free VB-CABLE"
@@ -45,12 +48,12 @@ internal sealed partial class MainViewModel
     /// <summary>Noise removal is off while Muted runs, so the home screen offers to turn it on.</summary>
     public bool OffersNoiseRemoval => IsRunning && !SuppressionEnabled;
 
-    /// <summary>Not running and not ready to: the home screen offers the way to Settings.</summary>
+    /// <summary>Not running and not ready to: the home screen offers to set it up.</summary>
     public bool NeedsDeviceSetup => !IsRunning && !IsBusy && !HasError && !IsRecovering && (!HasDevices || !IsRoutingReady);
 
     /// <summary>Why the microphone picker is greyed out, as its tooltip; none while it can be changed.</summary>
     public string? MicrophoneLockedText => CanSelectInput ? null
-        : FollowDefaultInput ? "Follows the Windows default microphone. You can change that in Settings."
+        : FollowDefaultInput ? "Follows the Windows default microphone."
         : "Stop Muted to change the microphone.";
 
     /// <summary>The strength of the standard noise removal; the AI models have no such knob.</summary>
@@ -76,6 +79,7 @@ internal sealed partial class MainViewModel
                 break;
             case nameof(IsRunning):
                 OnPropertyChanged(nameof(ProcessingActionText));
+                OnPropertyChanged(nameof(CanStop));
                 OnPropertyChanged(nameof(VoiceTestStateText));
                 RaiseHomeStatus();
                 break;
@@ -90,6 +94,7 @@ internal sealed partial class MainViewModel
             case nameof(HasError):
             case nameof(IsRecovering):
                 OnPropertyChanged(nameof(ProcessingActionText));
+                OnPropertyChanged(nameof(CanStop));
                 RaiseHomeStatus();
                 break;
             case nameof(HasDevices):

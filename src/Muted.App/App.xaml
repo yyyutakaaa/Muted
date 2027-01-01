@@ -11,7 +11,7 @@
         <infrastructure:TextToVisibilityConverter x:Key="TextToVisibility" />
 
         <!-- Montserrat for headings of 20 and up, Inter for everything else. Text comes in
-             four sizes: 12, 14, 20 and 28. -->
+             four sizes: 12, 14, 20 and 24. -->
         <FontFamily x:Key="HeadingFont">/Muted;component/Fonts/#Montserrat, Segoe UI</FontFamily>
         <FontFamily x:Key="BodyFont">/Muted;component/Fonts/#Inter, Segoe UI</FontFamily>
 
@@ -19,19 +19,28 @@
              changes. Everything that paints with them uses DynamicResource, the only reference
              that follows a swap. The values below are the dark palette, so the very first
              frame is already right.
-             Violet is your voice and nothing else. A switch that is on is drawn in the text
-             colour; amber and red only appear when something needs attention. -->
-        <SolidColorBrush x:Key="PageBrush" Color="#161718" />
-        <SolidColorBrush x:Key="RaisedBrush" Color="#1E2022" />
-        <SolidColorBrush x:Key="HoverBrush" Color="#26292B" />
-        <SolidColorBrush x:Key="LineBrush" Color="#33363A" />
-        <SolidColorBrush x:Key="OutlineBrush" Color="#7E848A" />
-        <SolidColorBrush x:Key="TextBrush" Color="#ECEDEE" />
-        <SolidColorBrush x:Key="SecondBrush" Color="#A9AEB3" />
-        <SolidColorBrush x:Key="VoiceBrush" Color="#A78BFA" />
-        <SolidColorBrush x:Key="NoiseBrush" Color="#666B70" />
+             Blue is the microphone, orange is what goes out, and purple is Muted, where the two
+             overlap. Buttons and switches are in the text colour; amber and red only appear
+             when something needs attention. -->
+        <SolidColorBrush x:Key="PageBrush" Color="#17161E" />
+        <SolidColorBrush x:Key="RaisedBrush" Color="#201F29" />
+        <SolidColorBrush x:Key="HoverBrush" Color="#292833" />
+        <SolidColorBrush x:Key="LineBrush" Color="#3A3846" />
+        <SolidColorBrush x:Key="OutlineBrush" Color="#858296" />
+        <SolidColorBrush x:Key="TextBrush" Color="#EDECF3" />
+        <SolidColorBrush x:Key="SecondBrush" Color="#ABA9BA" />
+        <SolidColorBrush x:Key="MicrophoneBrush" Color="#304866" />
+        <SolidColorBrush x:Key="SentBrush" Color="#6E443B" />
+        <SolidColorBrush x:Key="VoiceBrush" Color="#C3B4DE" />
+        <SolidColorBrush x:Key="CoveredBrush" Color="#988DAE" />
+        <SolidColorBrush x:Key="MicrophoneRingBrush" Color="#5C7EA8" />
+        <SolidColorBrush x:Key="SentRingBrush" Color="#A8705F" />
         <SolidColorBrush x:Key="WarningBrush" Color="#E8B23A" />
-        <SolidColorBrush x:Key="ErrorBrush" Color="#F0616D" />
+        <SolidColorBrush x:Key="ErrorBrush" Color="#F27883" />
+        <!-- Only different in a contrast theme: the edge of a flat button, and what is chosen. -->
+        <SolidColorBrush x:Key="EdgeBrush" Color="Transparent" />
+        <SolidColorBrush x:Key="ChosenBrush" Color="#17161E" />
+        <SolidColorBrush x:Key="ChosenTextBrush" Color="#EDECF3" />
 
         <!-- Shown only while moving through the app with the keyboard. -->
         <Style x:Key="FocusRing">
@@ -39,6 +48,26 @@
                 <Setter.Value>
                     <ControlTemplate>
                         <Border Margin="-3" CornerRadius="6" BorderThickness="2" BorderBrush="{DynamicResource TextBrush}" SnapsToDevicePixels="True" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="RoundFocusRing">
+            <Setter Property="Control.Template">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <Border Margin="-3" CornerRadius="19" BorderThickness="2" BorderBrush="{DynamicResource TextBrush}" SnapsToDevicePixels="True" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="LargeFocusRing">
+            <Setter Property="Control.Template">
+                <Setter.Value>
+                    <ControlTemplate>
+                        <Border Margin="-3" CornerRadius="25" BorderThickness="2" BorderBrush="{DynamicResource TextBrush}" SnapsToDevicePixels="True" />
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -56,8 +85,8 @@
         <Style x:Key="HeadingStyle" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="{StaticResource HeadingFont}" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="FontSize" Value="28" />
-            <Setter Property="LineHeight" Value="36" />
+            <Setter Property="FontSize" Value="24" />
+            <Setter Property="LineHeight" Value="32" />
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         </Style>
@@ -117,15 +146,15 @@
 
         <!-- ======================= Buttons ======================= -->
         <Style x:Key="ButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource OutlineBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource EdgeBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="Medium" />
-            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="Padding" Value="16,0" />
             <Setter Property="MinHeight" Value="32" />
-            <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource RoundFocusRing}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -133,16 +162,16 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="4"
+                                CornerRadius="16"
                                 SnapsToDevicePixels="True">
                             <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource HoverBrush}" />
+                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource LineBrush}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource LineBrush}" />
+                                <Setter TargetName="Surface" Property="Opacity" Value="0.76" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.45" />
@@ -151,6 +180,14 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+
+        <!-- A small drawing that does something, without a shape of its own until you point at it. -->
+        <Style x:Key="QuietButtonStyle" TargetType="Button" BasedOn="{StaticResource ButtonStyle}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Padding" Value="0" />
         </Style>
 
         <!-- The one thing to do on a page. -->
@@ -165,7 +202,7 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="4"
+                                CornerRadius="16"
                                 SnapsToDevicePixels="True">
                             <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" />
                         </Border>
@@ -175,6 +212,71 @@
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="Surface" Property="Opacity" Value="0.76" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- The button under the circles on Home. -->
+        <Style x:Key="LargeButtonStyle" TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
+            <Setter Property="Height" Value="48" />
+            <Setter Property="MinWidth" Value="136" />
+            <Setter Property="Padding" Value="24,0" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource LargeFocusRing}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="24">
+                            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="Opacity" Value="0.88" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Surface" Property="Opacity" Value="0.76" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- A drawing of 24 by 24 (Tag) that opens something; its name is in the tooltip. -->
+        <Style x:Key="IconButtonStyle" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource SecondBrush}" />
+            <Setter Property="Width" Value="44" />
+            <Setter Property="Height" Value="44" />
+            <Setter Property="Margin" Value="4,0" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource LargeFocusRing}" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Surface" Background="Transparent" CornerRadius="22">
+                            <Viewbox Width="22" Height="22">
+                                <Path Width="24" Height="24"
+                                      Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                      Stroke="{TemplateBinding Foreground}"
+                                      StrokeThickness="1.75"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+                            </Viewbox>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource HoverBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource LineBrush}" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.45" />
@@ -219,32 +321,6 @@
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 
-        <!-- "Adjust sound >" -->
-        <Style x:Key="ForwardStyle" TargetType="Button">
-            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-            <Setter Property="FontSize" Value="14" />
-            <Setter Property="FontWeight" Value="Medium" />
-            <Setter Property="MinHeight" Value="32" />
-            <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="Transparent">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock x:Name="Label" Text="{TemplateBinding Content}" />
-                                <Path Style="{StaticResource ChevronStyle}" Margin="8,1,1,0" />
-                            </StackPanel>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Label" Property="TextDecorations" Value="Underline" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
         <!-- A row that opens another page: its name, a line about it (Tag) and a chevron. -->
         <Style x:Key="OpenRowStyle" TargetType="Button">
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
@@ -255,7 +331,7 @@
                     <ControlTemplate TargetType="Button">
                         <Grid Background="Transparent">
                             <!-- Wider than the text, so the words do not touch its edge. -->
-                            <Border x:Name="Surface" Margin="-12,0" CornerRadius="4" />
+                            <Border x:Name="Surface" Margin="-12,0" CornerRadius="12" />
                             <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,12">
                                 <DockPanel>
                                     <Path DockPanel.Dock="Right" Style="{StaticResource ChevronStyle}" Margin="16,0,4,0" />
@@ -290,42 +366,34 @@
         </Style>
 
         <!-- ======================= Choices ======================= -->
-        <!-- A few choices next to each other, inside one SegmentFrameStyle border. -->
+        <!-- A few choices next to each other in one track, which is a SegmentFrameStyle border. -->
         <Style x:Key="SegmentFrameStyle" TargetType="Border">
-            <Setter Property="BorderBrush" Value="{DynamicResource OutlineBrush}" />
+            <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource EdgeBrush}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="4" />
-            <Setter Property="Height" Value="32" />
-            <Setter Property="SnapsToDevicePixels" Value="True" />
+            <Setter Property="CornerRadius" Value="20" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Padding" Value="3" />
         </Style>
 
         <Style x:Key="SegmentStyle" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondBrush}" />
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="Medium" />
-            <Setter Property="BorderThickness" Value="1,0,0,0" />
-            <Setter Property="Tag">
-                <Setter.Value><CornerRadius>0</CornerRadius></Setter.Value>
-            </Setter>
-            <Setter Property="FocusVisualStyle" Value="{DynamicResource FocusRing}" />
+            <Setter Property="FocusVisualStyle" Value="{DynamicResource RoundFocusRing}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Surface"
-                                Background="Transparent"
-                                BorderBrush="{DynamicResource OutlineBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
-                                SnapsToDevicePixels="True">
+                        <Border x:Name="Surface" Background="Transparent" CornerRadius="16">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource HoverBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource TextBrush}" />
-                                <Setter Property="Foreground" Value="{DynamicResource PageBrush}" />
+                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource ChosenBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource ChosenTextBrush}" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Opacity" Value="0.45" />
@@ -333,19 +401,6 @@
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="FirstSegmentStyle" TargetType="RadioButton" BasedOn="{StaticResource SegmentStyle}">
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Tag">
-                <Setter.Value><CornerRadius>3,0,0,3</CornerRadius></Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="LastSegmentStyle" TargetType="RadioButton" BasedOn="{StaticResource SegmentStyle}">
-            <Setter Property="Tag">
-                <Setter.Value><CornerRadius>0,3,3,0</CornerRadius></Setter.Value>
             </Setter>
         </Style>
 
@@ -403,7 +458,7 @@
                                                 Background="Transparent"
                                                 BorderBrush="{DynamicResource OutlineBrush}"
                                                 BorderThickness="1"
-                                                CornerRadius="4"
+                                                CornerRadius="8"
                                                 SnapsToDevicePixels="True">
                                             <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,11,0"
                                                   Data="M0,0 L4,4 L8,0" StrokeThickness="1.4" Stroke="{DynamicResource TextBrush}" />
@@ -458,7 +513,7 @@
                                         Background="{DynamicResource RaisedBrush}"
                                         BorderBrush="{DynamicResource OutlineBrush}"
                                         BorderThickness="1"
-                                        CornerRadius="4">
+                                        CornerRadius="8">
                                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                                         <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
                                     </ScrollViewer>
@@ -515,7 +570,7 @@
                                 Background="Transparent"
                                 BorderBrush="{DynamicResource OutlineBrush}"
                                 BorderThickness="1"
-                                CornerRadius="4"
+                                CornerRadius="8"
                                 SnapsToDevicePixels="True">
                             <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
                         </Border>
@@ -653,7 +708,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ToolTip">
-                        <Border Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource OutlineBrush}" BorderThickness="1" CornerRadius="4" Padding="10,6">
+                        <Border Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="10,6">
                             <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}">
                                 <ContentPresenter.Resources>
                                     <Style TargetType="TextBlock">
@@ -678,7 +733,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ContextMenu">
-                        <Border Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource OutlineBrush}" BorderThickness="1" CornerRadius="4" Padding="0,4" MinWidth="208">
+                        <Border Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="0,4" MinWidth="208">
                             <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" />
                         </Border>
                     </ControlTemplate>
@@ -720,10 +775,13 @@
         </Style>
 
         <!-- ======================= Muted's own controls ======================= -->
-        <Style TargetType="controls:VoiceTrace">
-            <Setter Property="MicrophoneBrush" Value="{DynamicResource NoiseBrush}" />
+        <Style TargetType="controls:VoiceCircles">
+            <Setter Property="MicrophoneBrush" Value="{DynamicResource MicrophoneBrush}" />
+            <Setter Property="SentBrush" Value="{DynamicResource SentBrush}" />
             <Setter Property="VoiceBrush" Value="{DynamicResource VoiceBrush}" />
-            <Setter Property="LineBrush" Value="{DynamicResource LineBrush}" />
+            <Setter Property="CoveredBrush" Value="{DynamicResource CoveredBrush}" />
+            <Setter Property="MicrophoneRingBrush" Value="{DynamicResource MicrophoneRingBrush}" />
+            <Setter Property="SentRingBrush" Value="{DynamicResource SentRingBrush}" />
         </Style>
 
         <Style TargetType="controls:LoudnessBar">

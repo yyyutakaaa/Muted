@@ -15,7 +15,7 @@
 
         <Rectangle Style="{StaticResource LineStyle}" />
         <TextBlock Text="Noise" Style="{StaticResource SectionStyle}" />
-        <controls:SettingRow Margin="0,8,0,0" Title="Remove noise" Description="{Binding ModeHint}">
+        <controls:SettingRow Margin="0,8,0,0" Title="Remove noise" ValueText="{Binding NoiseRemovedText}" Description="{Binding ModeHint}">
             <CheckBox IsChecked="{Binding SuppressionEnabled}" AutomationProperties.Name="Remove noise" />
         </controls:SettingRow>
         <controls:SettingRow Title="Only my voice" Description="{Binding OnlyMyVoiceStatusText}">
@@ -29,6 +29,10 @@
 
         <Rectangle Style="{StaticResource LineStyle}" />
         <TextBlock Text="Loudness" Style="{StaticResource SectionStyle}" />
+        <DockPanel Margin="0,8,0,0" Height="32">
+            <TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Right" Text="{Binding LoudnessWord}" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" />
+            <controls:LoudnessBar LevelDb="{Binding SentLevelDb}" GoalDb="{Binding LoudnessGoalDb}" VerticalAlignment="Center" AutomationProperties.Name="How loud you are sent" />
+        </DockPanel>
         <controls:SettingRow Margin="0,8,0,0" Title="Keep me equally loud" Description="Muted turns you up when you are quiet and down when you are loud, slowly and only while you talk.">
             <CheckBox IsChecked="{Binding AutoGainEnabled}" AutomationProperties.Name="Keep me equally loud" />
         </controls:SettingRow>

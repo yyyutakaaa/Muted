@@ -16,14 +16,14 @@
                             <ColumnDefinition />
                             <ColumnDefinition />
                         </Grid.ColumnDefinitions>
-                        <RadioButton GroupName="AppTheme" Content="Like Windows" Style="{StaticResource FirstSegmentStyle}" IsChecked="{Binding Theme, Converter={StaticResource EnumToBoolean}, ConverterParameter=System}" />
+                        <RadioButton GroupName="AppTheme" Content="Like Windows" Style="{StaticResource SegmentStyle}" IsChecked="{Binding Theme, Converter={StaticResource EnumToBoolean}, ConverterParameter=System}" />
                         <RadioButton Grid.Column="1" GroupName="AppTheme" Content="Light" Style="{StaticResource SegmentStyle}" IsChecked="{Binding Theme, Converter={StaticResource EnumToBoolean}, ConverterParameter=Light}" />
-                        <RadioButton Grid.Column="2" GroupName="AppTheme" Content="Dark" Style="{StaticResource LastSegmentStyle}" IsChecked="{Binding Theme, Converter={StaticResource EnumToBoolean}, ConverterParameter=Dark}" />
+                        <RadioButton Grid.Column="2" GroupName="AppTheme" Content="Dark" Style="{StaticResource SegmentStyle}" IsChecked="{Binding Theme, Converter={StaticResource EnumToBoolean}, ConverterParameter=Dark}" />
                     </Grid>
                 </Border>
             </Grid>
         </controls:SettingRow>
-        <controls:SettingRow Title="Draw my voice in the Windows accent colour" Description="Instead of Muted's violet.">
+        <controls:SettingRow Title="Draw my voice in the Windows accent colour" Description="Instead of Muted's purple.">
             <CheckBox IsChecked="{Binding UseSystemAccentColor}" AutomationProperties.Name="Draw my voice in the Windows accent colour" />
         </controls:SettingRow>
     </StackPanel>

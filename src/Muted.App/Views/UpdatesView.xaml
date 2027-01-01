@@ -10,8 +10,8 @@
         <controls:SettingRow Title="Which versions" Description="Beta gets new things first, and now and then a new bug. An installed copy updates itself; the ZIP version does not." Stacked="True">
             <Border Style="{StaticResource SegmentFrameStyle}" HorizontalAlignment="Left">
                 <StackPanel Orientation="Horizontal">
-                    <RadioButton GroupName="Channel" Content="Stable" Width="104" Style="{StaticResource FirstSegmentStyle}" IsChecked="{Binding UpdateChannel, Converter={StaticResource EnumToBoolean}, ConverterParameter=Stable}" />
-                    <RadioButton GroupName="Channel" Content="Beta" Width="104" Style="{StaticResource LastSegmentStyle}" IsChecked="{Binding UpdateChannel, Converter={StaticResource EnumToBoolean}, ConverterParameter=Beta}" />
+                    <RadioButton GroupName="Channel" Content="Stable" Width="104" Style="{StaticResource SegmentStyle}" IsChecked="{Binding UpdateChannel, Converter={StaticResource EnumToBoolean}, ConverterParameter=Stable}" />
+                    <RadioButton GroupName="Channel" Content="Beta" Width="104" Style="{StaticResource SegmentStyle}" IsChecked="{Binding UpdateChannel, Converter={StaticResource EnumToBoolean}, ConverterParameter=Beta}" />
                 </StackPanel>
             </Border>
         </controls:SettingRow>

@@ -7,7 +7,7 @@
         <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource ErrorTextStyle}" Margin="0,0,0,16" Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
         <TextBlock Text="Stop Muted to change the microphone or the cable." Style="{StaticResource SecondStyle}" Margin="0,0,0,16" Visibility="{Binding IsStopped, Converter={StaticResource InverseBoolToVisibility}}" />
         <controls:SettingRow Margin="0" Title="Microphone" Stacked="True">
-            <ComboBox ItemsSource="{Binding InputDevices}" SelectedItem="{Binding SelectedInput}" DisplayMemberPath="DisplayName" IsEnabled="{Binding CanSelectInput}" AutomationProperties.Name="Microphone" />
+            <ComboBox ItemsSource="{Binding InputDevices}" SelectedItem="{Binding SelectedInput}" DisplayMemberPath="DisplayName" IsEnabled="{Binding CanSelectInput}" ToolTip="{Binding MicrophoneLockedText}" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Microphone" />
         </controls:SettingRow>
         <TextBlock Text="{Binding MicrophoneWarning}" Style="{StaticResource WarningTextStyle}" Margin="0,6,0,0" Visibility="{Binding MicrophoneWarning, Converter={StaticResource TextToVisibility}}" />
         <controls:SettingRow Title="Follow the Windows default microphone" Description="Switches along whenever Windows does.">

@@ -178,8 +178,11 @@ with precomputed twiddles and no allocation per call.
 ## The window
 
 - `App.xaml` holds every colour, font and control style once. `ThemeService` swaps the
-  colours for light, dark or a Windows contrast theme. Violet is the user's voice and
-  nothing else.
+  colours for light, dark or a Windows contrast theme. Blue is the microphone, orange is
+  what goes out, and purple is Muted.
+- `CirclesMotion` in `Muted.Core` decides how the two circles on Home move, and `VoiceWave`
+  turns the level of a sound into the height of a wave. `VoiceCircles` only draws them, at
+  thirty frames a second while there is sound.
 - Titles are Montserrat, everything else is Inter; both are inside the app.
 - `AppPage` lists the pages with their titles and where Back goes. `MainWindow` shows one
   page at a time under a title bar that Windows draws.

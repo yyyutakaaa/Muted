@@ -19,18 +19,20 @@ public readonly record struct HomeState(
     string BusyText = "",
     IReadOnlyList<string>? Listeners = null);
 
-/// <summary>The headline of the home screen and the short line under it.</summary>
+/// <summary>The one or two words on the home screen, and the same in a full sentence.</summary>
 public static class HomeStatus
 {
     public static string Headline(HomeState state) => state switch
     {
         { IsRecovering: true } => "Reconnecting…",
-        { IsRunning: true, IsMuted: true } => "Your mic is muted",
-        { IsRunning: true, RemovesNoise: false } => "Noise removal is off",
-        { IsRunning: true } => "Your voice is clean",
+        { IsRunning: true, IsMuted: true, WaitsForPushToTalk: true } => "Push to talk",
+        { IsRunning: true, IsMuted: true } => "Muted",
+        { IsRunning: true, RemovesNoise: false } => "Filter off",
+        { IsRunning: true, Listeners.Count: 0 } => "No app listening",
+        { IsRunning: true } => "Live",
         { IsBusy: true } => state.BusyText,
         { HasError: true } => "Couldn't start",
-        { IsReady: false } => "Choose your devices",
+        { IsReady: false } => "Not set up yet",
         _ => "Stopped"
     };
 

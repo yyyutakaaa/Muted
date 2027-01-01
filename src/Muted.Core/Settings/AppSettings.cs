@@ -99,7 +99,7 @@ public sealed record AppSettings
     public AppTheme Theme { get; init; } = AppTheme.Dark;
 
     /// <summary>
-    /// Trades Muted's violet for whatever highlight colour Windows is set to. Off by
+    /// Trades Muted's purple for whatever highlight colour Windows is set to. Off by
     /// default, because the accent is the one place the app's own colour shows.
     /// </summary>
     public bool UseSystemAccentColor { get; init; }

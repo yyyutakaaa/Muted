@@ -14,43 +14,54 @@
         IsHitTestVisible="False"
         FontFamily="{StaticResource BodyFont}">
     <!-- Always dark: it sits on top of games, not on top of Muted's own theme. -->
-    <Border x:Name="Pill"
-            Margin="8"
-            Padding="12,4,12,4"
-            CornerRadius="4"
-            Background="#E6161718"
-            BorderThickness="1">
-        <Border.Style>
-            <Style TargetType="Border">
-                <Setter Property="BorderBrush" Value="#8033363A" />
-                <Style.Triggers>
-                    <DataTrigger Binding="{Binding IsEffectivelyMuted}" Value="True">
-                        <Setter Property="BorderBrush" Value="#F0616D" />
-                    </DataTrigger>
-                </Style.Triggers>
-            </Style>
-        </Border.Style>
+    <Border x:Name="Pill" Margin="8" Padding="10,5,12,5" CornerRadius="14" Background="#E617161E">
         <StackPanel Orientation="Horizontal">
-            <Ellipse Width="8" Height="8" VerticalAlignment="Center">
-                <Ellipse.Style>
-                    <Style TargetType="Ellipse">
-                        <Setter Property="Fill" Value="#7E848A" />
+            <!-- The circles of Home, and the right one is covered while you are muted. -->
+            <Canvas Width="22" Height="14" VerticalAlignment="Center">
+                <Canvas.Style>
+                    <Style TargetType="Canvas">
+                        <Setter Property="Opacity" Value="0.6" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding OverlaySpeaking}" Value="True">
-                                <Setter Property="Fill" Value="#A78BFA" />
+                                <Setter Property="Opacity" Value="1" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsEffectivelyMuted}" Value="True">
-                                <Setter Property="Fill" Value="#F0616D" />
+                                <Setter Property="Opacity" Value="1" />
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
-                </Ellipse.Style>
-            </Ellipse>
+                </Canvas.Style>
+                <Ellipse Width="14" Height="14" Fill="#6BA1E0" />
+                <Ellipse Canvas.Left="8" Width="14" Height="14">
+                    <Ellipse.Style>
+                        <Style TargetType="Ellipse">
+                            <Setter Property="Fill" Value="#F09A84" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsEffectivelyMuted}" Value="True">
+                                    <Setter Property="Fill" Value="#C3B4DE" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Ellipse.Style>
+                </Ellipse>
+                <Path Data="M11,1.26 A7,7 0 0 1 11,12.74 A7,7 0 0 1 11,1.26 Z">
+                    <Path.Style>
+                        <Style TargetType="Path">
+                            <Setter Property="Fill" Value="#3A2D63" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsEffectivelyMuted}" Value="True">
+                                    <Setter Property="Fill" Value="#9C8CBF" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Path.Style>
+                </Path>
+            </Canvas>
             <TextBlock Margin="8,0,0,0"
                        VerticalAlignment="Center"
                        FontSize="12"
                        FontWeight="Medium"
-                       Foreground="#ECEDEE">
+                       Foreground="#EDECF3">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">
                         <Setter Property="Text" Value="Live" />

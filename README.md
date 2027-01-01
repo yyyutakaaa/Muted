@@ -13,7 +13,7 @@ other person in the room as well.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="docs/images/home-light.webp">
-    <img src="docs/images/home-dark.webp" alt="Muted's home screen. It says your voice is clean and Discord is listening, and draws what the microphone hears above what is sent" width="480">
+    <img src="docs/images/home-dark.webp" alt="Muted's home screen. A blue and an orange circle overlap in purple, with the word Live under them, a Mute button and the modes Game, Everyday and Meeting" width="480">
   </picture>
 </p>
 
@@ -103,10 +103,10 @@ through all of this:
 1. Install a virtual cable. Muted opens the site of VB-CABLE, sees when the download is
    there, checks who signed it and starts the setup. Restart Windows if the cable does not
    show up.
-2. Choose your real microphone on Home. The cable is found by itself.
+2. Choose your real microphone under **Change devices**. The cable is found by itself.
 3. Press **Start**.
 4. In Discord, Teams, Zoom or your game, choose the cable's recording side as your
-   microphone, usually `CABLE Output`. Home then says that this app is listening.
+   microphone, usually `CABLE Output`. Home then goes from *No app listening* to *Live*.
 
 Muted deliberately refuses to start into regular speakers or a headset.
 Without that guard, a missing cable at autostart could quietly feed your own
@@ -123,8 +123,9 @@ one.
 - **Game, Everyday and Meeting**: three modes for how hard Muted works. Game leaves the
   processor to your game, Everyday sounds best, and Meeting also takes out one other
   person in the room.
-- **See what is sent**: the last five seconds of your microphone, with what others get
-  right under it, and the name of the app that is listening.
+- **See what goes out**: a blue circle is your microphone, an orange one is what others
+  get. They move with your voice, overlap while Muted cleans it, and the orange one turns
+  purple when you mute.
 - **One loudness goal** that keeps you equally loud, with a limiter behind it and a shout
   guard that catches a shout before its first loud sample.
 - **Echo cancellation**, so you can use speakers instead of a headset.

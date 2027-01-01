@@ -47,11 +47,11 @@ public sealed class MainViewModelTests
     public void Home_SaysWhenNoiseRemovalIsOff() => Run(model =>
     {
         PretendRunning(model);
-        Assert.Equal("Your voice is clean", model.HomeHeadline);
+        Assert.Equal("Live", model.HomeHeadline);
 
         model.SuppressionEnabled = false;
 
-        Assert.Equal("Noise removal is off", model.HomeHeadline);
+        Assert.Equal("Filter off", model.HomeHeadline);
         return Task.CompletedTask;
     });
 
