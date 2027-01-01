@@ -11,6 +11,10 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.12.0-20101] - 2027-01-01
+
+Beta 2 of 0.12.0. The window gets a new look.
+
 ### Changed
 
 - **Home shows two circles instead of a table.** Blue is your microphone, orange is what
