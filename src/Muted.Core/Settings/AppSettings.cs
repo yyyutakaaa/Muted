@@ -121,6 +121,9 @@ public sealed record AppSettings
     /// </summary>
     public bool SetupCompleted { get; init; }
 
+    /// <summary>The edition of the tour that was last shown or skipped; 0 is none.</summary>
+    public int TourSeen { get; init; }
+
     /// <summary>A small always-on-top dot that shows mute and speaking, also over full-screen games.</summary>
     public bool OverlayEnabled { get; init; }
     public OverlayPosition OverlayPosition { get; init; } = OverlayPosition.TopCenter;

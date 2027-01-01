@@ -11,6 +11,17 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+### Added
+
+- **A tour of Muted.** After this update Muted offers to open every page and say what it is
+  for. You can skip it at any point. If you are new, it comes after you set Muted up.
+- **A question mark in the title bar.** It lists every part of the tour, so you can get the
+  explanation of one page again.
+
+### Changed
+
+- The window has one size. Where the maximize button was, a button now opens the small window.
+
 ## [0.12.0-30101] - 2027-01-01
 
 Beta 3 of 0.12.0.
