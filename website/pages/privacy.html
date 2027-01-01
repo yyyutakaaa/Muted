@@ -1,0 +1,32 @@
+<!--
+title: Privacy
+summary: Your voice stays on your PC. Muted has no account and doesn't keep track of what you do.
+style: page prose
+-->
+<h1>Privacy</h1>
+<p>Your voice stays on your PC. Muted has no account and doesn't keep track of what you do.</p>
+
+<h2>What Muted keeps on your PC</h2>
+<div class="table"><table>
+<thead><tr><th scope="col">What</th><th scope="col">Where</th></tr></thead>
+<tbody>
+<tr><td>Your settings</td><td><code>%LOCALAPPDATA%\Muted\settings.json</code></td></tr>
+<tr><td>A copy of your settings</td><td><code>settings.backup.json</code> in the same folder</td></tr>
+<tr><td>Errors</td><td><code>Muted.log</code> in the same folder</td></tr>
+<tr><td>What your voice sounds like, if you use Tune to my voice</td><td>512 numbers in <code>settings.json</code></td></tr>
+<tr><td>A few seconds of your voice, if you use Meeting</td><td><code>voice-sample.wav</code> in the same folder</td></tr>
+</tbody>
+</table></div>
+<p>A voice test stays in memory until you delete it or close Muted. It only becomes a file if you save it.</p>
+<p><strong>Forget my voice</strong>, under Tune to my voice, deletes the numbers and the recording.</p>
+
+<h2>When Muted goes online</h2>
+<ul>
+<li>It asks GitHub if there is a new version, when it starts and every six hours after that. GitHub then sees your IP address, like any website you visit.</li>
+<li>It downloads an update or an extra model from GitHub after you click for it.</li>
+<li>Report a problem opens a bug report in your browser with your setup filled in. Nothing is sent until you press the button on GitHub. Bug reports there are public.</li>
+</ul>
+<p>GitHub has its own <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a>.</p>
+
+<h2>This website</h2>
+<p>These pages have no cookies and no trackers, and load nothing from other websites. The website runs on GitHub Pages, and GitHub keeps the IP addresses of visitors for security.</p>

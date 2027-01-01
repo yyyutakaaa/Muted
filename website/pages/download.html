@@ -1,0 +1,30 @@
+<!--
+title: Download
+summary: Get Muted for Windows 10 or 11 (x64). It's free, and the installer keeps itself up to date.
+style: page prose
+-->
+<h1>Download Muted</h1>
+<p>For Windows 10 and 11 (x64). It's free, and the installer keeps itself up to date.</p>
+{{download-stable}}
+<p>New to Muted? <a href="tutorials/set-up.html">Set it up step by step</a>.</p>
+
+{{download-beta}}
+
+<h2 id="warning">"Windows protected your PC"</h2>
+<p>Windows shows this blue window because the installer isn't signed. A certificate costs money, and Muted doesn't have one yet.</p>
+<ol class="steps">
+<li><p>Check that your file is the real one. Open PowerShell in your Downloads folder and run this, with the version you downloaded:</p>
+<pre><code>Get-FileHash .\Muted-Setup-x.y.z.exe -Algorithm SHA256</code></pre>
+<p>The code has to be the same as the one in the <code>.sha256</code> file next to the installer on GitHub.</p></li>
+<li><p>In the blue window, choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p></li>
+</ol>
+
+<h2>Other ways to install</h2>
+<h3>Scoop</h3>
+<pre><code>scoop bucket add muted https://github.com/yyyutakaaa/Muted
+scoop install muted/muted</code></pre>
+<h3>Without installing</h3>
+<p>Download <code>Muted-win-x64.zip</code> from <a href="https://github.com/yyyutakaaa/Muted/releases/latest">GitHub</a>, unzip it anywhere and run <code>Muted.exe</code>. This version doesn't update itself.</p>
+
+<h2>Remove Muted</h2>
+<p>Go to <strong>Settings</strong>, <strong>Apps</strong> in Windows, or run <code>scoop uninstall muted</code>. The uninstaller asks if your Muted settings can go too. VB-CABLE stays on your PC. You remove it with the same setup file that you installed it with.</p>

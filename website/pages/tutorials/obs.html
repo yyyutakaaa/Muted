@@ -1,0 +1,17 @@
+<!--
+title: Use Muted in OBS
+short: OBS
+summary: Put your clean voice in your stream or recording.
+-->
+<p>Muted has to be <a href="tutorials/set-up.html">set up</a> first.</p>
+<ol class="steps">
+<li><p>Open <strong>Settings</strong>, <strong>Audio</strong> in OBS.</p></li>
+<li><p>Under <strong>Global Audio Devices</strong>, choose <strong>CABLE Output</strong> for <strong>Mic/Auxiliary Audio</strong>. Set the sample rate to 48 kHz.</p>
+{{ui|In OBS, Settings, Audio|Mic/Auxiliary Audio=CABLE Output (VB-Audio Virtual Cable)|Sample Rate=48 kHz}}</li>
+<li><p>Remove your real microphone if it is there too. Otherwise people hear you twice.</p></li>
+<li><p>Remove the noise filters on that source, such as Noise Suppression and Noise Gate. Muted already does that.</p></li>
+</ol>
+<div class="check"><strong>Check that it works</strong><p>Talk and look at the audio mixer. The bar of your microphone moves, and it stays still when you only type.</p></div>
+<h2>Is your voice behind your camera?</h2>
+<p>Muted needs a moment to clean your voice: at least 50 ms in Game and Everyday, and 150 ms in Meeting. If you see it on your camera, give the camera a delay in OBS too. Click the camera with the right mouse button, choose <strong>Filters</strong> and add <strong>Video Delay (Async)</strong>.</p>
+<p>You can also mute Muted from OBS or a <a href="tutorials/stream-deck.html">Stream Deck</a>.</p>

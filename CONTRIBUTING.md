@@ -70,6 +70,7 @@ Pins and build details are in [native/rnnoise/README.md](native/rnnoise/README.m
 | `src/Muted.App` | The WPF app: windows, views, view models, tray and services. |
 | `tests` | Unit tests for Core and integration tests for the audio layer. |
 | `installer`, `scripts`, `packaging`, `bucket` | Installer, build scripts, winget and Scoop. |
+| `website` | The website. `node website/build.mjs` makes it in `website/out`; the texts are in `website/pages`. |
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the audio path is put
 together and why.
