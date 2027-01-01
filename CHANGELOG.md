@@ -11,6 +11,10 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+## [1.0.0-20101] - 2027-01-01
+
+Beta 2 of 1.0.0.
+
 ### Changed
 
 - **Mute breaks the orange circle in two.** The halves jump apart and spring back to a narrow
