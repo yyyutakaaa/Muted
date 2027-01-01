@@ -4,21 +4,20 @@ using Muted.Core.Audio;
 
 using Brush = System.Windows.Media.Brush;
 using Brushes = System.Windows.Media.Brushes;
-using Pen = System.Windows.Media.Pen;
 
 namespace Muted.App.Controls;
 
-/// <summary>How loud your speech is sent, with a frame around the levels that are right.</summary>
+/// <summary>How loud your speech is sent, with the levels that are right in purple.</summary>
 public sealed class LoudnessBar : FrameworkElement
 {
     private const double QuietestDb = -40;
-    private const double BarHeight = 6;
+    private const double BarHeight = 12;
 
     public static readonly DependencyProperty LevelDbProperty = Drawn(nameof(LevelDb), typeof(double), double.NaN);
     public static readonly DependencyProperty GoalDbProperty = Drawn(nameof(GoalDb), typeof(double), -18d);
-    public static readonly DependencyProperty VoiceBrushProperty = Drawn(nameof(VoiceBrush), typeof(Brush), Brushes.Gray);
-    public static readonly DependencyProperty LineBrushProperty = Drawn(nameof(LineBrush), typeof(Brush), Brushes.Gray);
-    public static readonly DependencyProperty OutlineBrushProperty = Drawn(nameof(OutlineBrush), typeof(Brush), Brushes.Gray);
+    public static readonly DependencyProperty SentBrushProperty = Drawn(nameof(SentBrush), typeof(Brush), Brushes.Gray);
+    public static readonly DependencyProperty TrackBrushProperty = Drawn(nameof(TrackBrush), typeof(Brush), Brushes.Gray);
+    public static readonly DependencyProperty GoalBrushProperty = Drawn(nameof(GoalBrush), typeof(Brush), Brushes.Gray);
 
     public LoudnessBar()
     {
@@ -39,22 +38,22 @@ public sealed class LoudnessBar : FrameworkElement
         set => SetValue(GoalDbProperty, value);
     }
 
-    public Brush VoiceBrush
+    public Brush SentBrush
     {
-        get => (Brush)GetValue(VoiceBrushProperty);
-        set => SetValue(VoiceBrushProperty, value);
+        get => (Brush)GetValue(SentBrushProperty);
+        set => SetValue(SentBrushProperty, value);
     }
 
-    public Brush LineBrush
+    public Brush TrackBrush
     {
-        get => (Brush)GetValue(LineBrushProperty);
-        set => SetValue(LineBrushProperty, value);
+        get => (Brush)GetValue(TrackBrushProperty);
+        set => SetValue(TrackBrushProperty, value);
     }
 
-    public Brush OutlineBrush
+    public Brush GoalBrush
     {
-        get => (Brush)GetValue(OutlineBrushProperty);
-        set => SetValue(OutlineBrushProperty, value);
+        get => (Brush)GetValue(GoalBrushProperty);
+        set => SetValue(GoalBrushProperty, value);
     }
 
     private static DependencyProperty Drawn(string name, Type type, object initial) => DependencyProperty.Register(
@@ -71,20 +70,26 @@ public sealed class LoudnessBar : FrameworkElement
             return;
         }
 
-        var top = Math.Floor((ActualHeight - BarHeight) / 2);
-        context.DrawRectangle(LineBrush, null, new Rect(0, top, width, BarHeight));
+        var bar = new Rect(0, Math.Floor((ActualHeight - BarHeight) / 2), width, BarHeight);
+        context.PushClip(new RectangleGeometry(bar, BarHeight / 2, BarHeight / 2));
+        context.DrawRectangle(TrackBrush, null, bar);
         if (!double.IsNaN(LevelDb))
         {
-            context.DrawRectangle(VoiceBrush, null, new Rect(0, top, Position(LevelDb) * width, BarHeight));
+            var level = new Rect(bar.X, bar.Y, Position(LevelDb) * width, BarHeight);
+            context.DrawRoundedRectangle(SentBrush, null, level, BarHeight / 2, BarHeight / 2);
         }
 
         var (lowest, highest) = Loudness.Zone((float)GoalDb);
-        var left = Math.Round(Position(lowest) * width) + 0.5;
-        var right = Math.Round(Position(highest) * width) - 0.5;
+        var left = Math.Round(Position(lowest) * width);
+        var right = Math.Round(Position(highest) * width);
         if (right > left)
         {
-            context.DrawRoundedRectangle(null, new Pen(OutlineBrush, 1), new Rect(left, 0.5, right - left, ActualHeight - 1), 2, 2);
+            context.PushOpacity(0.6);
+            context.DrawRectangle(GoalBrush, null, new Rect(left, bar.Y, right - left, BarHeight));
+            context.Pop();
         }
+
+        context.Pop();
     }
 
     /// <summary>A level as part of the bar: 0 at −40 dB, 1 at full level.</summary>

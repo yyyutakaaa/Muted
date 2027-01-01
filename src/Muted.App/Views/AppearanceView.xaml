@@ -4,27 +4,17 @@
              xmlns:controls="clr-namespace:Muted.App.Controls"
              xmlns:models="clr-namespace:Muted.App.ViewModels">
     <StackPanel>
-        <controls:SettingRow Margin="0" Title="Theme" Stacked="True">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition MaxWidth="386" />
-                </Grid.ColumnDefinitions>
-                <Border Style="{StaticResource SegmentFrameStyle}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition />
-                            <ColumnDefinition />
-                            <ColumnDefinition />
-                        </Grid.ColumnDefinitions>
-                        <RadioButton GroupName="AppTheme" Content="Like Windows" Style="{StaticResource SegmentStyle}" IsChecked="{Binding Theme, Converter={StaticResource EnumToBoolean}, ConverterParameter=System}" />
-                        <RadioButton Grid.Column="1" GroupName="AppTheme" Content="Light" Style="{StaticResource SegmentStyle}" IsChecked="{Binding Theme, Converter={StaticResource EnumToBoolean}, ConverterParameter=Light}" />
-                        <RadioButton Grid.Column="2" GroupName="AppTheme" Content="Dark" Style="{StaticResource SegmentStyle}" IsChecked="{Binding Theme, Converter={StaticResource EnumToBoolean}, ConverterParameter=Dark}" />
-                    </Grid>
-                </Border>
-            </Grid>
+        <controls:SettingRow Margin="0" Title="Theme" Description="Like Windows changes along with your Windows theme.">
+            <Border Style="{StaticResource SegmentFrameStyle}">
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton GroupName="AppTheme" Content="Like Windows" Width="112" Style="{StaticResource SegmentStyle}" IsChecked="{Binding Theme, Converter={StaticResource EnumToBoolean}, ConverterParameter=System}" />
+                    <RadioButton GroupName="AppTheme" Content="Light" Width="64" Style="{StaticResource SegmentStyle}" IsChecked="{Binding Theme, Converter={StaticResource EnumToBoolean}, ConverterParameter=Light}" />
+                    <RadioButton GroupName="AppTheme" Content="Dark" Width="64" Style="{StaticResource SegmentStyle}" IsChecked="{Binding Theme, Converter={StaticResource EnumToBoolean}, ConverterParameter=Dark}" />
+                </StackPanel>
+            </Border>
         </controls:SettingRow>
-        <controls:SettingRow Title="Draw my voice in the Windows accent colour" Description="Instead of Muted's purple.">
-            <CheckBox IsChecked="{Binding UseSystemAccentColor}" AutomationProperties.Name="Draw my voice in the Windows accent colour" />
+        <controls:SettingRow Title="Use my Windows colour" Description="Draws your voice in the accent colour you chose in Windows.">
+            <CheckBox IsChecked="{Binding UseSystemAccentColor}" AutomationProperties.Name="Use my Windows colour" />
         </controls:SettingRow>
     </StackPanel>
 </UserControl>

@@ -26,13 +26,14 @@ internal sealed partial class MainViewModel
     private readonly ListeningEngine _listening = new();
     private DispatcherTimer _autoProfileTimer = null!;
     private bool _setupCompleted;
+    private int _tourSeen;
     private bool _overlayEnabled;
     private OverlayPosition _overlayPosition = OverlayPosition.TopCenter;
     private bool _autoProfileEnabled;
     private string? _autoProfileActiveRule;
     private string? _profileBeforeAutoSwitch;
     private bool _autoProfileScanning;
-    private string _autoProfileStatus = "Add a program and the profile it should switch to.";
+    private string _autoProfileStatus = string.Empty;
     private LifetimeStatistics _lifetime = new();
     private SessionStatistics _lifetimeCounted;
     private bool _lifetimeNewSession;
@@ -42,7 +43,7 @@ internal sealed partial class MainViewModel
     private AudioDeviceInfo? _listeningInput;
     private AudioDeviceInfo? _listeningOutput;
     private double _listeningStrength = 1;
-    private string _listeningStatus = "Off.";
+    private string _listeningWarning = string.Empty;
     private bool _listeningBusy;
     private string _newRuleProcessName = string.Empty;
     private AudioProfile? _newRuleProfile;
@@ -120,6 +121,32 @@ internal sealed partial class MainViewModel
                  })
         {
             OnPropertyChanged(name);
+        }
+    }
+
+    // ---------------------------------------------------------------- tour
+
+    public TourViewModel Tour { get; private set; } = null!;
+
+    /// <summary>
+    /// Offers the tour once after an update. Someone who still has to set Muted up gets that
+    /// first, and the tour after it.
+    /// </summary>
+    private void OfferTour()
+    {
+        if (_tourSeen < TourViewModel.Edition && (SetupCompleted || IsRoutingReady))
+        {
+            Tour.Offer();
+        }
+    }
+
+    /// <summary>Started or skipped: either way it does not come back by itself.</summary>
+    internal void RememberTour()
+    {
+        if (_tourSeen < TourViewModel.Edition)
+        {
+            _tourSeen = TourViewModel.Edition;
+            QueueSave();
         }
     }
 
@@ -251,7 +278,7 @@ internal sealed partial class MainViewModel
                 _autoProfileTimer.Stop();
                 _autoProfileActiveRule = null;
                 _profileBeforeAutoSwitch = null;
-                AutoProfileStatus = "Off.";
+                AutoProfileStatus = string.Empty;
             }
 
             QueueSave();
@@ -593,12 +620,13 @@ internal sealed partial class MainViewModel
         }
     }
 
-    public string ListeningStrengthText => $"{ListeningStrength * 100:0}% cleaned";
+    public string ListeningStrengthText => $"{ListeningStrength * 100:0}%";
 
-    public string ListeningStatus
+    /// <summary>What is still missing, or what went wrong. Empty while it works.</summary>
+    public string ListeningWarning
     {
-        get => _listeningStatus;
-        private set => SetProperty(ref _listeningStatus, value);
+        get => _listeningWarning;
+        private set => SetProperty(ref _listeningWarning, value);
     }
 
     private string _listeningReductionText = string.Empty;
@@ -648,7 +676,7 @@ internal sealed partial class MainViewModel
             if (!ListeningEnabled)
             {
                 await _listening.StopAsync();
-                ListeningStatus = "Off.";
+                ListeningWarning = string.Empty;
                 ListeningReductionText = string.Empty;
                 return;
             }
@@ -657,14 +685,14 @@ internal sealed partial class MainViewModel
             var output = ListeningOutput;
             if (input is null || output is null)
             {
-                ListeningStatus = "Pick where your call app plays into and where you listen.";
+                ListeningWarning = "Pick where your call app plays into and where you listen.";
                 return;
             }
 
             // Never play other people into your own microphone.
             if (output.Id == SelectedOutput?.Id || WasapiDeviceCatalog.IsLikelyVirtualCable(output.Name))
             {
-                ListeningStatus = "Play the cleaned sound on your headphones or speakers, not on a virtual cable.";
+                ListeningWarning = "Play the cleaned sound on your headphones or speakers, not on a virtual cable.";
                 await _listening.StopAsync();
                 return;
             }
@@ -674,12 +702,12 @@ internal sealed partial class MainViewModel
                 output.Id,
                 (float)ListeningStrength,
                 TargetLatencyMilliseconds));
-            ListeningStatus = $"Cleaning {input.Name} into {output.Name}.";
+            ListeningWarning = string.Empty;
         }
         catch (Exception exception)
         {
             _log.Write(exception, "Start listening");
-            ListeningStatus = "Could not start: " + FriendlyAudioError(exception);
+            ListeningWarning = "Could not start: " + FriendlyAudioError(exception);
         }
     }
 
@@ -687,7 +715,7 @@ internal sealed partial class MainViewModel
         _uiContext.Post(_ =>
         {
             _log.Write(exception, "Listening pipeline");
-            ListeningStatus = "Stopped: " + FriendlyAudioError(exception);
+            ListeningWarning = "Stopped: " + FriendlyAudioError(exception);
             ListeningReductionText = string.Empty;
         }, null);
 
@@ -780,11 +808,13 @@ internal sealed partial class MainViewModel
 
     private void InitializeGrowth()
     {
+        Tour = new TourViewModel(this);
         RescanDevicesCommand = new RelayCommand(RescanDevices, () => IsStopped);
         FinishSetupCommand = new RelayCommand(() =>
         {
             SetupCompleted = true;
             RaiseSetupChanged();
+            OfferTour();
         });
         ReportProblemCommand = new RelayCommand(ReportProblem);
         SaveComparisonCommand = new RelayCommand(
@@ -834,6 +864,7 @@ internal sealed partial class MainViewModel
     private void LoadGrowthSettings(AppSettings settings)
     {
         _setupCompleted = settings.SetupCompleted;
+        _tourSeen = settings.TourSeen;
         _overlayEnabled = settings.OverlayEnabled;
         _overlayPosition = settings.OverlayPosition;
         _autoProfileEnabled = settings.AutoProfileEnabled;
@@ -869,6 +900,7 @@ internal sealed partial class MainViewModel
         SelectListeningDevices(_settings.ListeningInputDeviceId, _settings.ListeningOutputDeviceId);
         NewRuleProfile = Profiles.FirstOrDefault();
         RaiseSetupChanged();
+        OfferTour();
         if (AutoProfileEnabled)
         {
             AutoProfileStatus = "Watching for the programs below.";
@@ -884,6 +916,7 @@ internal sealed partial class MainViewModel
     private AppSettings WithGrowthSettings(AppSettings settings) => settings with
     {
         SetupCompleted = SetupCompleted,
+        TourSeen = _tourSeen,
         OverlayEnabled = OverlayEnabled,
         OverlayPosition = OverlayPosition,
         AutoProfileEnabled = AutoProfileEnabled,

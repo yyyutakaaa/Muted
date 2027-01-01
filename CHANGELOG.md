@@ -11,6 +11,35 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+### Added
+
+- **A short tour of Muted.** After this update Muted offers to show you what you use most, in
+  seven cards. You can skip it at any point. If you are new, it comes after you set Muted up.
+- **A question mark in the title bar.** It starts the tour again, or explains the page you
+  choose.
+
+### Changed
+
+- The window has one size. Where the maximize button was, a button now opens the small window.
+- **Settings and Adjust sound are quiet now.** Every setting has a tile of its own, and the
+  explanation only comes up when you hold the pointer still on it for a moment. With the
+  keyboard it comes up on the setting you are at.
+- Some settings have a shorter name. "Take my speakers out of my microphone" is now
+  **Remove echo**, and "Draw my voice in the Windows accent colour" is **Use my Windows
+  colour**.
+
+## [0.12.0-30101] - 2027-01-01
+
+Beta 3 of 0.12.0.
+
+### Changed
+
+- The circles move as smoothly as your screen can show, also at 144 Hz and above.
+
+### Fixed
+
+- Stop slides the circles apart instead of making them jump.
+
 ## [0.12.0-20101] - 2027-01-01
 
 Beta 2 of 0.12.0. The window gets a new look.

@@ -41,7 +41,7 @@ too.
 - Turn off your call app's own noise suppression first. Two suppressors on top
   of each other can make your voice pump or sound distorted.
 - If the other side hears themselves through your speakers, switch on
-  **Take my speakers out of my microphone** under Adjust sound and choose the speakers you
+  **Remove echo** under Adjust sound and choose the speakers you
   listen to.
 
 ## Troubleshooting

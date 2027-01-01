@@ -92,8 +92,8 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private string _newProfileName = string.Empty;
     private bool _isApplyingProfile;
     private bool _isDiagnosticsRunning;
-    private string _diagnosticStatus = "Run the checks to verify your setup.";
-    private string _updateStatusText = "Muted checks for updates when it starts.";
+    private string _diagnosticStatus = string.Empty;
+    private string _updateStatusText = string.Empty;
     private string? _skippedUpdateVersion;
     private bool _uiVisible = true;
     private bool _isRecovering;
@@ -679,7 +679,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
     }
 
-    public string WetMixText => $"{WetMix * 100:0}% filtered";
+    public string WetMixText => $"{WetMix * 100:0}%";
 
     public bool VoiceGateEnabled
     {
@@ -802,14 +802,10 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 return;
             }
 
-            OnPropertyChanged(nameof(EchoHint));
             PushEchoOptions();
             QueueSave();
         }
     }
-
-    /// <summary>Whether you need it, or what it listens to.</summary>
-    public string EchoHint => SpeakerEcho.Hint(SelectedEchoReference, EchoCancellationEnabled);
 
     public AudioDeviceInfo? SelectedEchoReference
     {
@@ -821,7 +817,6 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 return;
             }
 
-            OnPropertyChanged(nameof(EchoHint));
             if (!_initialized)
             {
                 return;

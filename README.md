@@ -12,8 +12,10 @@ other person in the room as well.
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: light)" srcset="docs/images/home-light.webp">
-    <img src="docs/images/home-dark.webp" alt="Muted's home screen. A blue and an orange circle overlap in purple, with the word Live under them, a Mute button and the modes Game, Everyday and Meeting" width="480">
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: light)" srcset="docs/images/home-light.webp">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/home-dark.webp">
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/talk-light.gif">
+    <img src="docs/images/talk-dark.gif" alt="Muted's home screen. Start fills a blue and an orange circle and slides them over each other, and their edges wave while someone talks. Mute rolls purple over the orange circle, and after that only the blue one still moves." width="480">
   </picture>
 </p>
 
@@ -24,6 +26,23 @@ This page describes 0.12, which is in beta. Until it is done, the latest release
 older version with a different window. You get the beta from the
 [releases page](https://github.com/yyyutakaaa/Muted/releases), or inside Muted by choosing
 Beta under Settings, Updates.
+
+## A look inside
+
+Every setting has its own tile. Hold your mouse still on one and a few words tell you what
+it does. Muted offers a short tour after the setup, and the question mark at the top starts
+it again whenever you want.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/explain-light.gif">
+    <img src="docs/images/explain-dark.gif" alt="The Adjust sound page. The mouse stops on Remove echo, Only my voice, Warm voice and Keep me equally loud, and each time a short explanation appears" width="49%">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/images/tour-light.gif">
+    <img src="docs/images/tour-dark.gif" alt="The tour goes through seven cards, from the two circles to Adjust sound, Settings and the small window" width="49%">
+  </picture>
+</p>
 
 ## Why Muted
 
@@ -137,6 +156,7 @@ one.
 - **Profiles** that can switch by themselves while a game or call app runs.
 - **Clean what you hear**: the same cleaning on other people's audio.
 - **Voice tests and before/after recordings**, kept in memory until you save them.
+- **A small window** that stays on top of everything else, with a mute button.
 - **An in-game indicator**, tray controls, a setup check and automatic updates.
 
 The full tour, with where to find each setting, is in

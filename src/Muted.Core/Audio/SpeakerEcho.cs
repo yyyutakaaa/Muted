@@ -23,13 +23,4 @@ public static class SpeakerEcho
         name is not null && HeadphoneNames.Any(word => name.Contains(word, StringComparison.OrdinalIgnoreCase));
 
     public static bool IsNeeded(AudioDeviceInfo? speakers) => speakers is { IsHeadphones: false };
-
-    /// <summary>The line under the echo switch.</summary>
-    public static string Hint(AudioDeviceInfo? speakers, bool enabled) => speakers switch
-    {
-        null => "There are no speakers to listen to.",
-        { IsHeadphones: true } => "Not needed: you listen on headphones, and your microphone does not hear those.",
-        _ when enabled => $"Takes the sound of {speakers.Name} out of your microphone.",
-        _ => "Turn this on when you hear others through speakers, so they do not hear themselves."
-    };
 }

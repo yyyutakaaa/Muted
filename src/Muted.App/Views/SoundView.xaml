@@ -5,67 +5,72 @@
              xmlns:models="clr-namespace:Muted.App.ViewModels">
     <!-- The steps your voice goes through, in the order it goes through them. -->
     <StackPanel>
-        <TextBlock Text="Echo" Style="{StaticResource SectionStyle}" />
-        <controls:SettingRow Margin="0,8,0,0" Title="Take my speakers out of my microphone" Description="{Binding EchoHint}">
-            <CheckBox IsChecked="{Binding EchoCancellationEnabled}" AutomationProperties.Name="Take my speakers out of my microphone" />
+        <controls:SettingRow x:Name="EchoSwitch" Margin="0" Title="Remove echo" Description="Takes the sound of your speakers out of your microphone. With headphones you can leave it off.">
+            <CheckBox IsChecked="{Binding EchoCancellationEnabled}" AutomationProperties.Name="Remove echo" />
+            <controls:SettingRow.More>
+                <DockPanel Margin="0,0,0,16" Visibility="{Binding EchoCancellationEnabled, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="Speakers" Style="{StaticResource MoreLabelStyle}" />
+                    <ComboBox ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding SelectedEchoReference}" DisplayMemberPath="DisplayName" AutomationProperties.Name="Speakers to take out of the microphone" />
+                </DockPanel>
+            </controls:SettingRow.More>
         </controls:SettingRow>
-        <controls:SettingRow Title="Speakers" Stacked="True" Visibility="{Binding EchoCancellationEnabled, Converter={StaticResource BoolToVisibility}}">
-            <ComboBox ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding SelectedEchoReference}" DisplayMemberPath="DisplayName" AutomationProperties.Name="Speakers to take out of the microphone" />
-        </controls:SettingRow>
-
-        <Rectangle Style="{StaticResource LineStyle}" />
-        <TextBlock Text="Noise" Style="{StaticResource SectionStyle}" />
-        <controls:SettingRow Margin="0,8,0,0" Title="Remove noise" ValueText="{Binding NoiseRemovedText}" Description="{Binding ModeHint}">
+        <controls:SettingRow x:Name="NoiseSwitch" Title="Remove noise" Description="Takes out keyboards, fans and other noise around you." Status="{Binding NoiseRemovedText}">
             <CheckBox IsChecked="{Binding SuppressionEnabled}" AutomationProperties.Name="Remove noise" />
         </controls:SettingRow>
-        <controls:SettingRow Title="Only my voice" Description="{Binding OnlyMyVoiceStatusText}">
+        <controls:SettingRow x:Name="OnlyMyVoiceSwitch" Title="Only my voice" Description="Mutes other people in the room." Status="{Binding OnlyMyVoiceStatusText}" Warning="{Binding OnlyMyVoiceWarning}">
             <CheckBox IsChecked="{Binding OnlyMyVoice}" IsEnabled="{Binding HasVoiceProfile}" AutomationProperties.Name="Only my voice" />
         </controls:SettingRow>
 
-        <Rectangle Style="{StaticResource LineStyle}" />
-        <controls:SettingRow Margin="0" Title="Warm voice" Stacked="True" ValueText="{Binding WarmVoiceText}" Description="Fuller and closer, like a radio host. A little goes a long way.">
+        <controls:SettingRow x:Name="WarmVoice" Margin="0,36,0,0" Title="Warm voice" Description="Makes you sound fuller and closer, like on the radio." Wide="True" ValueText="{Binding WarmVoiceText}">
             <Slider Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" Value="{Binding WarmVoiceAmount}" AutomationProperties.Name="Warm voice" />
         </controls:SettingRow>
-
-        <Rectangle Style="{StaticResource LineStyle}" />
-        <TextBlock Text="Loudness" Style="{StaticResource SectionStyle}" />
-        <DockPanel Margin="0,8,0,0" Height="32">
-            <TextBlock DockPanel.Dock="Right" Width="48" TextAlignment="Right" Text="{Binding LoudnessWord}" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" />
-            <controls:LoudnessBar LevelDb="{Binding SentLevelDb}" GoalDb="{Binding LoudnessGoalDb}" VerticalAlignment="Center" AutomationProperties.Name="How loud you are sent" />
-        </DockPanel>
-        <controls:SettingRow Margin="0,8,0,0" Title="Keep me equally loud" Description="Muted turns you up when you are quiet and down when you are loud, slowly and only while you talk.">
+        <controls:SettingRow Title="Loudness" Description="How loud you are for others. Aim for the purple part." Wide="True" ValueText="{Binding LoudnessWord}">
+            <controls:LoudnessBar LevelDb="{Binding SentLevelDb}" GoalDb="{Binding LoudnessGoalDb}" AutomationProperties.Name="How loud you are sent" />
+        </controls:SettingRow>
+        <controls:SettingRow x:Name="LoudnessSwitch" Title="Keep me equally loud" Description="Turns you up when you talk softly and down when you get loud.">
             <CheckBox IsChecked="{Binding AutoGainEnabled}" AutomationProperties.Name="Keep me equally loud" />
+            <controls:SettingRow.More>
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,16" Visibility="{Binding AutoGainEnabled, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="How loud" Style="{StaticResource MoreLabelStyle}" />
+                        <TextBlock Text="{Binding AutoGainTargetText}" Style="{StaticResource MoreValueStyle}" />
+                        <Slider Minimum="-24" Maximum="-12" SmallChange="1" LargeChange="2" Value="{Binding AutoGainTargetDb}" AutomationProperties.Name="How loud, in decibels" />
+                    </DockPanel>
+                    <DockPanel Margin="0,0,0,16" Visibility="{Binding AutoGainEnabled, Converter={StaticResource InverseBoolToVisibility}}">
+                        <TextBlock Text="Volume" Style="{StaticResource MoreLabelStyle}" />
+                        <TextBlock Text="{Binding VoiceLevelText}" Style="{StaticResource MoreValueStyle}" />
+                        <Slider Minimum="-12" Maximum="12" SmallChange="1" LargeChange="3" Value="{Binding VoiceLevelDb}" AutomationProperties.Name="Louder or quieter, in decibels" />
+                    </DockPanel>
+                </StackPanel>
+            </controls:SettingRow.More>
         </controls:SettingRow>
-        <controls:SettingRow Title="How loud" Stacked="True" ValueText="{Binding AutoGainTargetText}" Visibility="{Binding AutoGainEnabled, Converter={StaticResource BoolToVisibility}}">
-            <Slider Minimum="-24" Maximum="-12" SmallChange="1" LargeChange="2" Value="{Binding AutoGainTargetDb}" AutomationProperties.Name="How loud, in decibels" />
-        </controls:SettingRow>
-        <controls:SettingRow Title="Louder or quieter" Stacked="True" ValueText="{Binding VoiceLevelText}" Visibility="{Binding AutoGainEnabled, Converter={StaticResource InverseBoolToVisibility}}">
-            <Slider Minimum="-12" Maximum="12" SmallChange="1" LargeChange="3" Value="{Binding VoiceLevelDb}" AutomationProperties.Name="Louder or quieter, in decibels" />
-        </controls:SettingRow>
-
-        <Rectangle Style="{StaticResource LineStyle}" />
-        <controls:SettingRow Margin="0" Title="Shout guard" Description="Cuts your microphone the moment you shout, so nobody gets an earful.">
+        <controls:SettingRow x:Name="ShoutGuard" Title="Shout guard" Description="Cuts your microphone when you shout.">
             <CheckBox IsChecked="{Binding ShoutGuardEnabled}" AutomationProperties.Name="Shout guard" />
         </controls:SettingRow>
 
-        <Rectangle Style="{StaticResource LineStyle}" />
-        <controls:SettingRow Margin="0" Title="Hear yourself" Description="Plays what you send on your own headphones.">
+        <controls:SettingRow x:Name="HearYourself" Margin="0,36,0,0" Title="Hear yourself" Description="Plays your own voice in your headphones, the way others hear it.">
             <CheckBox IsChecked="{Binding MonitorEnabled}" AutomationProperties.Name="Hear yourself" />
+            <controls:SettingRow.More>
+                <StackPanel Visibility="{Binding MonitorEnabled, Converter={StaticResource BoolToVisibility}}">
+                    <DockPanel Margin="0,0,0,16">
+                        <TextBlock Text="Headphones" Style="{StaticResource MoreLabelStyle}" />
+                        <ComboBox ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding SelectedMonitor}" DisplayMemberPath="DisplayName" AutomationProperties.Name="Headphones to hear yourself on" />
+                    </DockPanel>
+                    <DockPanel Margin="0,0,0,16">
+                        <TextBlock Text="Volume" Style="{StaticResource MoreLabelStyle}" />
+                        <TextBlock Text="{Binding MonitorVolumeText}" Style="{StaticResource MoreValueStyle}" />
+                        <Slider Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" Value="{Binding MonitorVolume}" AutomationProperties.Name="Hear yourself volume" />
+                    </DockPanel>
+                    <TextBlock Text="On speakers your microphone picks this up again. Use headphones, or turn Remove echo on." Style="{StaticResource WarningTextStyle}" Margin="0,0,0,16" Visibility="{Binding MonitorFeedbackWarning, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+            </controls:SettingRow.More>
         </controls:SettingRow>
-        <StackPanel Visibility="{Binding MonitorEnabled, Converter={StaticResource BoolToVisibility}}">
-            <controls:SettingRow Title="Headphones" Stacked="True">
-                <ComboBox ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding SelectedMonitor}" DisplayMemberPath="DisplayName" AutomationProperties.Name="Headphones to hear yourself on" />
-            </controls:SettingRow>
-            <controls:SettingRow Title="Volume" Stacked="True" ValueText="{Binding MonitorVolumeText}">
-                <Slider Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" Value="{Binding MonitorVolume}" AutomationProperties.Name="Hear yourself volume" />
-            </controls:SettingRow>
-            <TextBlock Text="On speakers your microphone picks this up again. Use headphones, or turn Echo on." Style="{StaticResource WarningTextStyle}" Margin="0,8,0,0" Visibility="{Binding MonitorFeedbackWarning, Converter={StaticResource BoolToVisibility}}" />
-        </StackPanel>
 
-        <Rectangle Height="1" Margin="0,16,0,0" Fill="{DynamicResource LineBrush}" />
-        <Button Content="Tune to my voice" Tag="Read a few lines aloud and Muted sets the levels for you" Style="{StaticResource OpenRowStyle}" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.Tuning}" />
-        <Button Content="Voice test" Tag="Record yourself and hear what others hear" Style="{StaticResource OpenRowStyle}" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.VoiceTest}" />
-        <Button Content="Clean what you hear" Tag="Takes the noise out of other people's microphones" Style="{StaticResource OpenRowStyle}" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.Listening}" />
-        <Button Content="Expert" Tag="Every separate setting, for when you know what you are after" Style="{StaticResource OpenRowStyle}" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.Expert}" />
+        <UniformGrid Columns="2" Margin="-6,30,-6,-6">
+            <Button x:Name="TuningRow" Content="Tune to my voice" controls:HoverHelp.Text="Read a few lines out loud and Muted sets the sound for you." Tag="M4,12 H6 M9,7 V17 M14,4 V20 M19,9 V15" Style="{StaticResource OpenTileStyle}" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.Tuning}" />
+            <Button Content="Voice test" controls:HoverHelp.Text="Record yourself and hear how you sound to others." Tag="M12,3 A9,9 0 1 1 11.99,3 Z M12,8.5 A3.5,3.5 0 1 1 11.99,8.5 Z" Style="{StaticResource OpenTileStyle}" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.VoiceTest}" />
+            <Button Content="Clean what you hear" controls:HoverHelp.Text="Takes the noise out of other people's microphones." Tag="M4,15 V13 A8,8 0 0 1 20,13 V15 M5,14 H5.5 A2,2 0 0 1 7.5,16 V18 A2,2 0 0 1 5.5,20 H5 A2,2 0 0 1 3,18 V16 A2,2 0 0 1 5,14 Z M18.5,14 H19 A2,2 0 0 1 21,16 V18 A2,2 0 0 1 19,20 H18.5 A2,2 0 0 1 16.5,18 V16 A2,2 0 0 1 18.5,14 Z" Style="{StaticResource OpenTileStyle}" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.Listening}" />
+            <Button x:Name="ExpertRow" Content="Expert" controls:HoverHelp.Text="Every setting on its own, for fine tuning." Tag="M4,7 H13 M19,7 H20 M4,17 H5 M11,17 H20 M16,4 A3,3 0 1 1 15.99,4 Z M8,14 A3,3 0 1 1 7.99,14 Z" Style="{StaticResource OpenTileStyle}" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.Expert}" />
+        </UniformGrid>
     </StackPanel>
 </UserControl>

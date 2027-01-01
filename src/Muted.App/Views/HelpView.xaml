@@ -4,17 +4,20 @@
              xmlns:controls="clr-namespace:Muted.App.Controls"
              xmlns:models="clr-namespace:Muted.App.ViewModels">
     <StackPanel>
-        <TextBlock Text="{Binding DiagnosticStatus}" Style="{StaticResource BodyStyle}" AutomationProperties.LiveSetting="Polite" />
-        <TextBlock Text="Talk normally while the check listens. Muted may start for a moment and stops again." Style="{StaticResource CaptionStyle}" Margin="0,2,0,0" />
-        <WrapPanel Margin="0,12,0,0">
-            <Button Content="Check my setup" Command="{Binding RunDiagnosticsCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,8" />
-            <Button Content="Copy report" Command="{Binding CopyDiagnosticsCommand}" Style="{StaticResource ButtonStyle}" Margin="0,0,8,8" ToolTip="The results as text, for a bug report" />
-            <Button Content="Report a problem" Command="{Binding ReportProblemCommand}" Style="{StaticResource ButtonStyle}" Margin="0,0,0,8" ToolTip="Opens GitHub in your browser with the results filled in. Nothing is sent until you do." />
-        </WrapPanel>
+        <Border Style="{StaticResource TileStyle}" Margin="0" Padding="20,16,20,8" controls:HoverHelp.Text="Talk normally while the check listens. Muted may start for a moment and stops again.">
+            <StackPanel>
+                <TextBlock Text="{Binding DiagnosticStatus}" Style="{StaticResource BodyStyle}" Margin="0,0,0,12" Visibility="{Binding DiagnosticStatus, Converter={StaticResource TextToVisibility}}" AutomationProperties.LiveSetting="Polite" />
+                <WrapPanel>
+                    <Button Content="Check my setup" Command="{Binding RunDiagnosticsCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,8" />
+                    <Button Content="Copy report" Command="{Binding CopyDiagnosticsCommand}" Style="{StaticResource ButtonStyle}" Margin="0,0,8,8" ToolTip="The results as text, for a bug report" />
+                    <Button Content="Report a problem" Command="{Binding ReportProblemCommand}" Style="{StaticResource ButtonStyle}" Margin="0,0,0,8" ToolTip="Opens GitHub in your browser with the results filled in. Nothing is sent until you do." />
+                </WrapPanel>
+            </StackPanel>
+        </Border>
         <ItemsControl ItemsSource="{Binding DiagnosticChecks}" Focusable="False">
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                    <Border Padding="0,12" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
+                    <Border Style="{StaticResource TileStyle}">
                         <DockPanel>
                             <!-- A word as well as a colour, so the result reads without colour. -->
                             <TextBlock DockPanel.Dock="Left" Width="72" Margin="0,0,16,0">
@@ -48,21 +51,19 @@
             </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <TextBlock Text="Right now" Style="{StaticResource SectionStyle}" Margin="0,24,0,0" />
-        <controls:SettingRow Margin="0,8,0,0" Title="Buffer and load" ValueText="{Binding HealthText}" />
-        <controls:SettingRow Margin="0,8,0,0" Title="Dropouts" ValueText="{Binding DropoutText}" />
-        <TextBlock Text="{Binding HealthWarning}" Style="{StaticResource WarningTextStyle}" Margin="0,8,0,0" Visibility="{Binding HealthWarning, Converter={StaticResource TextToVisibility}}" AutomationProperties.LiveSetting="Polite" />
+        <controls:SettingRow Margin="0,36,0,0" Title="Buffer and load" Description="How much sound Muted keeps ready, and how busy it keeps your PC." ValueText="{Binding HealthText}" Warning="{Binding HealthWarning}" />
+        <controls:SettingRow Title="Dropouts" Description="Moments where your voice was gone because the PC was too slow." ValueText="{Binding DropoutText}" />
+        <controls:SettingRow Title="Statistics" Description="How long you used Muted, and what it did.">
+            <Button Content="Reset" Command="{Binding ResetLifetimeCommand}" Style="{StaticResource ButtonStyle}" AutomationProperties.Name="Reset the statistics" />
+            <controls:SettingRow.More>
+                <StackPanel Margin="0,0,0,16">
+                    <TextBlock Text="{Binding SessionText}" Style="{StaticResource CaptionStyle}" />
+                    <TextBlock Text="{Binding LifetimeText}" Style="{StaticResource CaptionStyle}" Margin="0,4,0,0" />
+                </StackPanel>
+            </controls:SettingRow.More>
+        </controls:SettingRow>
 
-        <Rectangle Style="{StaticResource LineStyle}" />
-        <TextBlock Text="Statistics" Style="{StaticResource SectionStyle}" />
-        <TextBlock Text="{Binding SessionText}" Style="{StaticResource SecondStyle}" Margin="0,8,0,0" />
-        <DockPanel Margin="0,8,0,0">
-            <Button DockPanel.Dock="Right" Content="Reset" Command="{Binding ResetLifetimeCommand}" Style="{StaticResource ButtonStyle}" VerticalAlignment="Top" Margin="16,0,0,0" AutomationProperties.Name="Reset the statistics" />
-            <TextBlock Text="{Binding LifetimeText}" Style="{StaticResource SecondStyle}" />
-        </DockPanel>
-
-        <Rectangle Style="{StaticResource LineStyle}" />
-        <controls:SettingRow Margin="0" Title="Settings and log files">
+        <controls:SettingRow Margin="0,36,0,0" Title="Settings and log files" Description="Opens the folder where Muted keeps them.">
             <Button Content="Open folder" Command="{Binding OpenLogFolderCommand}" Style="{StaticResource ButtonStyle}" />
         </controls:SettingRow>
         <controls:SettingRow Title="Start over" Description="Puts every setting, profile and shortcut back to how it came.">

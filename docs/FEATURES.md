@@ -35,6 +35,10 @@ physical microphone
 
 The arrow at the top, or Esc, goes back to where you came from.
 
+After an update that brings a new tour, Muted offers a short one of what you use most. The
+question mark in the title bar starts it again, or explains the page you choose. The square next to the
+cross opens the small window.
+
 ## Game, Everyday and Meeting
 
 You choose a mode on Home. It decides which AI model cleans your microphone.
@@ -194,8 +198,7 @@ Commands only reach a copy run by the same Windows user.
 ## Speakers instead of a headset
 
 Noise removal has no idea what your speakers play, so on its own it cannot stop the
-other side from hearing themselves. **Adjust sound → Take my speakers out of my
-microphone** can.
+other side from hearing themselves. **Adjust sound → Remove echo** can.
 
 Switch it on and choose the speakers you listen to. Muted takes a loopback of that
 device and learns, in about a second of sound, how it travels through the room into your

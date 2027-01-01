@@ -181,11 +181,15 @@ with precomputed twiddles and no allocation per call.
   colours for light, dark or a Windows contrast theme. Blue is the microphone, orange is
   what goes out, and purple is Muted.
 - `CirclesMotion` in `Muted.Core` decides how the two circles on Home move, and `VoiceWave`
-  turns the level of a sound into the height of a wave. `VoiceCircles` only draws them, at
-  thirty frames a second while there is sound.
+  turns the level of a sound into the height of a wave. `VoiceCircles` only draws them, in
+  step with the screen, and not at all while it is quiet or the window is hidden.
 - Titles are Montserrat, everything else is Inter; both are inside the app.
 - `AppPage` lists the pages with their titles and where Back goes. `MainWindow` shows one
-  page at a time under a title bar that Windows draws.
+  page at a time. It draws its own title bar, because Windows has no room there for the
+  question mark and the small window. The window has one size.
+- `TourTopic` holds the texts of the tour and the names of what each card points at, and
+  `TourViewModel` keeps track of where you are. `TourView` lights that part up and puts the
+  card next to it. Raise `TourViewModel.Edition` to offer the tour to everyone again.
 - `CableListeners` reads which programs have a recording session open on the cable, on a
   background thread, every two seconds while the window is visible.
 

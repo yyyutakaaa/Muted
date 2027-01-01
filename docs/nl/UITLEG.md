@@ -29,6 +29,8 @@ Settings gaat over de app zelf: je apparaten, je call-app, sneltoetsen, profiele
 
 Met het pijltje bovenaan of met Esc ga je terug.
 
+Na een update met een nieuwe rondleiding vraagt Muted of je die wilt zien. Je kan ze altijd overslaan. Met het vraagteken bovenaan start je ze opnieuw of krijg je uitleg over één pagina. Het vierkantje naast het kruisje opent het kleine venster.
+
 ## Game, Everyday en Meeting
 
 - Game is de lichte stand. Je game houdt de processor.
@@ -55,7 +57,7 @@ Zet je Only my voice aan, dan wordt je microfoon stiller als iemand anders praat
 
 ## Praten zonder headset
 
-Zet bij Adjust sound de schakelaar Take my speakers out of my microphone aan en kies je speakers. De ander hoort zichzelf dan niet terug.
+Zet bij Adjust sound de schakelaar Remove echo aan en kies je speakers. De ander hoort zichzelf dan niet terug.
 
 ## Bediening
 
