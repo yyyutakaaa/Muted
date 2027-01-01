@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const out = join(here, 'out');
-const site = 'https://yyyutakaaa.github.io/Muted/';
+const site = 'https://muted.mehdioul.dev/';
 const repo = 'https://github.com/yyyutakaaa/Muted';
 const changelog = readFileSync(join(here, '..', 'CHANGELOG.md'), 'utf8').replaceAll('\r', '');
 
