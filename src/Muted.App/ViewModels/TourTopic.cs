@@ -34,7 +34,7 @@ internal sealed record TourTopic(string Title, AppPage Page, params TourStep[] S
         new(AppPage.Expert.Title(), AppPage.Expert,
             new TourStep("Expert", "Every separate setting is here. Most people never need this page. If you do change something, record a test after it.")),
         new(AppPage.Settings.Title(), AppPage.Settings,
-            new TourStep("Settings", "Your devices, shortcuts, profiles and updates are here, and the rest of the app.")),
+            new TourStep("Settings", "Your devices, shortcuts, profiles and updates are here, and the rest of the app. Hold your mouse still on something to read what it does.")),
         new(AppPage.Devices.Title(), AppPage.Devices,
             new TourStep("Devices", "Choose the microphone you talk into and the virtual cable your voice goes out on. Muted plays your voice tests on the headphones you pick here.")),
         new(AppPage.CallApp.Title(), AppPage.CallApp,
