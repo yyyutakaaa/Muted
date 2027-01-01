@@ -1,6 +1,6 @@
 // Puts the website together: node website/build.mjs, and the result is in website/out.
 // Every file in pages/ is the text of one page. The layout, the menus and the little
-// pictures of settings are made here. Versions come from CHANGELOG.md.
+// pictures of settings are made here. Versions come from CHANGELOG.md, the virus scan from README.md.
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,6 +10,7 @@ const out = join(here, 'out');
 const site = 'https://muted.mehdioul.dev/';
 const repo = 'https://github.com/yyyutakaaa/Muted';
 const changelog = readFileSync(join(here, '..', 'CHANGELOG.md'), 'utf8').replaceAll('\r', '');
+const readme = readFileSync(join(here, '..', 'README.md'), 'utf8').replaceAll('\r', '');
 
 // ---------------------------------------------------------------- versions
 
@@ -23,6 +24,8 @@ const stable = versions.find((entry) => !entry.beta);
 const beta = versions[0].beta ? versions[0] : null;
 const installer = (entry) => `${repo}/releases/download/v${entry.version}/Muted-Setup-${entry.core}.exe`;
 const release = (entry) => `${repo}/releases/tag/v${entry.version}`;
+// The README names the version that was scanned. Without a scan of this one, the page says nothing.
+const scan = readme.match(/VirusTotal found nothing in the (\S+) installer: (\d+ of \d+ scanners) flagged it on\s+([^.]+)\. \[See the scan\]\((\S+?)\)/);
 // The tutorials show the window that came with the betas of 0.12 and 1.0.
 const tutorialsNeedBeta = Number(stable.core.split('.')[0]) === 0 && Number(stable.core.split('.')[1]) < 12;
 const day = (date) => new Date(date + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -77,6 +80,7 @@ const pieces = {
   }).join('')}</ul>`).join('\n'),
   'download-main': () => `<a class="pill main" href="${installer(stable)}">Download for Windows</a>`,
   'download-stable': () => `<p><a class="pill main" href="${installer(stable)}">Download Muted ${stable.version}</a></p><p class="second">From ${day(stable.date)}. <a href="${release(stable)}">All files and the checksum</a></p>`,
+  'virus-scan': () => scan?.[1] !== stable.version ? '' : `<p>VirusTotal found nothing in the ${scan[1]} installer: ${scan[2]} flagged it on ${scan[3]}. <a href="${scan[4]}">See the scan</a>.</p>`,
   'download-beta': () => !beta ? '' : `<h2 id="beta">Beta</h2>
 <p>The beta gets new things first, and now and then a new bug.${tutorialsNeedBeta ? ' It has the window with the two circles that you see on this website. The normal version still looks different.' : ''}</p>
 <p><a class="pill" href="${installer(beta)}">Download ${beta.version}</a></p>

@@ -100,6 +100,9 @@ a project with more users than Muted has today; it is planned. Until then:
    The hash must be the same as the one in the `.sha256` file.
 2. In the blue window, choose **More info**, then **Run anyway**.
 
+VirusTotal found nothing in the 1.0.0 installer: 0 of 65 scanners flagged it on
+1 January 2027. [See the scan](https://www.virustotal.com/gui/file/f0c38f88dc5cf852bc89151b9ab879c59ada8cd26efff4d673954a372a2a26b9).
+
 The installer and the app are built from this repository by GitHub Actions; the
 [release workflow](.github/workflows/release.yml) shows every step.
 
