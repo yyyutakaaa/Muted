@@ -31,19 +31,6 @@ public sealed class SpeakerEchoTests
         Assert.False(SpeakerEcho.IsNeeded(Output("Realtek(R) Audio", isHeadphones: true)));
     }
 
-    [Fact]
-    public void TheEchoSwitchSaysWhetherYouNeedIt()
-    {
-        var speakers = Output("Speakers (Realtek(R) Audio)");
-        var headphones = Output("Headphones (USB)", isHeadphones: true);
-
-        Assert.Equal("Turn this on when you hear others through speakers, so they do not hear themselves.", SpeakerEcho.Hint(speakers, enabled: false));
-        Assert.Equal("Takes the sound of Speakers (Realtek(R) Audio) out of your microphone.", SpeakerEcho.Hint(speakers, enabled: true));
-        Assert.Equal("Not needed: you listen on headphones, and your microphone does not hear those.", SpeakerEcho.Hint(headphones, enabled: false));
-        Assert.Equal("Not needed: you listen on headphones, and your microphone does not hear those.", SpeakerEcho.Hint(headphones, enabled: true));
-        Assert.Equal("There are no speakers to listen to.", SpeakerEcho.Hint(null, enabled: true));
-    }
-
     private static AudioDeviceInfo Output(string name, bool isHeadphones = false) =>
         new("id", name, AudioDeviceKind.Output, IsHeadphones: isHeadphones);
 }

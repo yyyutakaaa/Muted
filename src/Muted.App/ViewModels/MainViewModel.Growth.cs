@@ -32,7 +32,7 @@ internal sealed partial class MainViewModel
     private string? _autoProfileActiveRule;
     private string? _profileBeforeAutoSwitch;
     private bool _autoProfileScanning;
-    private string _autoProfileStatus = "Add a program and the profile it should switch to.";
+    private string _autoProfileStatus = string.Empty;
     private LifetimeStatistics _lifetime = new();
     private SessionStatistics _lifetimeCounted;
     private bool _lifetimeNewSession;
@@ -42,7 +42,7 @@ internal sealed partial class MainViewModel
     private AudioDeviceInfo? _listeningInput;
     private AudioDeviceInfo? _listeningOutput;
     private double _listeningStrength = 1;
-    private string _listeningStatus = "Off.";
+    private string _listeningWarning = string.Empty;
     private bool _listeningBusy;
     private string _newRuleProcessName = string.Empty;
     private AudioProfile? _newRuleProfile;
@@ -251,7 +251,7 @@ internal sealed partial class MainViewModel
                 _autoProfileTimer.Stop();
                 _autoProfileActiveRule = null;
                 _profileBeforeAutoSwitch = null;
-                AutoProfileStatus = "Off.";
+                AutoProfileStatus = string.Empty;
             }
 
             QueueSave();
@@ -593,12 +593,13 @@ internal sealed partial class MainViewModel
         }
     }
 
-    public string ListeningStrengthText => $"{ListeningStrength * 100:0}% cleaned";
+    public string ListeningStrengthText => $"{ListeningStrength * 100:0}%";
 
-    public string ListeningStatus
+    /// <summary>What is still missing, or what went wrong. Empty while it works.</summary>
+    public string ListeningWarning
     {
-        get => _listeningStatus;
-        private set => SetProperty(ref _listeningStatus, value);
+        get => _listeningWarning;
+        private set => SetProperty(ref _listeningWarning, value);
     }
 
     private string _listeningReductionText = string.Empty;
@@ -648,7 +649,7 @@ internal sealed partial class MainViewModel
             if (!ListeningEnabled)
             {
                 await _listening.StopAsync();
-                ListeningStatus = "Off.";
+                ListeningWarning = string.Empty;
                 ListeningReductionText = string.Empty;
                 return;
             }
@@ -657,14 +658,14 @@ internal sealed partial class MainViewModel
             var output = ListeningOutput;
             if (input is null || output is null)
             {
-                ListeningStatus = "Pick where your call app plays into and where you listen.";
+                ListeningWarning = "Pick where your call app plays into and where you listen.";
                 return;
             }
 
             // Never play other people into your own microphone.
             if (output.Id == SelectedOutput?.Id || WasapiDeviceCatalog.IsLikelyVirtualCable(output.Name))
             {
-                ListeningStatus = "Play the cleaned sound on your headphones or speakers, not on a virtual cable.";
+                ListeningWarning = "Play the cleaned sound on your headphones or speakers, not on a virtual cable.";
                 await _listening.StopAsync();
                 return;
             }
@@ -674,12 +675,12 @@ internal sealed partial class MainViewModel
                 output.Id,
                 (float)ListeningStrength,
                 TargetLatencyMilliseconds));
-            ListeningStatus = $"Cleaning {input.Name} into {output.Name}.";
+            ListeningWarning = string.Empty;
         }
         catch (Exception exception)
         {
             _log.Write(exception, "Start listening");
-            ListeningStatus = "Could not start: " + FriendlyAudioError(exception);
+            ListeningWarning = "Could not start: " + FriendlyAudioError(exception);
         }
     }
 
@@ -687,7 +688,7 @@ internal sealed partial class MainViewModel
         _uiContext.Post(_ =>
         {
             _log.Write(exception, "Listening pipeline");
-            ListeningStatus = "Stopped: " + FriendlyAudioError(exception);
+            ListeningWarning = "Stopped: " + FriendlyAudioError(exception);
             ListeningReductionText = string.Empty;
         }, null);
 

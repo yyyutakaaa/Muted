@@ -4,13 +4,17 @@
              xmlns:controls="clr-namespace:Muted.App.Controls"
              xmlns:models="clr-namespace:Muted.App.ViewModels">
     <StackPanel>
-        <TextBlock x:Name="VersionText" Style="{StaticResource BodyStyle}" />
-        <TextBlock Margin="0,12,0,0" Style="{StaticResource SecondStyle}" Text="Muted sits between your microphone and your apps and takes the noise out of your voice, on your own PC. Your sound is never uploaded. It is only recorded when you start a test, tune Muted or teach it your voice, and only Save writes a test to a file." />
-        <Rectangle Style="{StaticResource LineStyle}" />
-        <controls:SettingRow Margin="0" Title="Support Muted" Description="Muted is free and stays free. A coffee helps to keep it going.">
+        <Border Style="{StaticResource TileStyle}" Margin="0">
+            <StackPanel>
+                <TextBlock x:Name="VersionText" Style="{StaticResource BodyStyle}" FontWeight="Medium" />
+                <TextBlock Margin="0,8,0,0" Style="{StaticResource SecondStyle}" Text="Muted sits between your microphone and your apps and takes the noise out of your voice, on your own PC. Your sound is never uploaded. It is only recorded when you start a test, tune Muted or teach it your voice, and only Save writes a test to a file." />
+            </StackPanel>
+        </Border>
+        <controls:SettingRow Title="Support Muted" Description="Muted is free and stays free. A coffee helps to keep it going.">
             <Button Content="Buy me a coffee" Style="{StaticResource ButtonStyle}" Click="SupportButton_OnClick" />
         </controls:SettingRow>
-        <Rectangle Style="{StaticResource LineStyle}" />
-        <TextBlock Style="{StaticResource CaptionStyle}" Text="Open source under the MIT License. Built with RNNoise (BSD-3-Clause), DPDFNet (Apache-2.0), NAudio and ONNX Runtime (MIT), and the fonts Inter and Montserrat (OFL). The downloads are VoxLock and WeSpeaker (Apache-2.0) and Whisper (MIT). The details are in LICENSE.txt and THIRD-PARTY-NOTICES.md, next to Muted." />
+        <Border Style="{StaticResource TileStyle}">
+            <TextBlock Style="{StaticResource CaptionStyle}" Text="Open source under the MIT License. Built with RNNoise (BSD-3-Clause), DPDFNet (Apache-2.0), NAudio and ONNX Runtime (MIT), and the fonts Inter and Montserrat (OFL). The downloads are VoxLock and WeSpeaker (Apache-2.0) and Whisper (MIT). The details are in LICENSE.txt and THIRD-PARTY-NOTICES.md, next to Muted." />
+        </Border>
     </StackPanel>
 </UserControl>

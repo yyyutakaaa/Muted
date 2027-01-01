@@ -4,8 +4,7 @@
              xmlns:controls="clr-namespace:Muted.App.Controls"
              xmlns:models="clr-namespace:Muted.App.ViewModels">
     <StackPanel>
-        <TextBlock Text="A profile is your devices and your sound under one name. Switching keeps the sound going, unless the profile uses other devices." Style="{StaticResource SecondStyle}" />
-        <controls:SettingRow Title="Profile" Stacked="True">
+        <controls:SettingRow Margin="0" Title="Profile" Description="Your devices and your sound, saved under one name." Wide="True">
             <DockPanel>
                 <Button x:Name="ProfileMenuButton" DockPanel.Dock="Right" Content="More" Style="{StaticResource ButtonStyle}" Margin="8,0,0,0" Click="ProfileMenuButton_OnClick" AutomationProperties.Name="More profile actions">
                     <Button.ContextMenu>
@@ -23,42 +22,42 @@
                 <ComboBox x:Name="ProfilePicker" ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" DisplayMemberPath="Name" SelectionChanged="ProfilePicker_OnSelectionChanged" AutomationProperties.Name="Profile" />
             </DockPanel>
         </controls:SettingRow>
-        <controls:SettingRow Title="Save what you have now as" Stacked="True">
+        <controls:SettingRow Title="Save as new profile" Description="Saves the way Muted is set right now." Wide="True">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Content="Save" Command="{Binding SaveProfileCommand}" Style="{StaticResource ButtonStyle}" Margin="8,0,0,0" />
                 <TextBox MaxLength="40" Text="{Binding NewProfileName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="New profile name" />
             </DockPanel>
         </controls:SettingRow>
 
-        <Rectangle Style="{StaticResource LineStyle}" />
-        <controls:SettingRow Margin="0" Title="Switch by itself" Description="Uses a profile while a program runs, and puts the old one back when it closes. The first match in the list wins.">
+        <controls:SettingRow Margin="0,36,0,0" Title="Switch by itself" Description="Uses a profile while a program is open, then goes back to the old one. The first match in the list wins." Status="{Binding AutoProfileStatus}">
             <CheckBox IsChecked="{Binding AutoProfileEnabled}" AutomationProperties.Name="Switch profiles by itself" />
+            <controls:SettingRow.More>
+                <StackPanel Visibility="{Binding AutoProfileEnabled, Converter={StaticResource BoolToVisibility}}">
+                    <ItemsControl ItemsSource="{Binding AutoProfileRules}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,0,0,12">
+                                    <Button DockPanel.Dock="Right" Content="Remove" Style="{StaticResource ButtonStyle}" Margin="16,0,0,0"
+                                            Command="{Binding DataContext.RemoveAutoProfileRuleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}" />
+                                    <TextBlock Text="{Binding Description}" Style="{StaticResource SecondStyle}" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Grid Margin="0,0,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox IsEditable="True" ItemsSource="{Binding RunningPrograms}" Text="{Binding NewRuleProcessName, UpdateSourceTrigger=PropertyChanged}" DropDownOpened="RunningPrograms_OnDropDownOpened" ToolTip="Type the program's name, like valorant or ms-teams, or pick one that is running." AutomationProperties.Name="Program" />
+                        <ComboBox Grid.Column="2" ItemsSource="{Binding Profiles}" SelectedItem="{Binding NewRuleProfile}" DisplayMemberPath="Name" ToolTip="The profile for that program" AutomationProperties.Name="Profile for that program" />
+                        <Button Grid.Column="3" Content="Add" Command="{Binding AddAutoProfileRuleCommand}" Style="{StaticResource ButtonStyle}" Margin="8,0,0,0" />
+                    </Grid>
+                </StackPanel>
+            </controls:SettingRow.More>
         </controls:SettingRow>
-        <ItemsControl ItemsSource="{Binding AutoProfileRules}" Margin="0,8,0,0" Focusable="False">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <Border Padding="0,8" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
-                        <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="Remove" Style="{StaticResource ButtonStyle}" Margin="16,0,0,0"
-                                    Command="{Binding DataContext.RemoveAutoProfileRuleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                    CommandParameter="{Binding}" />
-                            <TextBlock Text="{Binding Description}" Style="{StaticResource BodyStyle}" VerticalAlignment="Center" />
-                        </DockPanel>
-                    </Border>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <Grid Margin="0,12,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="8" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <ComboBox IsEditable="True" ItemsSource="{Binding RunningPrograms}" Text="{Binding NewRuleProcessName, UpdateSourceTrigger=PropertyChanged}" DropDownOpened="RunningPrograms_OnDropDownOpened" ToolTip="Type the program's name, like valorant or ms-teams, or pick one that is running." AutomationProperties.Name="Program" />
-            <ComboBox Grid.Column="2" ItemsSource="{Binding Profiles}" SelectedItem="{Binding NewRuleProfile}" DisplayMemberPath="Name" AutomationProperties.Name="Profile for that program" />
-            <Button Grid.Column="3" Content="Add" Command="{Binding AddAutoProfileRuleCommand}" Style="{StaticResource ButtonStyle}" Margin="8,0,0,0" />
-        </Grid>
-        <TextBlock Text="{Binding AutoProfileStatus}" Style="{StaticResource CaptionStyle}" Margin="0,8,0,0" AutomationProperties.LiveSetting="Polite" />
     </StackPanel>
 </UserControl>

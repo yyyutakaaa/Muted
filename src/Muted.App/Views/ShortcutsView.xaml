@@ -3,30 +3,20 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:Muted.App.Controls"
              xmlns:models="clr-namespace:Muted.App.ViewModels">
-    <StackPanel>
-        <TextBlock Text="They work anywhere in Windows, also in a full-screen game, and the key still reaches the app you are using." Style="{StaticResource SecondStyle}" />
-        <ItemsControl ItemsSource="{Binding Hotkeys}" Margin="0,8,0,0" Focusable="False">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate>
-                    <Border Padding="0,12" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
-                        <DockPanel>
-                            <CheckBox DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center" IsChecked="{Binding Enabled}" IsEnabled="{Binding IsAssigned}" AutomationProperties.Name="{Binding Title}" />
-                            <controls:HotkeyBox DockPanel.Dock="Right"
-                                                VerticalAlignment="Center"
-                                                Margin="16,0,0,0"
-                                                Style="{StaticResource HotkeyBoxStyle}"
-                                                VirtualKey="{Binding VirtualKey, Mode=TwoWay}"
-                                                Modifiers="{Binding Modifiers, Mode=TwoWay}"
-                                                ToolTip="Click, then press the keys. Escape cancels, Backspace clears."
-                                                AutomationProperties.Name="{Binding Title}" />
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Title}" Style="{StaticResource BodyStyle}" />
-                                <TextBlock Text="{Binding Hint}" Style="{StaticResource CaptionStyle}" />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-    </StackPanel>
+    <ItemsControl ItemsSource="{Binding Hotkeys}" Margin="0,-12,0,0" Focusable="False">
+        <ItemsControl.ItemTemplate>
+            <DataTemplate>
+                <controls:SettingRow Title="{Binding Title}" Description="{Binding Hint}">
+                    <StackPanel Orientation="Horizontal">
+                        <controls:HotkeyBox Style="{StaticResource HotkeyBoxStyle}"
+                                            VirtualKey="{Binding VirtualKey, Mode=TwoWay}"
+                                            Modifiers="{Binding Modifiers, Mode=TwoWay}"
+                                            ToolTip="Click, then press the keys. Escape cancels, Backspace clears."
+                                            AutomationProperties.Name="{Binding Title}" />
+                        <CheckBox Margin="16,0,0,0" VerticalAlignment="Center" IsChecked="{Binding Enabled}" IsEnabled="{Binding IsAssigned}" AutomationProperties.Name="{Binding Title}" />
+                    </StackPanel>
+                </controls:SettingRow>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
 </UserControl>

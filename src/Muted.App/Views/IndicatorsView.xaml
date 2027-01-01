@@ -4,23 +4,27 @@
              xmlns:controls="clr-namespace:Muted.App.Controls"
              xmlns:models="clr-namespace:Muted.App.ViewModels">
     <StackPanel>
-        <controls:SettingRow Margin="0" Title="Show Live or Muted over games" Description="Clicks go through it. A game in exclusive full screen draws over it; borderless and windowed games do not.">
+        <controls:SettingRow Margin="0" Title="Show Live or Muted over games" Description="You can click through it. It does not show over games in exclusive full screen.">
             <CheckBox IsChecked="{Binding OverlayEnabled}" AutomationProperties.Name="Show Live or Muted over games" />
+            <controls:SettingRow.More>
+                <DockPanel Margin="0,0,0,16" Visibility="{Binding OverlayEnabled, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="Where" Style="{StaticResource MoreLabelStyle}" />
+                    <ComboBox ItemsSource="{Binding OverlayPositions}" SelectedItem="{Binding OverlayPosition}" AutomationProperties.Name="Where it shows" />
+                </DockPanel>
+            </controls:SettingRow.More>
         </controls:SettingRow>
-        <controls:SettingRow Title="Where" Visibility="{Binding OverlayEnabled, Converter={StaticResource BoolToVisibility}}">
-            <ComboBox MinWidth="160" ItemsSource="{Binding OverlayPositions}" SelectedItem="{Binding OverlayPosition}" AutomationProperties.Name="Where it shows" />
+
+        <controls:SettingRow Margin="0,36,0,0" Title="Light up the tray icon" Description="The icon next to the clock lights up while you talk.">
+            <CheckBox IsChecked="{Binding SpeakingTrayEnabled}" AutomationProperties.Name="Light up the tray icon" />
         </controls:SettingRow>
-        <controls:SettingRow Title="Light up the tray icon while I talk">
-            <CheckBox IsChecked="{Binding SpeakingTrayEnabled}" AutomationProperties.Name="Light up the tray icon while I talk" />
-        </controls:SettingRow>
-        <controls:SettingRow Title="Tell me when I talk while muted">
+        <controls:SettingRow Title="Tell me when I talk while muted" Description="Windows shows a message if you talk while you are muted.">
             <CheckBox IsChecked="{Binding MuteReminderEnabled}" AutomationProperties.Name="Tell me when I talk while muted" />
         </controls:SettingRow>
-        <controls:SettingRow Title="Click when push to talk opens and closes" Description="On your headphones.">
-            <CheckBox IsChecked="{Binding PushToTalkSoundsEnabled}" AutomationProperties.Name="Click when push to talk opens and closes" />
+        <controls:SettingRow Title="Push to talk clicks" Description="Plays a click in your headphones when push to talk opens and closes.">
+            <CheckBox IsChecked="{Binding PushToTalkSoundsEnabled}" AutomationProperties.Name="Push to talk clicks" />
         </controls:SettingRow>
-        <controls:SettingRow Title="Tell me when my PC cannot keep up">
-            <CheckBox IsChecked="{Binding HealthWarningsEnabled}" AutomationProperties.Name="Tell me when my PC cannot keep up" />
+        <controls:SettingRow Title="Tell me when my PC is too slow" Description="Shows a message when your voice starts to drop out.">
+            <CheckBox IsChecked="{Binding HealthWarningsEnabled}" AutomationProperties.Name="Tell me when my PC is too slow" />
         </controls:SettingRow>
     </StackPanel>
 </UserControl>

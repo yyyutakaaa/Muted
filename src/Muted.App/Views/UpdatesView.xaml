@@ -4,14 +4,17 @@
              xmlns:controls="clr-namespace:Muted.App.Controls"
              xmlns:models="clr-namespace:Muted.App.ViewModels">
     <StackPanel>
-        <controls:SettingRow Margin="0" Title="New versions" Description="{Binding UpdateStatusText}">
+        <controls:SettingRow Margin="0" Title="New versions" Description="Muted also looks for updates by itself.">
             <Button Content="Check now" Command="{Binding CheckForUpdatesCommand}" Style="{StaticResource ButtonStyle}" />
+            <controls:SettingRow.More>
+                <TextBlock Text="{Binding UpdateStatusText}" Style="{StaticResource CaptionStyle}" Margin="0,0,0,16" Visibility="{Binding UpdateStatusText, Converter={StaticResource TextToVisibility}}" AutomationProperties.LiveSetting="Polite" />
+            </controls:SettingRow.More>
         </controls:SettingRow>
-        <controls:SettingRow Title="Which versions" Description="Beta gets new things first, and now and then a new bug. An installed copy updates itself; the ZIP version does not." Stacked="True">
-            <Border Style="{StaticResource SegmentFrameStyle}" HorizontalAlignment="Left">
+        <controls:SettingRow Title="Which versions" Description="Beta gets new things first, and sometimes a new bug. The ZIP version does not update itself.">
+            <Border Style="{StaticResource SegmentFrameStyle}">
                 <StackPanel Orientation="Horizontal">
-                    <RadioButton GroupName="Channel" Content="Stable" Width="104" Style="{StaticResource SegmentStyle}" IsChecked="{Binding UpdateChannel, Converter={StaticResource EnumToBoolean}, ConverterParameter=Stable}" />
-                    <RadioButton GroupName="Channel" Content="Beta" Width="104" Style="{StaticResource SegmentStyle}" IsChecked="{Binding UpdateChannel, Converter={StaticResource EnumToBoolean}, ConverterParameter=Beta}" />
+                    <RadioButton GroupName="Channel" Content="Stable" Width="80" Style="{StaticResource SegmentStyle}" IsChecked="{Binding UpdateChannel, Converter={StaticResource EnumToBoolean}, ConverterParameter=Stable}" />
+                    <RadioButton GroupName="Channel" Content="Beta" Width="80" Style="{StaticResource SegmentStyle}" IsChecked="{Binding UpdateChannel, Converter={StaticResource EnumToBoolean}, ConverterParameter=Beta}" />
                 </StackPanel>
             </Border>
         </controls:SettingRow>

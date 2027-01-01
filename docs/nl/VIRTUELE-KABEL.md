@@ -28,7 +28,7 @@ Muted werkt op 48 kHz. Zet daarom beide kanten van de kabel in Windows op 48.000
 
 Zet eerst de ruisonderdrukking van je call-app uit. Twee filters na elkaar kunnen je stem laten pompen of vervormen.
 
-Hoort de andere kant zichzelf terug via je speakers, zet dan bij Adjust sound Take my speakers out of my microphone aan en kies je speakers.
+Hoort de andere kant zichzelf terug via je speakers, zet dan bij Adjust sound Remove echo aan en kies je speakers.
 
 ## Problemen oplossen
 

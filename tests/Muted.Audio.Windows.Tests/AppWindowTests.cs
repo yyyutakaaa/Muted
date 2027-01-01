@@ -168,6 +168,7 @@ public sealed class AppWindowTests
             SavePage(window, "voicetest-recorded");
             problemsFound.AddRange(FindProblems(window));
             VerifyProfileMenu(window, model);
+            VerifyExplanations(window, model);
             VerifyBack(window, model);
             VerifySmallWindows(model);
             Assert.True(problemsFound.Count == 0, string.Join(Environment.NewLine, problemsFound.Distinct()));
@@ -294,12 +295,43 @@ public sealed class AppWindowTests
                 yield return $"a {element.GetType().Name} without a name";
             }
 
+            if (element is SettingRow { Description.Length: 0 } row)
+            {
+                yield return $"\"{row.Title}\" has no explanation";
+            }
+
             if (element is Control && host.IsAncestorOf(element) &&
                 element.TranslatePoint(new Point(element.ActualWidth, 0), host).X > host.ActualWidth + 1)
             {
                 yield return $"a {element.GetType().Name} sticks out";
             }
         }
+    }
+
+    /// <summary>The pages are quiet: an explanation waits until the pointer is still for a moment.</summary>
+    private static void VerifyExplanations(MainWindow window, MainViewModel model)
+    {
+        model.SelectedPage = AppPage.Sound;
+        Pump();
+        var tile = (SettingRow)((SoundView)Host(window).Content).FindName("WarmVoice");
+        Assert.DoesNotContain(Descendants(tile).OfType<TextBlock>(), text => text.Text == tile.Description);
+
+        void Point() => tile.RaiseEvent(new System.Windows.Input.MouseEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0)
+        {
+            RoutedEvent = System.Windows.Input.Mouse.MouseMoveEvent
+        });
+
+        Point();
+        Pump();
+        Assert.Null(HoverHelp.Shown);
+        var until = DateTime.UtcNow + (2 * HoverHelp.Delay);
+        PumpUntil(() => HoverHelp.Shown is not null || DateTime.UtcNow > until);
+        Assert.Equal(tile.Description, HoverHelp.Shown);
+
+        // It does not stay behind on a page that is gone.
+        model.SelectedPage = AppPage.Settings;
+        Pump();
+        Assert.Null(HoverHelp.Shown);
     }
 
     private static void VerifyProfileMenu(MainWindow window, MainViewModel model)

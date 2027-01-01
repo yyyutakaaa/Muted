@@ -4,39 +4,41 @@
              xmlns:controls="clr-namespace:Muted.App.Controls"
              xmlns:models="clr-namespace:Muted.App.ViewModels">
     <StackPanel>
-        <TextBlock Text="Record a few seconds and listen to what others hear. A test stays in memory until you delete it or close Muted." Style="{StaticResource SecondStyle}" />
-        <WrapPanel Margin="0,16,0,0">
-            <Button Margin="0,0,8,8">
-                <Button.Style>
-                    <Style TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
-                        <Setter Property="Content" Value="Record a test" />
-                        <Setter Property="Command" Value="{Binding StartRecordingCommand}" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsRecording}" Value="True">
-                                <Setter Property="Content" Value="Stop recording" />
-                                <Setter Property="Command" Value="{Binding StopRecordingCommand}" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Button.Style>
-            </Button>
-            <Button Content="{Binding PlayPauseText}" Command="{Binding PlayPauseClipCommand}" Style="{StaticResource ButtonStyle}" Margin="0,0,16,8" />
-            <TextBlock Text="{Binding VoiceTestStateText}" Style="{StaticResource ReadingStyle}" VerticalAlignment="Center" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite" />
-        </WrapPanel>
-        <!-- Only once there is something to play. -->
-        <DockPanel Margin="0,8,0,0" Visibility="{Binding HasClip, Converter={StaticResource BoolToVisibility}}">
-            <TextBlock DockPanel.Dock="Right" Text="{Binding ClipTimeText}" Style="{StaticResource ReadingStyle}" VerticalAlignment="Center" Margin="16,0,0,0" />
-            <Slider Minimum="0" Maximum="{Binding ClipDuration}" Value="{Binding ClipPosition}" AutomationProperties.Name="Position in the test" />
-        </DockPanel>
-        <WrapPanel Margin="0,8,0,0" Visibility="{Binding HasClip, Converter={StaticResource BoolToVisibility}}">
-            <Button Content="From the start" Command="{Binding ReplayClipCommand}" Style="{StaticResource ButtonStyle}" Margin="0,0,8,8" />
-            <Button Content="Back 10 s" Command="{Binding RewindClipCommand}" Style="{StaticResource ButtonStyle}" Margin="0,0,8,8" />
-            <Button Content="Delete" Command="{Binding DeleteClipCommand}" Style="{StaticResource ButtonStyle}" Margin="0,0,8,8" />
-        </WrapPanel>
-        <TextBlock Text="{Binding FeatureStatus}" Style="{StaticResource CaptionStyle}" Margin="0,4,0,0" Visibility="{Binding FeatureStatus, Converter={StaticResource TextToVisibility}}" AutomationProperties.LiveSetting="Polite" />
+        <Border Style="{StaticResource TileStyle}" Margin="0" Padding="20,20,20,12" controls:HoverHelp.Text="Record a few seconds and hear what others hear. A test stays in memory until you delete it or close Muted.">
+            <StackPanel>
+                <WrapPanel>
+                    <Button Margin="0,0,8,8">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource PrimaryButtonStyle}">
+                                <Setter Property="Content" Value="Record a test" />
+                                <Setter Property="Command" Value="{Binding StartRecordingCommand}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsRecording}" Value="True">
+                                        <Setter Property="Content" Value="Stop recording" />
+                                        <Setter Property="Command" Value="{Binding StopRecordingCommand}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="{Binding PlayPauseText}" Command="{Binding PlayPauseClipCommand}" Style="{StaticResource ButtonStyle}" Margin="0,0,16,8" />
+                    <TextBlock Text="{Binding VoiceTestStateText}" Style="{StaticResource ReadingStyle}" VerticalAlignment="Center" Margin="0,0,0,8" AutomationProperties.LiveSetting="Polite" />
+                </WrapPanel>
+                <!-- Only once there is something to play. -->
+                <DockPanel Margin="0,8,0,0" Visibility="{Binding HasClip, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding ClipTimeText}" Style="{StaticResource ReadingStyle}" VerticalAlignment="Center" Margin="16,0,0,0" />
+                    <Slider Minimum="0" Maximum="{Binding ClipDuration}" Value="{Binding ClipPosition}" AutomationProperties.Name="Position in the test" />
+                </DockPanel>
+                <WrapPanel Margin="0,8,0,0" Visibility="{Binding HasClip, Converter={StaticResource BoolToVisibility}}">
+                    <Button Content="From the start" Command="{Binding ReplayClipCommand}" Style="{StaticResource ButtonStyle}" Margin="0,0,8,8" />
+                    <Button Content="Back 10 s" Command="{Binding RewindClipCommand}" Style="{StaticResource ButtonStyle}" Margin="0,0,8,8" />
+                    <Button Content="Delete" Command="{Binding DeleteClipCommand}" Style="{StaticResource ButtonStyle}" Margin="0,0,8,8" />
+                </WrapPanel>
+                <TextBlock Text="{Binding FeatureStatus}" Style="{StaticResource CaptionStyle}" Margin="0,4,0,0" Visibility="{Binding FeatureStatus, Converter={StaticResource TextToVisibility}}" AutomationProperties.LiveSetting="Polite" />
+            </StackPanel>
+        </Border>
 
-        <Rectangle Style="{StaticResource LineStyle}" />
-        <controls:SettingRow Margin="0" Title="Before and after in one file" Description="The same take without Muted, a short pause, then with Muted.">
+        <controls:SettingRow Margin="0,36,0,0" Title="Before and after in one file" Description="The same take without Muted, a short pause, then with Muted.">
             <Button Content="Save…" Command="{Binding SaveComparisonCommand}" Style="{StaticResource ButtonStyle}" AutomationProperties.Name="Save before and after" />
         </controls:SettingRow>
         <controls:SettingRow Title="File for a bug report" Description="The microphone and what was sent, next to each other in one WAV file.">

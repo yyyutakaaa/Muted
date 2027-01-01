@@ -4,24 +4,24 @@
              xmlns:controls="clr-namespace:Muted.App.Controls"
              xmlns:models="clr-namespace:Muted.App.ViewModels">
     <StackPanel>
-        <controls:SettingRow Margin="0" Title="Start with Windows">
+        <controls:SettingRow Margin="0" Title="Start with Windows" Description="Opens Muted when you sign in to Windows.">
             <CheckBox IsChecked="{Binding StartWithWindows}" AutomationProperties.Name="Start with Windows" />
         </controls:SettingRow>
-        <controls:SettingRow Title="Start without a window" Description="Muted only shows up in the tray, next to the clock.">
+        <controls:SettingRow Title="Start without a window" Description="Muted opens in the tray, next to the clock.">
             <CheckBox IsChecked="{Binding StartMinimized}" AutomationProperties.Name="Start without a window" />
         </controls:SettingRow>
         <controls:SettingRow Title="Start muted" Description="Nobody hears you until you unmute.">
             <CheckBox IsChecked="{Binding StartMuted}" AutomationProperties.Name="Start muted" />
         </controls:SettingRow>
-        <controls:SettingRow Title="Keep running when I close the window" Description="Muted goes on in the tray.">
-            <CheckBox IsChecked="{Binding MinimizeToTray}" AutomationProperties.Name="Keep running when I close the window" />
+
+        <controls:SettingRow Margin="0,36,0,0" Title="Keep running when I close it" Description="Muted keeps working in the tray after you close the window.">
+            <CheckBox IsChecked="{Binding MinimizeToTray}" AutomationProperties.Name="Keep running when I close it" />
         </controls:SettingRow>
-        <Rectangle Style="{StaticResource LineStyle}" />
-        <controls:SettingRow Margin="0" Title="Small window" Description="A panel that stays on top, with the sound you send and a mute button.">
+        <controls:SettingRow Title="Small window" Description="A small panel with a mute button that stays on top.">
             <CheckBox IsChecked="{Binding CompactMode}" AutomationProperties.Name="Small window" />
         </controls:SettingRow>
-        <Rectangle Style="{StaticResource LineStyle}" />
-        <controls:SettingRow Margin="0" Title="Quit Muted" Description="Stops cleaning your microphone. Also in the tray menu.">
+
+        <controls:SettingRow Margin="0,36,0,0" Title="Quit Muted" Description="Closes Muted completely. Your call app stops getting your voice.">
             <Button Content="Quit" Style="{StaticResource ButtonStyle}" Click="Quit_OnClick" AutomationProperties.Name="Quit Muted" />
         </controls:SettingRow>
     </StackPanel>

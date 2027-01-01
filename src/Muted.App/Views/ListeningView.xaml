@@ -4,19 +4,18 @@
              xmlns:controls="clr-namespace:Muted.App.Controls"
              xmlns:models="clr-namespace:Muted.App.ViewModels">
     <StackPanel>
-        <TextBlock Text="Takes the fans, keyboards and traffic out of what others say. It needs a second virtual cable: set your call app's output to it, and Muted plays the cleaned sound on your headphones." Style="{StaticResource SecondStyle}" />
-        <controls:SettingRow Title="Clean what you hear" Description="{Binding ListeningStatus}">
+        <controls:SettingRow Margin="0" Title="Clean what you hear" Description="Takes the noise out of other people's microphones. It needs a second virtual cable." Status="{Binding ListeningReductionText}" Warning="{Binding ListeningWarning}">
             <CheckBox IsChecked="{Binding ListeningEnabled}" AutomationProperties.Name="Clean what you hear" />
         </controls:SettingRow>
-        <controls:SettingRow Title="Listen to" Description="The recording side of that second cable" Stacked="True">
+
+        <controls:SettingRow Margin="0,36,0,0" Title="Listen to" Description="Pick the recording side of that second cable. In your call app, choose the same cable as the speaker." Wide="True">
             <ComboBox ItemsSource="{Binding InputDevices}" SelectedItem="{Binding ListeningInput}" DisplayMemberPath="DisplayName" AutomationProperties.Name="Device to clean" />
         </controls:SettingRow>
-        <controls:SettingRow Title="Play on" Description="Your headphones" Stacked="True">
+        <controls:SettingRow Title="Play on" Description="The headphones where you hear the cleaned sound." Wide="True">
             <ComboBox ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding ListeningOutput}" DisplayMemberPath="DisplayName" AutomationProperties.Name="Device to play the cleaned sound on" />
         </controls:SettingRow>
-        <controls:SettingRow Title="Strength" Stacked="True" ValueText="{Binding ListeningStrengthText}">
+        <controls:SettingRow Title="Strength" Description="How much noise goes out of what you hear." Wide="True" ValueText="{Binding ListeningStrengthText}">
             <Slider Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" Value="{Binding ListeningStrength}" AutomationProperties.Name="How much of what you hear is cleaned" />
         </controls:SettingRow>
-        <TextBlock Text="{Binding ListeningReductionText}" Style="{StaticResource CaptionStyle}" Margin="0,8,0,0" />
     </StackPanel>
 </UserControl>

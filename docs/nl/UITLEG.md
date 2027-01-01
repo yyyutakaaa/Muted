@@ -55,7 +55,7 @@ Zet je Only my voice aan, dan wordt je microfoon stiller als iemand anders praat
 
 ## Praten zonder headset
 
-Zet bij Adjust sound de schakelaar Take my speakers out of my microphone aan en kies je speakers. De ander hoort zichzelf dan niet terug.
+Zet bij Adjust sound de schakelaar Remove echo aan en kies je speakers. De ander hoort zichzelf dan niet terug.
 
 ## Bediening
 

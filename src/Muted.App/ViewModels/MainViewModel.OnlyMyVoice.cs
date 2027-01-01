@@ -60,6 +60,12 @@ internal sealed partial class MainViewModel
         private set => SetProperty(ref _onlyMyVoiceStatusText, value);
     }
 
+    /// <summary>Only filled when it is on and cannot work here.</summary>
+    public string OnlyMyVoiceWarning =>
+        OnlyMyVoice && HasVoiceProfile && IsRunning && _engine.OnlyMyVoiceStatus == SpeakerCheckStatus.Unavailable
+            ? OnlyMyVoiceStatusText
+            : string.Empty;
+
     private VoiceProfile? LearnedVoice
     {
         get => _voiceProfile;
@@ -131,5 +137,6 @@ internal sealed partial class MainViewModel
                                 ? "Listening. Talk and it checks that it is you."
                                 : "Letting your voice through."
                     };
+        OnPropertyChanged(nameof(OnlyMyVoiceWarning));
     }
 }
