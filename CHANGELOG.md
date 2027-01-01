@@ -11,6 +11,10 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+## [1.0.0-30101] - 2027-01-01
+
+Beta 3 of 1.0.0.
+
 ### Added
 
 - **Minimal mode, for a PC that can hardly keep up.** Switch it on at the bottom of Settings.
