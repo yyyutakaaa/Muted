@@ -22,7 +22,7 @@
                 </Button>
                 <TextBlock Text="{Binding HomeHeadline}" Style="{StaticResource SectionStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
             </DockPanel>
-            <controls:VoiceCircles Height="68" Margin="0,4,0,0" MicrophoneScope="{Binding MicrophoneScope}" SentScope="{Binding Scope}" RemovesNoise="{Binding SuppressionEnabled}" IsMuted="{Binding IsEffectivelyMuted}" IsActive="{Binding IsRunning}" />
+            <controls:VoiceCircles Height="68" Margin="0,4,0,0" MicrophoneScope="{Binding MicrophoneScope}" SentScope="{Binding Scope}" RemovesNoise="{Binding SuppressionEnabled}" IsMuted="{Binding IsEffectivelyMuted}" IsActive="{Binding IsRunning}" StandsStill="{Binding IsMinimal}" />
             <UniformGrid Rows="1" Margin="0,12,0,0">
                 <Button Content="{Binding MuteActionText}" Command="{Binding ToggleMuteCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,4,0" Padding="0" />
                 <Button Content="{Binding ProcessingActionText}" Command="{Binding ToggleCommand}" Style="{StaticResource ButtonStyle}" Margin="4,0,0,0" Padding="0" />

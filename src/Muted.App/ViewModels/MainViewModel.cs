@@ -1017,9 +1017,12 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     public string? SkippedUpdateVersion => _skippedUpdateVersion;
 
-    public async Task InitializeAsync(AppSettings settings)
+    /// <param name="settings">What was saved last time.</param>
+    /// <param name="keepMuted">Muted restarted itself while you were muted, so it starts that way too.</param>
+    public async Task InitializeAsync(AppSettings settings, bool keepMuted = false)
     {
         LoadSettings(settings);
+        _intent.IsMuted |= keepMuted;
 
         try
         {
@@ -1093,6 +1096,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private void LoadSettings(AppSettings settings)
     {
         _settings = settings.Normalize();
+        LoadMinimalSettings(_settings);
         LoadFeatureSettings(_settings);
         _startWithWindows = _settings.StartWithWindows;
         _startMinimized = _settings.StartMinimized;
@@ -1502,7 +1506,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
             DiagnosticChecks.Add(_diagnostics.CheckEchoReference(
                 SelectedEchoReference,
-                EchoCancellationEnabled));
+                RemovesEcho));
             DiagnosticChecks.Add(_diagnostics.CheckRuntime());
 
             if (HasDevices && IsRoutingReady)
@@ -1574,6 +1578,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
                 SelectedOutput,
                 _engine.Metrics,
                 Mode,
+                IsMinimal,
                 _engine.EchoReferenceLag));
             DiagnosticStatus = "Report copied to the clipboard.";
         }
@@ -1621,6 +1626,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     private async Task StartOverAsync()
     {
+        var wasMinimal = IsMinimal;
         UserStops();
         CancelRecovery();
         if (IsRunning)
@@ -1655,6 +1661,10 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         await TrySaveAsync();
         ErrorMessage = null;
         DiagnosticStatus = "Everything is back to how it came.";
+        if (wasMinimal)
+        {
+            RestartRequested?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private async Task<bool> StartAsync()
@@ -2120,7 +2130,10 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
     }
 
-    private SuppressionOptions BuildSuppressionOptions() => new(
+    private SuppressionOptions BuildSuppressionOptions() =>
+        IsMinimal ? BuildFullSuppressionOptions().Minimal(Mode) : BuildFullSuppressionOptions();
+
+    private SuppressionOptions BuildFullSuppressionOptions() => new(
         Enabled: SuppressionEnabled,
         WetMix: (float)WetMix,
         VoiceGateEnabled: VoiceGateEnabled,
@@ -2147,10 +2160,10 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         VoiceSample: _voiceSample);
 
     private MonitorOptions BuildMonitorOptions() =>
-        new(MonitorEnabled, SelectedMonitor?.Id, (float)MonitorVolume);
+        new(MonitorEnabled && !IsMinimal, SelectedMonitor?.Id, (float)MonitorVolume);
 
     private EchoOptions BuildEchoOptions() =>
-        new(EchoCancellationEnabled, SelectedEchoReference?.Id, (float)EchoStrength);
+        new(RemovesEcho, SelectedEchoReference?.Id, (float)EchoStrength);
 
     private void PushEchoOptions()
     {
@@ -2172,7 +2185,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
     }
 
-    private AppSettings BuildSettings() => WithOnlyMyVoiceSettings(WithGrowthSettings(WithVoiceSettings(new AppSettings
+    private AppSettings BuildSettings() => WithMinimalSettings(WithOnlyMyVoiceSettings(WithGrowthSettings(WithVoiceSettings(new AppSettings
     {
         // The chosen microphone, also while it is unplugged and another one stands in.
         InputDeviceId = FollowDefaultInput ? SelectedInput?.Id : _wantedInputId ?? SelectedInput?.Id,
@@ -2187,7 +2200,6 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         OutputGain = (float)OutputGain,
         HighPassEnabled = HighPassEnabled,
         HighPassFrequency = (float)HighPassFrequency,
-        Mode = Mode,
         StudioVoice = StudioVoice,
         StudioRoomTone = StudioRoomTone,
         VoiceSampleDeviceId = _voiceSampleDeviceId,
@@ -2222,7 +2234,7 @@ internal sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         ActiveProfileId = ActiveProfileId,
         Hotkeys = GetHotkeyBindings(),
         Profiles = Profiles.ToArray()
-    })));
+    }))));
 
     private void QueueSave()
     {

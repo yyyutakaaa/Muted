@@ -19,6 +19,7 @@ namespace Muted.App.Controls;
 /// A new picture for every frame of the screen, whatever its rate, while there is something to
 /// see. A hidden or stopped figure asks for no frames, and a silent one keeps its picture.
 /// Over a game it draws fewer frames, and none at all until the next sound or click.
+/// In Minimal mode it never follows the sound, and only draws when you start, stop or mute.
 /// </remarks>
 public sealed class VoiceCircles : FrameworkElement
 {
@@ -63,6 +64,15 @@ public sealed class VoiceCircles : FrameworkElement
 
     public static readonly DependencyProperty SparesTheGameProperty =
         DependencyProperty.Register(nameof(SparesTheGame), typeof(bool), typeof(VoiceCircles));
+
+    public static readonly DependencyProperty StandsStillProperty = DependencyProperty.Register(
+        nameof(StandsStill),
+        typeof(bool),
+        typeof(VoiceCircles),
+        new FrameworkPropertyMetadata(
+            false,
+            FrameworkPropertyMetadataOptions.AffectsRender,
+            (owner, _) => ((VoiceCircles)owner).Subscribe()));
 
     public static readonly DependencyProperty MicrophoneBrushProperty = Colour(nameof(MicrophoneBrush));
     public static readonly DependencyProperty SentBrushProperty = Colour(nameof(SentBrush));
@@ -141,6 +151,13 @@ public sealed class VoiceCircles : FrameworkElement
         set => SetValue(SparesTheGameProperty, value);
     }
 
+    /// <summary>True in Minimal mode: no frames for the sound, only a new picture when something is switched.</summary>
+    public bool StandsStill
+    {
+        get => (bool)GetValue(StandsStillProperty);
+        set => SetValue(StandsStillProperty, value);
+    }
+
     public Brush MicrophoneBrush
     {
         get => (Brush)GetValue(MicrophoneBrushProperty);
@@ -174,6 +191,11 @@ public sealed class VoiceCircles : FrameworkElement
     /// <summary>True while the one over a game draws nothing, because nothing moves.</summary>
     internal bool IsResting => _rest.IsEnabled;
 
+    /// <summary>True while it asks the screen for frames or looks at the sound.</summary>
+    internal bool IsFollowing => _subscribed;
+
+    private bool Moves => !StandsStill && SystemParameters.ClientAreaAnimation;
+
     /// <summary>Goes to where the sound of the last seconds ends, for a picture of this moment.</summary>
     internal void ShowNow()
     {
@@ -193,6 +215,12 @@ public sealed class VoiceCircles : FrameworkElement
     /// </summary>
     private void Arrive()
     {
+        if (StandsStill)
+        {
+            _motion.Settle(IsActive, RemovesNoise, IsMuted);
+            return;
+        }
+
         if (!_arrives)
         {
             return;
@@ -219,7 +247,7 @@ public sealed class VoiceCircles : FrameworkElement
         IsMuted,
         seconds);
 
-    private void Subscribe() => Subscribe(IsLoaded && IsVisible);
+    private void Subscribe() => Subscribe(IsLoaded && IsVisible && !StandsStill);
 
     private void Subscribe(bool wanted)
     {
@@ -248,7 +276,11 @@ public sealed class VoiceCircles : FrameworkElement
     private static void Wake(DependencyObject owner, DependencyPropertyChangedEventArgs args)
     {
         var circles = (VoiceCircles)owner;
-        if (circles._rest.IsEnabled)
+        if (circles.StandsStill)
+        {
+            circles.InvalidateVisual();
+        }
+        else if (circles._rest.IsEnabled)
         {
             circles.Follow();
         }
@@ -293,7 +325,7 @@ public sealed class VoiceCircles : FrameworkElement
         Arrive();
         ReadScopes();
         Step(Moments, Math.Clamp(passed, 0, LongestStep));
-        var moves = SystemParameters.ClientAreaAnimation;
+        var moves = Moves;
         if (!moves)
         {
             ShowWithoutAnimation();
@@ -364,7 +396,7 @@ public sealed class VoiceCircles : FrameworkElement
 
     private void DrawCircles(DrawingContext context, Point middle, double radius)
     {
-        var moves = SystemParameters.ClientAreaAnimation;
+        var moves = Moves;
         var strength = !moves ? 0 : radius < SmallRadius ? SmallStrength : 1;
         _motion.TraceMicrophone(_edge, radius, strength);
         var microphone = Shape(_edge, _outline, middle);
@@ -384,7 +416,7 @@ public sealed class VoiceCircles : FrameworkElement
         }
 
         // A contrast theme has no soft colours to tell the circles apart, so it gets outlines.
-        if (SystemParameters.HighContrast || (!moves && _shown.Speaking))
+        if (SystemParameters.HighContrast || (!moves && !StandsStill && _shown.Speaking))
         {
             context.DrawGeometry(null, new Pen(MicrophoneRingBrush, 3), microphone);
         }

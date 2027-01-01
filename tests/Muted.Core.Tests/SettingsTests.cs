@@ -14,6 +14,49 @@ public sealed class SettingsTests
     }
 
     [Fact]
+    public void MinimalMode_IsOffUnlessYouChooseIt()
+    {
+        var old = System.Text.Json.JsonSerializer.Deserialize<AppSettings>("{\"SchemaVersion\":8,\"Mode\":3}")!.Normalize();
+
+        Assert.False(old.MinimalMode);
+        Assert.Equal(SoundMode.Meeting, old.Mode);
+        Assert.Equal(SoundMode.Game, old.MinimalSoundMode);
+    }
+
+    [Theory]
+    [InlineData(SoundMode.Game, SoundMode.Game)]
+    [InlineData(SoundMode.Everyday, SoundMode.Everyday)]
+    [InlineData(SoundMode.Meeting, SoundMode.Game)]
+    [InlineData((SoundMode)99, SoundMode.Game)]
+    public void MinimalMode_HasNoMeeting(SoundMode saved, SoundMode used) =>
+        Assert.Equal(used, new AppSettings { MinimalSoundMode = saved }.Normalize().MinimalSoundMode);
+
+    [Theory]
+    [InlineData(SoundMode.Game, false)]
+    [InlineData(SoundMode.Everyday, true)]
+    public void MinimalMode_CleansWithTheLightestModels(SoundMode mode, bool withModel)
+    {
+        var options = new SuppressionOptions(
+            WetMix: 0.5f,
+            IsMuted: true,
+            AutoGainEnabled: true,
+            Character: new VoiceCharacterOptions(Enabled: true),
+            ShoutGuard: new ShoutGuardOptions(Enabled: true),
+            StudioVoice: true,
+            StudioModel: StudioModel.DpdfNet8,
+            OnlyMyVoice: true,
+            Meeting: true).Minimal(mode).Normalize();
+
+        Assert.Equal(withModel, options.StudioVoice);
+        Assert.Equal(StudioModel.DpdfNet2, options.StudioModel);
+        Assert.Equal(1f, options.WetMix);
+        Assert.False(options.Meeting || options.OnlyMyVoice || options.Character!.Enabled || options.ShoutGuard!.Enabled);
+
+        // The basics stay as they were.
+        Assert.True(options.Enabled && options.IsMuted && options.AutoGainEnabled);
+    }
+
+    [Fact]
     public void UnknownModelFallsBackInsteadOfThrowing() =>
         Assert.Equal(StudioModel.DpdfNet2, new SuppressionOptions(StudioModel: (StudioModel)99).Normalize().StudioModel);
 

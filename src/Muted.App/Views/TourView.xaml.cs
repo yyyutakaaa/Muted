@@ -151,7 +151,7 @@ public partial class TourView : System.Windows.Controls.UserControl
 
         var from = Light.Hole;
         Target = target;
-        if (glide && SystemParameters.ClientAreaAnimation && from.Width > 0 && target.Width > 0)
+        if (glide && !_tour!.IsMinimal && SystemParameters.ClientAreaAnimation && from.Width > 0 && target.Width > 0)
         {
             Light.Hole = target;
             Light.BeginAnimation(

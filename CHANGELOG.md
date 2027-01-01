@@ -11,6 +11,14 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+### Added
+
+- **Minimal mode, for a PC that can hardly keep up.** Switch it on at the bottom of Settings.
+  Muted then uses its lightest models, the circles stand still, and echo removal, profiles,
+  the in-game indicator and the other extras are off. Noise removal, loudness, mute, shortcuts
+  and the voice test still work. Meeting is grey and tells you why. Muted restarts when you
+  switch and remembers how you had everything.
+
 ## [1.0.0-20101] - 2027-01-01
 
 Beta 2 of 1.0.0.

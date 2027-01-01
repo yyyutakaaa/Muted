@@ -25,7 +25,8 @@ internal sealed class TrayService : IDisposable
     private readonly Icon _errorIcon = CreateRings(Color.FromArgb(0xD9, 0x8A, 0x1E));
     private string? _profileMenuKey;
 
-    public TrayService()
+    /// <param name="isMinimal">Minimal mode: the menu has no profiles and no Hear yourself, and Meeting is grey.</param>
+    public TrayService(bool isMinimal)
     {
         var menu = new System.Windows.Forms.ContextMenuStrip();
         var openItem = menu.Items.Add("Open Muted");
@@ -46,6 +47,7 @@ internal sealed class TrayService : IDisposable
 
         _monitorItem = new System.Windows.Forms.ToolStripMenuItem("Hear yourself");
         _monitorItem.Click += (_, _) => MonitorToggleRequested?.Invoke(this, EventArgs.Empty);
+        _monitorItem.Visible = !isMinimal;
         menu.Items.Add(_monitorItem);
 
         _modeItem = new System.Windows.Forms.ToolStripMenuItem("Quality");
@@ -53,12 +55,19 @@ internal sealed class TrayService : IDisposable
         {
             var item = new System.Windows.Forms.ToolStripMenuItem(mode.ToString()) { Tag = mode };
             item.Click += (_, _) => ModeRequested?.Invoke(this, mode);
+            if (isMinimal && mode == SoundMode.Meeting)
+            {
+                item.Enabled = false;
+                item.ToolTipText = "Meeting doesn't work in Minimal mode";
+            }
+
             _modeItem.DropDownItems.Add(item);
         }
 
         menu.Items.Add(_modeItem);
 
         _profilesItem = new System.Windows.Forms.ToolStripMenuItem("Profiles");
+        _profilesItem.Visible = !isMinimal;
         menu.Items.Add(_profilesItem);
 
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());

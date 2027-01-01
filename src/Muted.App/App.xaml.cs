@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Threading;
 using Muted.App.Services;
@@ -12,6 +13,10 @@ namespace Muted.App;
 
 public partial class App : System.Windows.Application
 {
+    // Only for a restart by Muted itself. Nobody has to know these, so they are not in the manual.
+    private const string RestartedArgument = "--restarted";
+    private const string KeepMutedArgument = "--keep-muted";
+
     private SingleInstanceService? _singleInstance;
     private WasapiDeviceCatalog? _deviceCatalog;
     private TrayService? _tray;
@@ -26,6 +31,7 @@ public partial class App : System.Windows.Application
     private DispatcherTimer? _updateTimer;
     private string? _announcedUpdate;
     private int _exitRequested;
+    private bool _startAgain;
     private bool _showedTrayHint;
 
     // Three errors in half a minute is no longer a stray one.
@@ -89,7 +95,8 @@ public partial class App : System.Windows.Application
                 new StartupService(),
                 _updateCoordinator,
                 _log);
-            await _viewModel.InitializeAsync(settings);
+            _viewModel.RestartRequested += (_, _) => Dispatcher.BeginInvoke(Restart);
+            await _viewModel.InitializeAsync(settings, keepMuted: HasArgument(eventArgs, KeepMutedArgument));
 
             _window = new MainWindow(_viewModel);
             MainWindow = _window;
@@ -103,7 +110,7 @@ public partial class App : System.Windows.Application
             _viewModel.ShowWindowRequested += (_, _) => Dispatcher.BeginInvoke(ShowMainWindow);
             RefreshHotkeys();
 
-            _tray = new TrayService();
+            _tray = new TrayService(_viewModel.IsMinimal);
             _viewModel.NotificationRequested += (_, message) => _tray?.ShowBalloon("Muted", message);
             _tray.OpenRequested += (_, _) => Dispatcher.Invoke(ShowMainWindow);
             _tray.ToggleRequested += (_, _) => Dispatcher.Invoke(() => Execute(_viewModel.ToggleCommand));
@@ -130,9 +137,9 @@ public partial class App : System.Windows.Application
                 _tray.ShowBalloon("Muted", startupNotice);
             }
 
-            var commandLineMinimized = eventArgs.Args.Any(argument =>
-                string.Equals(argument, "--minimized", StringComparison.OrdinalIgnoreCase));
-            var startMinimized = commandLineMinimized || settings.StartMinimized;
+            // Someone who just clicked the switch for Minimal mode wants to see the window again.
+            var restarted = HasArgument(eventArgs, RestartedArgument);
+            var startMinimized = !restarted && (HasArgument(eventArgs, "--minimized") || settings.StartMinimized);
             if (_viewModel.CompactMode)
             {
                 ApplyCompactMode(showWindow: !startMinimized);
@@ -157,7 +164,10 @@ public partial class App : System.Windows.Application
                 RunCommand(request!.Value);
             }
 
-            _ = CheckForUpdateAsync();
+            if (!restarted)
+            {
+                _ = CheckForUpdateAsync();
+            }
 
             // Muted often runs for days in the tray, so one check at startup is not enough.
             _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
@@ -199,7 +209,7 @@ public partial class App : System.Windows.Application
             return;
         }
 
-        var show = _viewModel.OverlayEnabled && _viewModel.IsRunning;
+        var show = _viewModel.OverlayEnabled && _viewModel.IsRunning && !_viewModel.IsMinimal;
         if (show)
         {
             _overlayWindow ??= new OverlayWindow(_viewModel);
@@ -486,6 +496,40 @@ public partial class App : System.Windows.Application
     /// <summary>Quit from inside the window, the same way as Quit in the tray menu.</summary>
     internal void Quit() => RequestExit();
 
+    /// <summary>Closes Muted like Quit does, and starts it again once everything is released.</summary>
+    private void Restart()
+    {
+        _startAgain = true;
+        RequestExit();
+    }
+
+    private void StartAgain(bool keepMuted)
+    {
+        try
+        {
+            var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
+            start.ArgumentList.Add(RestartedArgument);
+            if (keepMuted)
+            {
+                start.ArgumentList.Add(KeepMutedArgument);
+            }
+
+            using var process = Process.Start(start);
+        }
+        catch (Exception exception)
+        {
+            _log?.Write(exception, "Start again");
+            System.Windows.MessageBox.Show(
+                "Muted closed, but could not start again. Open it from the Start menu.",
+                "Muted",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+    }
+
+    private static bool HasArgument(StartupEventArgs start, string name) =>
+        start.Args.Contains(name, StringComparer.OrdinalIgnoreCase);
+
     private async void RequestExit()
     {
         if (Interlocked.Exchange(ref _exitRequested, 1) != 0)
@@ -493,6 +537,7 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        var keepMuted = _viewModel?.IsMuted == true;
         try
         {
             if (_viewModel is not null)
@@ -531,6 +576,11 @@ public partial class App : System.Windows.Application
             _deviceCatalog = null;
             _singleInstance?.Dispose();
             _singleInstance = null;
+            if (_startAgain)
+            {
+                StartAgain(keepMuted);
+            }
+
             Shutdown();
         }
     }

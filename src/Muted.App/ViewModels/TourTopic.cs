@@ -34,7 +34,8 @@ internal sealed record TourTopic(string Title, AppPage Page, params TourStep[] S
         new(AppPage.Expert.Title(), AppPage.Expert,
             new TourStep("Expert", "Every separate setting is here. Most people never need this page. If you do change something, record a test after it.")),
         new(AppPage.Settings.Title(), AppPage.Settings,
-            new TourStep("Settings", "Your devices, shortcuts, profiles and updates are here, and the rest of the app. Hold your mouse still on something to read what it does.")),
+            new TourStep("Settings", "Your devices, shortcuts, profiles and updates are here, and the rest of the app. Hold your mouse still on something to read what it does."),
+            new TourStep("Minimal mode", "For a PC that can hardly keep up. Muted then only removes noise, mutes and listens to your shortcuts. Nothing moves, and Meeting and the extras are off. Muted restarts when you switch, and remembers how you had everything.", "MinimalSwitch")),
         new(AppPage.Devices.Title(), AppPage.Devices,
             new TourStep("Devices", "Choose the microphone you talk into and the virtual cable your voice goes out on. Muted plays your voice tests on the headphones you pick here.")),
         new(AppPage.CallApp.Title(), AppPage.CallApp,
@@ -57,17 +58,47 @@ internal sealed record TourTopic(string Title, AppPage Page, params TourStep[] S
             new TourStep("About Muted", "Which version you have, who made the parts inside it, and a way to support Muted."))
     ];
 
+    /// <summary>What is different in Minimal mode. The pages it leaves out are not here, the others stay the same.</summary>
+    private static readonly TourTopic[] Minimal =
+    [
+        new("Home", AppPage.Home,
+            new TourStep("The two circles", "Blue is your microphone. Orange is what others hear. The purple part, where they overlap, is Muted taking out the noise. In Minimal mode they don't move.", "Circles"),
+            new TourStep("Start and Mute", "Start turns Muted on. After that the same button mutes you: the orange circle breaks in two and nobody hears you.", "MuteButton"),
+            new TourStep("Game and Everyday", "Game is the lightest. Everyday cleans better, but uses more of your processor. Meeting doesn't work in Minimal mode.", "Modes"),
+            new TourStep("The row at the bottom", "From here you record a test, adjust your sound or open Settings. While Muted runs there is a square too, which stops it.", "BottomRow")),
+        new(AppPage.Sound.Title(), AppPage.Sound,
+            new TourStep("Adjust sound", "Remove noise is what Muted is for, so leave it on. Keep me equally loud turns you up or down while you talk. With Voice test you hear how you sound to others.")),
+        new(AppPage.Settings.Title(), AppPage.Settings,
+            new TourStep("Settings", "Your devices, shortcuts and updates are here, and the rest of the app. Hold your mouse still on something to read what it does."),
+            new TourStep("Minimal mode", "Turn this off to get Meeting, profiles and the other extras back. Muted restarts, and everything is the way you had it.", "MinimalSwitch"))
+    ];
+
+    /// <summary>What is under the question mark.</summary>
+    public static IReadOnlyList<TourTopic> For(bool minimal) => !minimal ? All :
+    [
+        .. All.Where(topic => !topic.Page.IsExtra())
+            .Select(topic => Minimal.FirstOrDefault(other => other.Title == topic.Title) ?? topic)
+    ];
+
+    public static IReadOnlyList<(AppPage Page, TourStep Step)> TourFor(bool minimal) => !minimal ? Tour :
+    [
+        .. StepsOf(For(true), AppPage.Home, 0),
+        .. StepsOf(For(true), AppPage.Sound, 0),
+        .. StepsOf(For(true), AppPage.Settings, 0),
+        .. StepsOf(For(true), AppPage.Home, 1)
+    ];
+
     /// <summary>The tour itself: short, because every page can explain itself when you ask for it.</summary>
     public static IReadOnlyList<(AppPage Page, TourStep Step)> Tour { get; } =
     [
-        .. StepsOf(AppPage.Home, 0),
+        .. StepsOf(All, AppPage.Home, 0),
         (AppPage.Sound, new TourStep("Adjust sound", "This is about how you sound to others: echo, noise, a warmer voice and how loud you are. At the bottom you can record a test and hear it back.")),
-        .. StepsOf(AppPage.Settings, 0),
-        .. StepsOf(AppPage.Home, 1)
+        .. StepsOf(All, AppPage.Settings, 0).Take(1),
+        .. StepsOf(All, AppPage.Home, 1)
     ];
 
     public IEnumerable<(AppPage Page, TourStep Step)> Cards => Steps.Select(step => (Page, step));
 
-    private static IEnumerable<(AppPage Page, TourStep Step)> StepsOf(AppPage page, int which) =>
-        All.Where(topic => topic.Page == page).ElementAt(which).Cards;
+    private static IEnumerable<(AppPage Page, TourStep Step)> StepsOf(IReadOnlyList<TourTopic> topics, AppPage page, int which) =>
+        topics.Where(topic => topic.Page == page).ElementAt(which).Cards;
 }

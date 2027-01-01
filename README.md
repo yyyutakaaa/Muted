@@ -144,6 +144,8 @@ one.
 - **Game, Everyday and Meeting**: three modes for how hard Muted works. Game leaves the
   processor to your game, Everyday sounds best, and Meeting also takes out one other
   person in the room.
+- **Minimal mode** for a slow PC: the lightest models, nothing that moves, and only what
+  you need in a call.
 - **See what goes out**: a blue circle is your microphone, an orange one is what others
   get. They move with your voice, overlap while Muted cleans it, and the orange one
   breaks in two when you mute.

@@ -77,7 +77,6 @@ internal sealed partial class MainViewModel
 
     private void LoadModeSettings(AppSettings settings)
     {
-        _mode = settings.Mode;
         _studioVoice = settings.StudioVoice;
         _studioRoomTone = settings.StudioRoomTone;
     }
@@ -88,7 +87,7 @@ internal sealed partial class MainViewModel
             Mode,
             IsRunning,
             RemovesNoise: SuppressionEnabled,
-            AiCleaner: StudioVoice,
+            AiCleaner: IsMinimal ? Mode != SoundMode.Game : StudioVoice,
             Cleaner: IsRunning ? _engine.StudioVoiceStatus : StudioVoiceStatus.Off,
             SteppedDown: _engine.StudioVoiceSteppedDown,
             Meeting: _engine.MeetingStatus);

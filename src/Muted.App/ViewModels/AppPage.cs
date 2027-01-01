@@ -39,6 +39,10 @@ internal static class AppPages
         _ => page.ToString()
     };
 
+    /// <summary>The pages that Minimal mode leaves out.</summary>
+    public static bool IsExtra(this AppPage page) => page is AppPage.Tuning or AppPage.Listening or AppPage.Expert
+        or AppPage.Profiles or AppPage.Indicators or AppPage.Appearance;
+
     public static AppPage Parent(this AppPage page) => page switch
     {
         AppPage.Tuning or AppPage.VoiceTest or AppPage.Listening or AppPage.Expert => AppPage.Sound,

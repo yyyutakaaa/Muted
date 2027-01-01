@@ -37,6 +37,9 @@ internal sealed class TourViewModel : ObservableObject
     /// <summary>Raised when there is another card, or none any more.</summary>
     public event EventHandler? Changed;
 
+    /// <summary>No gliding from card to card, and no cards about what Minimal mode leaves out.</summary>
+    public bool IsMinimal => _model.IsMinimal;
+
     /// <summary>Starts one topic, or the tour without one.</summary>
     public RelayCommand<TourTopic> StartCommand { get; }
 
@@ -83,7 +86,7 @@ internal sealed class TourViewModel : ObservableObject
     {
         _model.RememberTour();
         _isTour = topic is null;
-        _steps = topic is null ? TourTopic.Tour : topic.Cards.ToArray();
+        _steps = topic is null ? TourTopic.TourFor(IsMinimal) : topic.Cards.ToArray();
 
         // After one topic you stay on its page, and Back goes to where you asked for it.
         Turn(() => _model.OpenPage(_steps[0].Page));

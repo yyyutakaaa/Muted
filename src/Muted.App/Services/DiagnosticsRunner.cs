@@ -173,6 +173,7 @@ internal sealed class DiagnosticsRunner(WasapiDeviceCatalog deviceCatalog)
         AudioDeviceInfo? output,
         AudioMetrics metrics,
         SoundMode mode,
+        bool isMinimal,
         (int Skips, int WorstMilliseconds) speakersLate)
     {
         var version = Infrastructure.AppVersion.Display;
@@ -185,7 +186,7 @@ internal sealed class DiagnosticsRunner(WasapiDeviceCatalog deviceCatalog)
         builder.AppendLine(
             $"Buffer: {metrics.BufferedMilliseconds:0.0} ms, load {metrics.ProcessingLoad * 100:0}%, " +
             $"underruns {metrics.OutputUnderrunSamples}");
-        builder.AppendLine($"Mode: {mode}");
+        builder.AppendLine($"Mode: {mode}{(isMinimal ? ", Minimal mode" : string.Empty)}");
         builder.AppendLine($"Speakers late for echo: {speakersLate.Skips} times, at most {speakersLate.WorstMilliseconds} ms");
         builder.AppendLine();
 

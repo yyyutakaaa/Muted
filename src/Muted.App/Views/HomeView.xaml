@@ -18,7 +18,7 @@
         </StackPanel>
 
         <StackPanel>
-            <controls:VoiceCircles x:Name="Circles" Height="248" Margin="0,16,0,0" MicrophoneScope="{Binding MicrophoneScope}" SentScope="{Binding Scope}" RemovesNoise="{Binding SuppressionEnabled}" IsMuted="{Binding IsEffectivelyMuted}" IsActive="{Binding IsRunning}" />
+            <controls:VoiceCircles x:Name="Circles" Height="248" Margin="0,16,0,0" MicrophoneScope="{Binding MicrophoneScope}" SentScope="{Binding Scope}" RemovesNoise="{Binding SuppressionEnabled}" IsMuted="{Binding IsEffectivelyMuted}" IsActive="{Binding IsRunning}" StandsStill="{Binding IsMinimal}" />
 
             <!-- One or two words, and a second line only when there is something to do. -->
             <TextBlock Text="{Binding HomeHeadline}" TextAlignment="Center" Margin="0,16,0,0" AutomationProperties.LiveSetting="Polite" AutomationProperties.HeadingLevel="Level1">
@@ -66,9 +66,9 @@
 
             <Border x:Name="Modes" Style="{StaticResource SegmentFrameStyle}" MaxWidth="368" Margin="0,36,0,0">
                 <UniformGrid Rows="1">
-                    <RadioButton x:Name="GameMode" GroupName="Mode" Content="Game" ToolTip="Lighter, so your game keeps the processor" Style="{StaticResource SegmentStyle}" IsChecked="{Binding Mode, Converter={StaticResource EnumToBoolean}, ConverterParameter=Game}" />
-                    <RadioButton x:Name="EverydayMode" GroupName="Mode" Content="Everyday" ToolTip="The best sound for one voice" Style="{StaticResource SegmentStyle}" IsChecked="{Binding Mode, Converter={StaticResource EnumToBoolean}, ConverterParameter=Everyday}" />
-                    <RadioButton x:Name="MeetingMode" GroupName="Mode" Content="Meeting" ToolTip="Also takes out one other person in the room" Style="{StaticResource SegmentStyle}" IsChecked="{Binding Mode, Converter={StaticResource EnumToBoolean}, ConverterParameter=Meeting}" />
+                    <RadioButton x:Name="GameMode" GroupName="Mode" Content="Game" ToolTip="{Binding GameHint}" Style="{StaticResource SegmentStyle}" IsChecked="{Binding Mode, Converter={StaticResource EnumToBoolean}, ConverterParameter=Game}" />
+                    <RadioButton x:Name="EverydayMode" GroupName="Mode" Content="Everyday" ToolTip="{Binding EverydayHint}" Style="{StaticResource SegmentStyle}" IsChecked="{Binding Mode, Converter={StaticResource EnumToBoolean}, ConverterParameter=Everyday}" />
+                    <RadioButton x:Name="MeetingMode" GroupName="Mode" Content="Meeting" IsEnabled="{Binding CanUseMeeting}" ToolTip="{Binding MeetingHint}" ToolTipService.ShowOnDisabled="True" Style="{StaticResource SegmentStyle}" IsChecked="{Binding Mode, Converter={StaticResource EnumToBoolean}, ConverterParameter=Meeting}" />
                 </UniformGrid>
             </Border>
 

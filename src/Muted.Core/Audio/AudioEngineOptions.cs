@@ -125,6 +125,22 @@ public sealed record SuppressionOptions(
     bool Meeting = false,
     Speech.VoiceSample? VoiceSample = null)
 {
+    /// <summary>
+    /// The same settings for Minimal mode, one step lighter than usual: Game is the standard
+    /// noise removal alone, Everyday the light model. Nothing that needs a model of its own or
+    /// works on the voice after the cleaning.
+    /// </summary>
+    public SuppressionOptions Minimal(SoundMode mode) => this with
+    {
+        WetMix = 1f,
+        StudioVoice = mode != SoundMode.Game,
+        StudioModel = StudioModel.DpdfNet2,
+        Meeting = false,
+        OnlyMyVoice = false,
+        Character = null,
+        ShoutGuard = null
+    };
+
     public SuppressionOptions Normalize() => this with
     {
         WetMix = Math.Clamp(WetMix, 0f, 1f),

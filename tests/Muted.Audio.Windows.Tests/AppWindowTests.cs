@@ -21,6 +21,7 @@ using Muted.Core.Dsp;
 using Muted.Core.Settings;
 using Button = System.Windows.Controls.Button;
 using ComboBox = System.Windows.Controls.ComboBox;
+using RadioButton = System.Windows.Controls.RadioButton;
 using TextBox = System.Windows.Controls.TextBox;
 
 namespace Muted.Audio.Windows.Tests;
@@ -57,6 +58,7 @@ public sealed class AppWindowTests
                 VerifyColours(app, theme);
                 UpdateDialogTests.Verify(theme);
                 VerifyMainWindow(theme);
+                VerifyMinimalMode(theme);
             }
             catch (Exception exception)
             {
@@ -185,6 +187,82 @@ public sealed class AppWindowTests
             PumpUntil(() => disposal.IsCompleted);
             Assert.True(disposal.IsCompleted, "The view model did not stop.");
             disposal.GetAwaiter().GetResult();
+        }
+    }
+
+    /// <summary>Minimal mode: Meeting is grey and says why, nothing moves, and the extras are gone.</summary>
+    private static void VerifyMinimalMode(ThemeService theme)
+    {
+        theme.Apply(AppTheme.Dark, false);
+        var log = new FileLog();
+        using var catalog = new WasapiDeviceCatalog();
+        var model = new MainViewModel(
+            new RealtimeAudioEngine(),
+            catalog,
+            new JsonSettingsStore(Path.Combine(Path.GetTempPath(), "Muted-minimal-" + Guid.NewGuid())),
+            new StartupService(),
+            new UpdateCoordinator(new UpdateService(log)),
+            log);
+        typeof(MainViewModel).GetMethod("LoadSettings", Flags)!.Invoke(
+            model,
+            [new AppSettings { MinimalMode = true, EchoCancellationEnabled = true, MonitorEnabled = true }]);
+        var window = new MainWindow(model) { Width = 576, Height = 680 };
+        try
+        {
+            window.Show();
+            PretendDevices(model);
+            model.SetUiVisible(false);
+            Set(model, nameof(MainViewModel.EngineState), AudioEngineState.Running);
+            PretendSpeech(model.MicrophoneScope, model.Scope);
+            Pump();
+            var home = Assert.IsType<HomeView>(Host(window).Content);
+            var meeting = (RadioButton)home.FindName("MeetingMode");
+            Assert.False(meeting.IsEnabled);
+            Assert.True(ToolTipService.GetShowOnDisabled(meeting));
+            Assert.Equal("Meeting doesn't work in Minimal mode", meeting.ToolTip);
+            Assert.True(((RadioButton)home.FindName("GameMode")).IsChecked);
+            Assert.True(((RadioButton)home.FindName("EverydayMode")).IsEnabled);
+            Assert.False(((VoiceCircles)home.FindName("Circles")).IsFollowing);
+            Save(window, "minimal-home");
+            model.IsMuted = true;
+            Pump();
+            Save(window, "minimal-home-muted");
+            model.IsMuted = false;
+
+            var problems = new List<string>();
+            foreach (var page in Enum.GetValues<AppPage>().Where(page => !page.IsExtra()))
+            {
+                model.SelectedPage = page;
+                Pump();
+                SavePage(window, "minimal-" + page.ToString().ToLowerInvariant());
+                problems.AddRange(FindProblems(window).Select(problem => $"minimal {page}: {problem}"));
+                Assert.DoesNotContain(
+                    Descendants(window).OfType<Button>().Where(button => button.IsVisible),
+                    button => button.CommandParameter is AppPage target && target.IsExtra());
+            }
+
+            var tour = model.Tour;
+            foreach (var topic in TourTopic.For(true).Prepend<TourTopic?>(null))
+            {
+                Assert.True(topic is null || !topic.Page.IsExtra());
+                for (tour.StartCommand.Execute(topic); tour.IsOpen; tour.NextCommand.Execute(null))
+                {
+                    Pump();
+                    foreach (var mark in tour.Step.Marks)
+                    {
+                        Assert.True(window.FindMark(mark) is { IsVisible: true }, $"{tour.Step.Title}: {mark} is not there");
+                    }
+                }
+            }
+
+            Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+        }
+        finally
+        {
+            window.Close();
+            var disposal = model.DisposeAsync().AsTask();
+            PumpUntil(() => disposal.IsCompleted);
+            Assert.True(disposal.IsCompleted, "The view model did not stop.");
         }
     }
 

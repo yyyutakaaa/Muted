@@ -129,7 +129,7 @@ public partial class MainWindow : Window
         var items = HelpButton.ContextMenu!.Items;
         items.Add(new MenuItem { Header = "Short tour", Command = _viewModel.Tour.StartCommand });
         items.Add(new Separator());
-        foreach (var topic in TourTopic.All)
+        foreach (var topic in TourTopic.For(_viewModel.IsMinimal))
         {
             items.Add(new MenuItem { Header = topic.Title, Command = _viewModel.Tour.StartCommand, CommandParameter = topic });
         }

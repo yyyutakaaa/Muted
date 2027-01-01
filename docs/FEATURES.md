@@ -60,6 +60,21 @@ machine Everyday takes about 1.5 ms of every 10 ms on one core. The audio thread
 Windows for priority over other programs. When your PC is still too busy, Muted fades to
 something lighter, says so, and goes back by itself.
 
+### Minimal mode
+
+**Settings → Minimal mode** is for a PC that can hardly keep up. It keeps what you need in a
+call: noise removal, one loudness, mute, shortcuts, the voice test and the small window.
+
+- Game cleans with RNNoise alone, the lightest Muted has. Everyday uses DPDFNet 2.
+- Meeting is grey and can't be chosen.
+- Remove echo, Only my voice, warm voice, the shout guard, Hear yourself, Clean what you
+  hear, profiles, Expert and the in-game indicator are off, and their settings are hidden.
+- The circles stand still. They still show whether you are live or muted.
+
+Muted asks first and then restarts, so nobody hears you for a few seconds. If you were
+muted, you still are after it. Your other settings stay saved, and come back when you
+switch Minimal mode off.
+
 ### What Meeting does and does not do
 
 The second model only works while someone else is around. Muted compares each voice

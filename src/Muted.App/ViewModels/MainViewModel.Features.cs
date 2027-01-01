@@ -333,7 +333,7 @@ internal sealed partial class MainViewModel
         }
         var feedback = _feedback.Update(_feedbackClock.Elapsed.TotalSeconds, metrics,
             IsMuted && !_previewMuted, IsEffectivelyMuted, MuteReminderEnabled, HealthWarningsEnabled);
-        TraySpeaking = SpeakingTrayEnabled && feedback.Speaking;
+        TraySpeaking = SpeakingTrayEnabled && !IsMinimal && feedback.Speaking;
         if (feedback.RemindMute)
         {
             NotificationRequested?.Invoke(this, "You are speaking while Muted's microphone is muted.");
@@ -362,7 +362,7 @@ internal sealed partial class MainViewModel
         var open = !IsEffectivelyMuted;
         var changed = open != _lastTalkOpen;
         _lastTalkOpen = open;
-        if (changed && IsRunning && IsPushToTalkArmed && PushToTalkSoundsEnabled && !_previewMuted &&
+        if (changed && IsRunning && IsPushToTalkArmed && PushToTalkSoundsEnabled && !IsMinimal && !_previewMuted &&
             !_suppressTalkCue && !ClipBusy && !_cuePlaying)
             _ = PlayCueAsync(open);
     }

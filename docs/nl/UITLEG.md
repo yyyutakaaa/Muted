@@ -43,6 +43,8 @@ Meeting heeft grenzen. Het werkt voor één andere persoon, en het best als die 
 
 Heeft je pc het te druk, dan schakelt Muted vanzelf even naar iets lichters. Op Home staat dat er dan bij.
 
+Heb je een trage pc, zet dan onderaan bij Settings Minimal mode aan. Muted gebruikt dan de lichtste modellen en de cirkels staan stil. Ruis weghalen, muten, je sneltoetsen en de stemtest blijven werken. Meeting, Remove echo, profielen en de andere extra's staan uit. Muted start hiervoor opnieuw op, dus de anderen horen je een paar seconden niet. Zet je het weer uit, dan staat alles terug zoals je het had.
+
 ## Volume
 
 Er is één doel voor je volume. Keep me equally loud zet je zachtjes luider of stiller terwijl je praat, zodat je altijd even luid klinkt. De balk op Home toont waar je zit.

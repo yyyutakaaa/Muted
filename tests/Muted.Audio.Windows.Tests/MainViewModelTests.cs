@@ -179,6 +179,73 @@ public sealed class MainViewModelTests
         return Task.CompletedTask;
     });
 
+    [Fact]
+    public void MinimalMode_LeavesOutTheExtrasAndKeepsTheirSettings() => Run(async model =>
+    {
+        var before = new AppSettings
+        {
+            MinimalMode = true,
+            Mode = SoundMode.Meeting,
+            StudioVoice = true,
+            EchoCancellationEnabled = true,
+            MonitorEnabled = true,
+            OverlayEnabled = true,
+            ListeningEnabled = true,
+            OnlyMyVoice = true,
+            ShoutGuardEnabled = true,
+            AutoProfileEnabled = true,
+            TourSeen = TourViewModel.Edition
+        }.Normalize();
+        Initialize(model, before);
+
+        Assert.True(model.IsMinimal);
+        Assert.False(model.CanUseMeeting);
+        Assert.Equal(SoundMode.Game, model.Mode);
+        var options = Build<SuppressionOptions>(model, "BuildSuppressionOptions");
+        Assert.False(options.StudioVoice || options.Meeting || options.OnlyMyVoice);
+        Assert.False(Build<EchoOptions>(model, "BuildEchoOptions").Enabled);
+        Assert.False(Build<MonitorOptions>(model, "BuildMonitorOptions").Enabled);
+        Assert.False(((DispatcherTimer)typeof(MainViewModel).GetField("_autoProfileTimer", Flags)!.GetValue(model)!).IsEnabled);
+
+        string? notice = null;
+        model.NotificationRequested += (_, message) => notice = message;
+        await model.HandleRemoteAsync(new(Muted.Core.Support.RemoteCommand.ToggleOverlay));
+        Assert.Contains("Minimal mode", notice);
+
+        // What you choose in Minimal mode is for Minimal mode only.
+        model.Mode = SoundMode.Everyday;
+        var saved = Saved(model);
+        Assert.Equal(SoundMode.Everyday, saved.MinimalSoundMode);
+        Assert.Equal(SoundMode.Meeting, saved.Mode);
+        Assert.True(saved.EchoCancellationEnabled && saved.MonitorEnabled && saved.OverlayEnabled);
+        Assert.True(saved.ListeningEnabled && saved.OnlyMyVoice && saved.ShoutGuardEnabled && saved.AutoProfileEnabled);
+
+        Initialize(model, saved with { MinimalMode = false });
+        Assert.Equal(SoundMode.Meeting, model.Mode);
+        Assert.True(model.CanUseMeeting);
+        Assert.True(Build<EchoOptions>(model, "BuildEchoOptions").Enabled);
+    });
+
+    [Fact]
+    public void MinimalMode_IsSavedBeforeMutedRestarts() => Run(async model =>
+    {
+        var store = (JsonSettingsStore)typeof(MainViewModel).GetField("_settingsStore", Flags)!.GetValue(model)!;
+        var restarts = 0;
+        model.RestartRequested += (_, _) => restarts++;
+
+        await (Task)typeof(MainViewModel).GetMethod("SwitchMinimalModeAsync", Flags)!.Invoke(model, [true])!;
+
+        Assert.Equal(1, restarts);
+        Assert.True((await store.LoadAsync()).MinimalMode);
+
+        // This copy stays what it was until it is gone.
+        Assert.False(model.IsMinimal);
+        Assert.True(model.MinimalMode);
+    });
+
+    private static T Build<T>(MainViewModel model, string method) =>
+        (T)typeof(MainViewModel).GetMethod(method, Flags)!.Invoke(model, null)!;
+
     /// <summary>What a start does once the settings are read, without looking for devices.</summary>
     private static void Initialize(MainViewModel model, AppSettings settings)
     {

@@ -47,6 +47,12 @@ public sealed record AppSettings
     /// <summary>What Muted is used for; decides which models clean your voice.</summary>
     public SoundMode Mode { get; init; } = SoundMode.Everyday;
 
+    /// <summary>Only the basics and the lightest models, for a PC that can hardly keep up.</summary>
+    public bool MinimalMode { get; init; }
+
+    /// <summary>The mode while <see cref="MinimalMode"/> is on, so <see cref="Mode"/> stays what it was.</summary>
+    public SoundMode MinimalSoundMode { get; init; } = SoundMode.Game;
+
     /// <summary>Off means only the small standard noise removal, for a very slow PC.</summary>
     public bool StudioVoice { get; init; } = true;
 
@@ -247,6 +253,7 @@ public sealed record AppSettings
                 : -6f,
             ShoutGuardMode = Enum.IsDefined(ShoutGuardMode) ? ShoutGuardMode : ShoutGuardMode.Silence,
             Mode = Mode.OrEveryday(),
+            MinimalSoundMode = MinimalSoundMode == SoundMode.Everyday ? SoundMode.Everyday : SoundMode.Game,
             MonitorVolume = Math.Clamp(MonitorVolume, 0f, 1f),
             TargetLatencyMilliseconds = Math.Clamp(TargetLatencyMilliseconds, 20, 100),
             Theme = Enum.IsDefined(Theme) ? Theme : AppTheme.System,

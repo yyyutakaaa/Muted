@@ -172,6 +172,7 @@ internal sealed partial class MainViewModel
                 SelectedOutput,
                 _engine.Metrics,
                 Mode,
+                IsMinimal,
                 _engine.EchoReferenceLag);
             var version = Infrastructure.AppVersion.Display;
             if (!Shell.Open(IssueLink.Build(report, version)))
@@ -664,7 +665,7 @@ internal sealed partial class MainViewModel
     {
         try
         {
-            if (!ListeningEnabled)
+            if (!ListeningEnabled || IsMinimal)
             {
                 await _listening.StopAsync();
                 ListeningWarning = string.Empty;
@@ -734,6 +735,12 @@ internal sealed partial class MainViewModel
     /// <summary>Runs a command sent by a second launch, like "Muted.exe --toggle-mute".</summary>
     public async Task HandleRemoteAsync(RemoteRequest request)
     {
+        if (IsMinimal && request.Command is (RemoteCommand.ToggleOverlay or RemoteCommand.ToggleListening or RemoteCommand.Profile))
+        {
+            NotificationRequested?.Invoke(this, "That command doesn't work in Minimal mode.");
+            return;
+        }
+
         switch (request.Command)
         {
             case RemoteCommand.Show:
@@ -892,7 +899,7 @@ internal sealed partial class MainViewModel
         NewRuleProfile = Profiles.FirstOrDefault();
         RaiseSetupChanged();
         OfferTour();
-        if (AutoProfileEnabled)
+        if (AutoProfileEnabled && !IsMinimal)
         {
             AutoProfileStatus = "Watching for the programs below.";
             _autoProfileTimer.Start();

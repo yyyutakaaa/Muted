@@ -117,6 +117,10 @@ timeline, so loading or switching a model never moves the sound.
   two. Without AVX2, `DpdfNetOnnx` runs the light model on ONNX Runtime.
 - **Too busy**: when frames keep coming late, the host fades to the lighter model or to
   RNNoise, and tries again later. A late frame never becomes a gap.
+- **Minimal mode** moves every mode one model down: RNNoise alone for Game, DPDFNet 2 for
+  Everyday, and no Meeting. `SuppressionOptions.Minimal` decides that. The mode is read once,
+  at startup, and `App` restarts the process to change it. Settings of features that it leaves
+  out are never overwritten; they are only ignored where they are used.
 - **VoxLock** (`MeetingVoice`) learns from a sample of three seconds and works in pieces
   of 40 ms on its own thread. `SecondVoiceSwitch` decides when it may be heard: after
   CAM++ scored two pieces of speech in a row as somebody else, for half a minute, and not
