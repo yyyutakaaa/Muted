@@ -26,10 +26,16 @@ AppUpdatesURL={#MyAppURL}/releases
 DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
-UninstallDisplayIcon={app}\{#MyAppExeName}
+; Windows keeps the icon of a program it has shown before, so after an update Muted.exe can
+; still have its old one. The shortcuts and the list of apps use icon.ico instead, and
+; ChangesAssociations tells Windows to draw its icons again.
+UninstallDisplayIcon={app}\icon.ico
+ChangesAssociations=yes
 OutputBaseFilename=Muted-Setup-{#MyAppVersion}
 OutputDir=..\artifacts
 SetupIconFile=..\icon.ico
+WizardSmallImageFile=logo.bmp
+WizardImageFile=side.bmp
 Compression=lzma2
 SolidCompression=yes
 ArchitecturesAllowed=x64compatible
@@ -62,9 +68,11 @@ Type: files; Name: "{app}\models\dpdfnet8_48khz_hr.onnx.sha256"
 Type: files; Name: "{app}\licenses\DeepFilterNet.txt"
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"
 Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"; Tasks: desktopicon
+; An update does not ask about the desktop, so a shortcut that is there gets the icon too.
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"; Check: HasDesktopShortcut
 
 ; Starting with Windows is one switch: the Run value the app's own setting reads and
 ; writes. A silent update never touches it, so it cannot undo a choice made in the app.
@@ -87,6 +95,11 @@ const
 function RestartMuted: Boolean;
 begin
   Result := ExpandConstant('{param:RESTARTMUTED|0}') = '1';
+end;
+
+function HasDesktopShortcut: Boolean;
+begin
+  Result := FileExists(ExpandConstant('{autodesktop}\{#MyAppName}.lnk'));
 end;
 
 function InteractiveSetup: Boolean;
