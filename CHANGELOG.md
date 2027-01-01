@@ -11,6 +11,16 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+### Changed
+
+- The installer shows the two circles too.
+
+### Fixed
+
+- **The old icon no longer comes back after an update.** Windows keeps the icon of a program
+  it has shown before. The Start menu, the desktop and the list of apps now use a file with
+  the new one, and the installer asks Windows to draw its icons again.
+
 ## [1.0.0-10101] - 2027-01-01
 
 Beta 1 of 1.0.0, to test what becomes the first 1.0. It replaces 0.12.0, which only came
