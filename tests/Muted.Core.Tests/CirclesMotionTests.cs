@@ -12,7 +12,7 @@ public sealed class CirclesMotionTests
     public void Silence_IsPerfectlyRoundAndStopsDrawing()
     {
         var circles = new CirclesMotion();
-        circles.Settle(removesNoise: true, muted: false);
+        circles.Settle(running: true, removesNoise: true, muted: false);
 
         Play(circles, seconds: 2, _ => 0, _ => 0);
 
@@ -25,7 +25,7 @@ public sealed class CirclesMotionTests
     public void AFanStaysRoundAndAVoiceOverItMakesWaves()
     {
         var circles = new CirclesMotion();
-        circles.Settle(removesNoise: true, muted: false);
+        circles.Settle(running: true, removesNoise: true, muted: false);
 
         Play(circles, seconds: 4, Fan, _ => 0);
         Assert.InRange(Unevenness(circles, sent: false), 0, 1);
@@ -42,7 +42,7 @@ public sealed class CirclesMotionTests
         double WavesFor(double sound)
         {
             var circles = new CirclesMotion();
-            circles.Settle(removesNoise: true, muted: false);
+            circles.Settle(running: true, removesNoise: true, muted: false);
             Play(circles, seconds: 1, _ => 0.002, _ => 0.002);
             Play(circles, seconds: 0.5, _ => sound, _ => sound);
             return Unevenness(circles, sent: true);
@@ -55,7 +55,7 @@ public sealed class CirclesMotionTests
     public void NoiseThatIsTakenOut_MovesOnlyTheMicrophone()
     {
         var circles = new CirclesMotion();
-        circles.Settle(removesNoise: true, muted: false);
+        circles.Settle(running: true, removesNoise: true, muted: false);
         Play(circles, seconds: 1, _ => 0.002, _ => 0);
 
         Play(circles, seconds: 0.5, _ => 0.2, _ => 0);
@@ -73,7 +73,7 @@ public sealed class CirclesMotionTests
     public void NoiseRemovalOff_PullsTheCirclesApartAndMovesThemAsOne()
     {
         var circles = new CirclesMotion();
-        circles.Settle(removesNoise: true, muted: false);
+        circles.Settle(running: true, removesNoise: true, muted: false);
         Assert.True(circles.Offset(Radius) < Radius);
 
         Play(circles, seconds: 1, _ => 0.002, _ => 0, removesNoise: false);
@@ -94,7 +94,7 @@ public sealed class CirclesMotionTests
     public void Muting_CoversTheRightCircleAndLeavesTheMicrophoneMoving()
     {
         var circles = new CirclesMotion();
-        circles.Settle(removesNoise: true, muted: false);
+        circles.Settle(running: true, removesNoise: true, muted: false);
         Play(circles, seconds: 1, _ => 0.002, _ => 0.002);
 
         Play(circles, seconds: 2, _ => 0.25, _ => 0.25, muted: true);
@@ -105,6 +105,59 @@ public sealed class CirclesMotionTests
         var front = new (double X, double Y)[CirclesMotion.FrontPoints];
         circles.TraceFront(front, Radius);
         Assert.All(front, point => Assert.True(point.X > circles.Offset(Radius) + Radius));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Stopping_SlidesApartIntoRingsAndThenStandsStill(bool muted)
+    {
+        var circles = new CirclesMotion();
+        circles.Settle(running: true, removesNoise: true, muted);
+        var (offset, filled) = (circles.Offset(Radius), circles.Filled);
+        for (var frame = 0; frame < 12; frame++)
+        {
+            circles.Step(0, 0, running: false, removesNoise: true, muted, 1d / 60);
+
+            // No jump: every frame goes a part of the way, and the cover fades where it is.
+            Assert.InRange(circles.Offset(Radius) - offset, 0.1, 10);
+            Assert.InRange(filled - circles.Filled, 0.001, 0.15);
+            Assert.Equal(muted ? 1 : 0, circles.Covered);
+            (offset, filled) = (circles.Offset(Radius), circles.Filled);
+        }
+
+        Play(circles, seconds: 2, _ => 0, _ => 0, muted: muted, running: false);
+
+        Assert.Equal(0, circles.Filled);
+        Assert.Equal(0, circles.Together);
+        Assert.Equal(0, circles.Covered);
+        Assert.True(circles.IsStill);
+    }
+
+    /// <summary>The same sound looks the same at 60 and at 240 frames a second.</summary>
+    [Theory]
+    [InlineData(144)]
+    [InlineData(240)]
+    [InlineData(500)]
+    public void TheWaveDoesNotDependOnTheScreen(int rate)
+    {
+        static VoiceWave Speak(int framesPerSecond)
+        {
+            var wave = new VoiceWave();
+            for (var frame = 0; frame < framesPerSecond; frame++)
+            {
+                var time = (double)frame / framesPerSecond;
+                wave.Step(time < 0.5 ? 0.002 : 0.05 + (0.2 * (time - 0.5)), 1d / framesPerSecond);
+            }
+
+            return wave;
+        }
+
+        var (ordinary, fast) = (Speak(60), Speak(rate));
+        foreach (var ago in new[] { 0, 0.1, 0.2, VoiceWave.Memory })
+        {
+            Assert.Equal(ordinary.At(ago), fast.At(ago), 0.03);
+        }
     }
 
     [Fact]
@@ -129,11 +182,12 @@ public sealed class CirclesMotionTests
         Func<int, double> microphone,
         Func<int, double> sent,
         bool removesNoise = true,
-        bool muted = false)
+        bool muted = false,
+        bool running = true)
     {
         for (var frame = 0; frame * Frame < seconds; frame++)
         {
-            circles.Step(microphone(frame), sent(frame), removesNoise, muted, Frame);
+            circles.Step(microphone(frame), sent(frame), running, removesNoise, muted, Frame);
         }
     }
 

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
 using Muted.Core.Dsp;
@@ -16,15 +15,15 @@ namespace Muted.App.Controls;
 /// this only follows the sound and draws. Two empty rings mean that Muted is stopped.
 /// </summary>
 /// <remarks>
-/// Thirty frames a second while there is something to see. A hidden or stopped figure asks for
-/// no frames, and one that is silent keeps the picture it has.
+/// A new picture for every frame of the screen, whatever its rate, while there is something to
+/// see. A hidden or stopped figure asks for no frames, and a silent one keeps its picture.
 /// </remarks>
 public sealed class VoiceCircles : FrameworkElement
 {
     private const int Moments = 512;
-    private const int MomentsPerFrame = 3;
+    private const int MomentsPerStep = 3;
     private const double SecondsPerMoment = 0.01;
-    private const double FrameSeconds = 1d / 30;
+    private const double FirstStep = 1d / 60;
     private const double LongestStep = 0.05;
     private const double SpeakingLevel = 0.12;
 
@@ -45,7 +44,7 @@ public sealed class VoiceCircles : FrameworkElement
         new FrameworkPropertyMetadata(
             false,
             FrameworkPropertyMetadataOptions.AffectsRender,
-            (owner, _) => ((VoiceCircles)owner).OnActiveChanged()));
+            (owner, _) => ((VoiceCircles)owner).Subscribe()));
 
     public static readonly DependencyProperty RemovesNoiseProperty =
         DependencyProperty.Register(nameof(RemovesNoise), typeof(bool), typeof(VoiceCircles), new PropertyMetadata(true));
@@ -64,12 +63,13 @@ public sealed class VoiceCircles : FrameworkElement
     private readonly float[] _sentPeaks = new float[Moments];
     private readonly (double X, double Y)[] _edge = new (double X, double Y)[CirclesMotion.EdgePoints];
     private readonly (double X, double Y)[] _front = new (double X, double Y)[CirclesMotion.FrontPoints];
-    private readonly Stopwatch _clock = Stopwatch.StartNew();
-    private CirclesMotion _motion = new();
-    private double _steppedAt;
+    private readonly Point[] _outline = new Point[CirclesMotion.EdgePoints];
+    private readonly Point[] _cover = new Point[CirclesMotion.FrontPoints + 2];
+    private readonly CirclesMotion _motion = new();
+    private TimeSpan? _steppedAt;
     private bool _subscribed;
-    private bool _speaking;
-    private bool _wasGoing;
+    private (double Filled, double Together, double Covered, bool Speaking) _shown;
+    private bool _arrives;
 
     public VoiceCircles()
     {
@@ -78,7 +78,11 @@ public sealed class VoiceCircles : FrameworkElement
         Unloaded += (_, _) => Subscribe(false);
 
         // Hidden in the tray means no frames at all, not frames nobody sees.
-        IsVisibleChanged += (_, _) => Subscribe();
+        IsVisibleChanged += (_, args) =>
+        {
+            _arrives |= args.NewValue is true;
+            Subscribe();
+        };
     }
 
     public WaveformScope? MicrophoneScope
@@ -151,8 +155,7 @@ public sealed class VoiceCircles : FrameworkElement
     /// <summary>Goes to where the sound of the last seconds ends, for a picture of this moment.</summary>
     internal void ShowNow()
     {
-        Replay();
-        Arrive();
+        _arrives = true;
         InvalidateVisual();
     }
 
@@ -162,48 +165,39 @@ public sealed class VoiceCircles : FrameworkElement
         typeof(VoiceCircles),
         new FrameworkPropertyMetadata(Brushes.Gray, FrameworkPropertyMetadataOptions.AffectsRender));
 
-    private void OnActiveChanged()
-    {
-        if (IsActive)
-        {
-            Replay();
-        }
-
-        Subscribe();
-    }
-
-    /// <summary>Hears the last five seconds again, so the noise of the room is known from the first frame.</summary>
-    private void Replay()
-    {
-        _motion = new CirclesMotion();
-        ReadScopes();
-        for (var moment = MomentsPerFrame; moment <= Moments; moment += MomentsPerFrame)
-        {
-            _motion.Step(
-                Loudness(_microphonePeaks, moment),
-                Loudness(_sentPeaks, moment),
-                removesNoise: false,
-                muted: false,
-                MomentsPerFrame * SecondsPerMoment);
-        }
-
-        _wasGoing = Array.Exists(_microphonePeaks, peak => peak > 0);
-    }
-
     /// <summary>
-    /// The circles slide together when Muted starts. Someone who comes back to the window
-    /// finds them where they belong.
+    /// Starting, stopping, muting and the filter all slide and roll. Someone who opens the
+    /// window finds the circles where they belong, and the noise of the room already known.
     /// </summary>
     private void Arrive()
     {
-        if (_wasGoing)
+        if (!_arrives)
         {
-            _wasGoing = false;
-            _motion.Settle(RemovesNoise, IsMuted);
+            return;
         }
+
+        _arrives = false;
+        if (IsActive)
+        {
+            ReadScopes();
+            for (var moment = MomentsPerStep; moment <= Moments; moment += MomentsPerStep)
+            {
+                Step(moment, MomentsPerStep * SecondsPerMoment);
+            }
+        }
+
+        _motion.Settle(IsActive, RemovesNoise, IsMuted);
     }
 
-    private void Subscribe() => Subscribe(IsLoaded && IsVisible && IsActive);
+    private void Step(int moment, double seconds) => _motion.Step(
+        IsActive ? Loudness(_microphonePeaks, moment) : 0,
+        IsActive ? Loudness(_sentPeaks, moment) : 0,
+        IsActive,
+        RemovesNoise,
+        IsMuted,
+        seconds);
+
+    private void Subscribe() => Subscribe(IsLoaded && IsVisible);
 
     private void Subscribe(bool wanted)
     {
@@ -213,9 +207,9 @@ public sealed class VoiceCircles : FrameworkElement
         }
 
         _subscribed = wanted;
+        _steppedAt = null;
         if (wanted)
         {
-            _steppedAt = _clock.Elapsed.TotalSeconds;
             CompositionTarget.Rendering += OnRendering;
         }
         else
@@ -224,25 +218,22 @@ public sealed class VoiceCircles : FrameworkElement
         }
     }
 
+    /// <summary>Windows calls this once for every frame that the screen is about to show.</summary>
     private void OnRendering(object? sender, EventArgs eventArgs)
     {
-        var now = _clock.Elapsed.TotalSeconds;
-        var passed = now - _steppedAt;
-        if (passed < FrameSeconds)
+        var now = ((RenderingEventArgs)eventArgs).RenderingTime;
+        if (now == _steppedAt)
         {
             return;
         }
 
+        var passed = _steppedAt is { } before ? (now - before).TotalSeconds : FirstStep;
         _steppedAt = now;
         Arrive();
         ReadScopes();
-        _motion.Step(
-            Loudness(_microphonePeaks, Moments),
-            Loudness(_sentPeaks, Moments),
-            RemovesNoise,
-            IsMuted,
-            Math.Min(passed, LongestStep));
-        if (!SystemParameters.ClientAreaAnimation)
+        Step(Moments, Math.Clamp(passed, 0, LongestStep));
+        var moves = SystemParameters.ClientAreaAnimation;
+        if (!moves)
         {
             ShowWithoutAnimation();
         }
@@ -250,17 +241,22 @@ public sealed class VoiceCircles : FrameworkElement
         {
             InvalidateVisual();
         }
+
+        // The two rings of a stopped Muted stand still, so they need no more frames.
+        if (!IsActive && (!moves || _motion.IsStill))
+        {
+            Subscribe(false);
+        }
     }
 
     /// <summary>Windows is set to show no animations: a ring says that you talk, and nothing moves.</summary>
     private void ShowWithoutAnimation()
     {
-        var (together, covered) = (_motion.Together, _motion.Covered);
-        _motion.Settle(RemovesNoise, IsMuted);
-        var speaking = _motion.MicrophoneLevel > SpeakingLevel;
-        if (speaking != _speaking || together != _motion.Together || covered != _motion.Covered)
+        _motion.Settle(IsActive, RemovesNoise, IsMuted);
+        var shown = (_motion.Filled, _motion.Together, _motion.Covered, _motion.MicrophoneLevel > SpeakingLevel);
+        if (shown != _shown)
         {
-            _speaking = speaking;
+            _shown = shown;
             InvalidateVisual();
         }
     }
@@ -276,12 +272,12 @@ public sealed class VoiceCircles : FrameworkElement
     private static double Loudness(float[] peaks, int until)
     {
         var energy = 0d;
-        for (var moment = until - MomentsPerFrame; moment < until; moment++)
+        for (var moment = until - MomentsPerStep; moment < until; moment++)
         {
             energy += peaks[moment] * peaks[moment];
         }
 
-        return Math.Sqrt(energy / MomentsPerFrame);
+        return Math.Sqrt(energy / MomentsPerStep);
     }
 
     protected override void OnRender(DrawingContext context)
@@ -292,20 +288,31 @@ public sealed class VoiceCircles : FrameworkElement
             return;
         }
 
+        Arrive();
         var middle = new Point(ActualWidth / 2, ActualHeight / 2);
-        if (!IsActive)
+        if (_motion.Filled < 1)
         {
+            context.PushOpacity(1 - _motion.Filled);
             DrawRings(context, middle, radius);
-            return;
+            context.Pop();
         }
 
-        Arrive();
+        if (_motion.Filled > 0)
+        {
+            context.PushOpacity(_motion.Filled);
+            DrawCircles(context, middle, radius);
+            context.Pop();
+        }
+    }
+
+    private void DrawCircles(DrawingContext context, Point middle, double radius)
+    {
         var moves = SystemParameters.ClientAreaAnimation;
         var strength = !moves ? 0 : radius < SmallRadius ? SmallStrength : 1;
         _motion.TraceMicrophone(_edge, radius, strength);
-        var microphone = Shape(_edge, middle);
+        var microphone = Shape(_edge, _outline, middle);
         _motion.TraceSent(_edge, radius, strength);
-        var sent = Shape(_edge, middle);
+        var sent = Shape(_edge, _outline, middle);
 
         context.DrawGeometry(MicrophoneBrush, null, microphone);
         context.DrawGeometry(SentBrush, null, sent);
@@ -318,7 +325,7 @@ public sealed class VoiceCircles : FrameworkElement
         }
 
         // A contrast theme has no soft colours to tell the circles apart, so it gets outlines.
-        if (SystemParameters.HighContrast || (!moves && _speaking))
+        if (SystemParameters.HighContrast || (!moves && _shown.Speaking))
         {
             context.DrawGeometry(null, new Pen(MicrophoneRingBrush, 3), microphone);
         }
@@ -332,7 +339,9 @@ public sealed class VoiceCircles : FrameworkElement
     private void DrawCover(DrawingContext context, Point middle, double radius, Geometry microphone, Geometry sent)
     {
         _motion.TraceFront(_front, radius);
-        context.PushClip(Shape(_front, middle, left: middle.X - ActualWidth));
+        _cover[^2] = new Point(middle.X - ActualWidth, middle.Y + _front[^1].Y);
+        _cover[^1] = new Point(middle.X - ActualWidth, middle.Y + _front[0].Y);
+        context.PushClip(Shape(_front, _cover, middle));
         context.DrawGeometry(VoiceBrush, null, sent);
         context.Pop();
         context.PushClip(microphone);
@@ -345,21 +354,18 @@ public sealed class VoiceCircles : FrameworkElement
     private void DrawRings(DrawingContext context, Point middle, double radius)
     {
         const double Thickness = 2;
-        var offset = new CirclesMotion().Offset(radius);
+        var offset = _motion.Offset(radius);
         var ring = radius - (Thickness / 2);
         context.DrawEllipse(null, new Pen(MicrophoneRingBrush, Thickness), new Point(middle.X - offset, middle.Y), ring, ring);
         context.DrawEllipse(null, new Pen(SentRingBrush, Thickness), new Point(middle.X + offset, middle.Y), ring, ring);
     }
 
-    /// <param name="left">For an open line: how far to the left the shape behind it goes.</param>
-    private static StreamGeometry Shape((double X, double Y)[] line, Point middle, double? left = null)
+    /// <param name="points">Gets the line, and may already hold more points behind it.</param>
+    private static StreamGeometry Shape((double X, double Y)[] line, Point[] points, Point middle)
     {
-        var points = new List<Point>(line.Length + 2);
-        points.AddRange(line.Select(point => new Point(middle.X + point.X, middle.Y + point.Y)));
-        if (left is { } edge)
+        for (var index = 0; index < line.Length; index++)
         {
-            points.Add(new Point(edge, points[^1].Y));
-            points.Add(new Point(edge, points[0].Y));
+            points[index] = new Point(middle.X + line[index].X, middle.Y + line[index].Y);
         }
 
         var shape = new StreamGeometry();

@@ -24,6 +24,7 @@ public sealed class CirclesMotion
     private const double Overlap = 0.8;
     private const double SlideSeconds = 0.16;
     private const double RollSeconds = 0.2;
+    private const double FillSeconds = 0.16;
 
     private readonly VoiceWave _microphone = new();
     private readonly VoiceWave _sent = new();
@@ -34,6 +35,9 @@ public sealed class CirclesMotion
 
     /// <summary>0 when you are heard, 1 when the right circle is covered.</summary>
     public double Covered { get; private set; }
+
+    /// <summary>0 when Muted is stopped and only two rings are left, 1 while it runs.</summary>
+    public double Filled { get; private set; }
 
     /// <summary>True when the next frame would look the same as this one.</summary>
     public bool IsStill { get; private set; }
@@ -46,22 +50,28 @@ public sealed class CirclesMotion
 
     public static double HeightFor(double radius) => radius * (2 + (2.4 * WaveHeight));
 
-    public void Step(double microphone, double sent, bool removesNoise, bool muted, double seconds)
+    public void Step(double microphone, double sent, bool running, bool removesNoise, bool muted, double seconds)
     {
-        var (together, covered) = (removesNoise ? 1d : 0d, muted ? 1d : 0d);
-        IsStill = _microphone.IsFlat && _sent.IsFlat && Together == together && Covered == covered;
+        // A stopped Muted slides apart into two rings. What covered the right circle fades with it.
+        var filled = running ? 1d : 0d;
+        var together = running && removesNoise ? 1d : 0d;
+        var covered = running ? (muted ? 1d : 0d) : Filled > 0 ? Covered : 0;
+        IsStill = _microphone.IsFlat && _sent.IsFlat
+            && Filled == filled && Together == together && Covered == covered;
         _time += seconds;
         _microphone.Step(microphone, seconds);
         _sent.Step(sent, seconds);
         Together = Approach(Together, together, seconds / SlideSeconds);
-        Covered = Approach(Covered, covered, seconds / RollSeconds);
+        Covered = Filled > 0 ? Approach(Covered, covered, seconds / RollSeconds) : covered;
+        Filled = Approach(Filled, filled, seconds / FillSeconds);
     }
 
     /// <summary>Skips the slide and the roll: both circles are where they belong.</summary>
-    public void Settle(bool removesNoise, bool muted)
+    public void Settle(bool running, bool removesNoise, bool muted)
     {
-        Together = removesNoise ? 1 : 0;
-        Covered = muted ? 1 : 0;
+        Filled = running ? 1 : 0;
+        Together = running && removesNoise ? 1 : 0;
+        Covered = running && muted ? 1 : 0;
         IsStill = false;
     }
 

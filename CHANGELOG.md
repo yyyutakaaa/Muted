@@ -11,6 +11,18 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+## [0.12.0-30101] - 2027-01-01
+
+Beta 3 of 0.12.0.
+
+### Changed
+
+- The circles move as smoothly as your screen can show, also at 144 Hz and above.
+
+### Fixed
+
+- Stop slides the circles apart instead of making them jump.
+
 ## [0.12.0-20101] - 2027-01-01
 
 Beta 2 of 0.12.0. The window gets a new look.

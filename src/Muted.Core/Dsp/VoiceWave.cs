@@ -19,7 +19,9 @@ public sealed class VoiceWave
     private const double AttackSeconds = 0.05;
     private const double ReleaseSeconds = 0.14;
     private const double Flat = 0.004;
-    private const int Moments = 64;
+
+    /// <summary>Enough to remember that long on a screen of 500 Hz.</summary>
+    private const int Moments = 160;
 
     private readonly double[] _times = new double[Moments];
     private readonly double[] _levels = new double[Moments];
