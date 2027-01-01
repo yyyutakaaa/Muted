@@ -30,8 +30,8 @@ Beta under Settings, Updates.
 ## A look inside
 
 Every setting has its own tile. Hold your mouse still on one and a few words tell you what
-it does. Once it is set up, Muted offers a short tour, and the question mark at the
-top starts that again whenever you want.
+it does. Muted offers a short tour after the setup, and the question mark at the top starts
+it again whenever you want.
 
 <p align="center">
   <picture>
