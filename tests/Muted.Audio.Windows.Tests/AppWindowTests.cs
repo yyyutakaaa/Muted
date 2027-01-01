@@ -488,6 +488,34 @@ public sealed class AppWindowTests
         }
 
         model.IsMuted = false;
+        VerifyOverlayRests(model);
+    }
+
+    /// <summary>It lies over a game, so it may only draw while something moves.</summary>
+    private static void VerifyOverlayRests(MainViewModel model)
+    {
+        model.MicrophoneScope.Clear();
+        model.Scope.Clear();
+        var overlay = new OverlayWindow(model);
+        overlay.Show();
+        var circles = (VoiceCircles)overlay.FindName("Circles");
+        PumpUntil(() => circles.IsResting);
+        Assert.True(circles.IsResting);
+
+        model.IsMuted = true;
+        Assert.False(circles.IsResting);
+        PumpUntil(() => circles.IsResting);
+        Assert.True(circles.IsResting);
+
+        for (var moment = 0; moment < 8; moment++)
+        {
+            model.MicrophoneScope.Push(0.3f);
+        }
+
+        PumpUntil(() => !circles.IsResting);
+        Assert.False(circles.IsResting);
+        overlay.Close();
+        model.IsMuted = false;
     }
 
     private static ContentControl Host(MainWindow window) => (ContentControl)window.FindName("PageHost");

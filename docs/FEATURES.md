@@ -174,8 +174,9 @@ The tray icon has the same two circles as Home. The right one is broken while yo
 muted, and two grey rings mean that Muted is stopped. Its menu can start and stop,
 mute, change the mode or the profile, and open the small window.
 
-**Settings → Tray, overlay and sounds → In-game indicator** puts a small *Live* or
-*Muted* pill on top of every window while Muted runs. Clicks go through it. Exclusive
+**Settings → Tray, overlay and sounds → In-game indicator** puts the circles and
+*Live* or *Muted* on top of every window while Muted runs. They move with your voice and
+stand still while it is quiet. Clicks go through them. Exclusive
 full-screen games draw over all windows, so use borderless or windowed mode to see it.
 There are also optional sounds for push to talk, and a reminder when you keep talking
 while muted.

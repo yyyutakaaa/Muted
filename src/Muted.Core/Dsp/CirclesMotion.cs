@@ -29,6 +29,7 @@ public sealed class CirclesMotion
     /// <summary>The width of the crack at rest and how far it reaches, as a part of the radius.</summary>
     private const double CrackWidth = 0.13;
     private const double CrackReach = 1.2;
+    private const double SmallestCrack = 3.4;
 
     /// <summary>How long the halves need to meet again, and how long until nothing springs.</summary>
     private const double CloseSeconds = 0.2;
@@ -143,9 +144,9 @@ public sealed class CirclesMotion
         }
     }
 
-    /// <summary>How far a half is from where it belongs.</summary>
+    /// <summary>How far a half is from where it belongs. Small circles get a crack you can still see.</summary>
     public (double X, double Y) Shift(double radius, int side) =>
-        Turn(Along * side, CrackWidth / 2 * Math.Max(0, Open) * side, radius, 0);
+        Turn(Along * side, Math.Max(CrackWidth, SmallestCrack / radius) / 2 * Math.Max(0, Open) * side, radius, 0);
 
     /// <summary>A point far behind one end of the crack, to close the shape of a half.</summary>
     public (double X, double Y) Behind(double radius, int side, bool atTheEnd) =>

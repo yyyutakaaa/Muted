@@ -247,15 +247,6 @@ internal sealed partial class MainViewModel
         }
     }
 
-    private bool _overlaySpeaking;
-
-    /// <summary>Speaking right now, kept up to date even while every window is hidden.</summary>
-    public bool OverlaySpeaking
-    {
-        get => _overlaySpeaking;
-        private set => SetProperty(ref _overlaySpeaking, value);
-    }
-
     // ---------------------------------------------------------------- automatic profiles
 
     public bool AutoProfileEnabled

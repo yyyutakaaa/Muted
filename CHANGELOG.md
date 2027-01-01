@@ -18,8 +18,10 @@ Beta 2 of 1.0.0.
 ### Changed
 
 - **Mute breaks the orange circle in two.** The halves jump apart and spring back to a narrow
-  crack, which moves with your voice. When you unmute they snap together. The small window,
-  the tray icon and the indicator over your game show the crack too.
+  crack, which moves with your voice. When you unmute they snap together. The small window
+  and the tray icon show the crack too.
+- **The indicator over your game is larger and moves.** Its circles wave when you talk and
+  break when you mute. While it is quiet it draws nothing.
 - The installer shows the two circles too.
 
 ### Fixed

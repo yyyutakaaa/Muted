@@ -289,7 +289,6 @@ internal sealed partial class MainViewModel
         {
             _featureTimer.Stop();
             TraySpeaking = false;
-            OverlaySpeaking = false;
             HealthWarning = string.Empty;
             if (IsRecording) StopRecording();
             PausePlayback();
@@ -335,7 +334,6 @@ internal sealed partial class MainViewModel
         var feedback = _feedback.Update(_feedbackClock.Elapsed.TotalSeconds, metrics,
             IsMuted && !_previewMuted, IsEffectivelyMuted, MuteReminderEnabled, HealthWarningsEnabled);
         TraySpeaking = SpeakingTrayEnabled && feedback.Speaking;
-        OverlaySpeaking = feedback.Speaking;
         if (feedback.RemindMute)
         {
             NotificationRequested?.Invoke(this, "You are speaking while Muted's microphone is muted.");

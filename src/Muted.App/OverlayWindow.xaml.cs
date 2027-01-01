@@ -45,8 +45,8 @@ public partial class OverlayWindow : Window
     public void PlaceOnScreen()
     {
         var area = SystemParameters.WorkArea;
-        var width = ActualWidth > 0 ? ActualWidth : 90;
-        var height = ActualHeight > 0 ? ActualHeight : 36;
+        var width = ActualWidth > 0 ? ActualWidth : 164;
+        var height = ActualHeight > 0 ? ActualHeight : 64;
         (Left, Top) = _viewModel.OverlayPosition switch
         {
             OverlayPosition.TopLeft => (area.Left + EdgeMargin, area.Top + EdgeMargin),
