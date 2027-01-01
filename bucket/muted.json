@@ -1,5 +1,5 @@
 {
-  "version": "0.9.1",
+  "version": "1.0.0",
   "description": "Removes background noise from your microphone with RNNoise, locally, before Discord, Teams or your game hears it.",
   "homepage": "https://github.com/yyyutakaaa/Muted",
   "license": "MIT",
@@ -10,8 +10,8 @@
   ],
   "architecture": {
     "64bit": {
-      "url": "https://github.com/yyyutakaaa/Muted/releases/download/v0.9.1/Muted-win-x64.zip",
-      "hash": "591c2f848f37d101cc6f0df613800a4933313a3aa941e4e052064edc7eaa96e5"
+      "url": "https://github.com/yyyutakaaa/Muted/releases/download/v1.0.0/Muted-win-x64.zip",
+      "hash": "e307f4036b25c4361e02f96047d7517fe963385193e779d4f7d4fd7bf3f08576"
     }
   },
   "bin": "Muted.exe",
