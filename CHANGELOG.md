@@ -2,14 +2,65 @@
 
 All notable changes to Muted are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
-[Semantic Versioning](https://semver.org/). While Muted is below 1.0, a minor
-version may still change how a setting works.
+[Semantic Versioning](https://semver.org/).
 
 When you cut a release, move the entries under **Unreleased** into a new section
 named after the version, for example `## [0.9.0] - 2026-11-20`. The release
 workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
+
+## [1.0.0] - 2027-01-01
+
+This is everything that changed since 0.9.1. If you have 0.9.1, Muted offers the update by
+itself and your settings and profiles come along.
+
+### Added
+
+- **Game, Everyday and Meeting.** You choose what you use Muted for, and Muted picks the
+  model. Game leaves the processor to your game, and Everyday sounds best.
+- **Meeting takes out one other person in the room.** It downloads its models once, about
+  110 MB, and asks you to read a short text so it knows your voice. It is too heavy next to
+  a game, and two voices that sound alike are still hard for it. Record a test first.
+- **Only my voice** turns your microphone down while someone else talks and you don't.
+- **Tune to my voice follows what you read**, with speech recognition that runs on your own
+  PC. The models for it are downloaded the first time, about 95 MB.
+- **Minimal mode, for a PC that can hardly keep up.** It uses the lightest models and turns
+  off the extras. You find it at the bottom of Settings, and Muted restarts for it.
+- A mute button on Home.
+- Home names the app that is listening, and helps you when there is none.
+- Muted helps you install VB-CABLE, and you can use a virtual cable that it doesn't know.
+- A warning when your microphone runs at a low quality, as most Bluetooth headsets do.
+- A short tour of Muted. The question mark in the title bar starts it again.
+
+### Changed
+
+- **A new window.** Blue is your microphone, orange is what others get, and Muted is where
+  the two circles overlap. They wave when you talk, and the orange one breaks in two when
+  you mute. The tray icon, the small window and the indicator over your game show the same.
+- **Settings are easier to find.** How you sound is under Adjust sound, and the app itself is
+  under Settings. Hold the pointer still on a setting to read what it does.
+- **One goal for loudness** keeps you equally loud. If you had set your own levels, they stay.
+- **The best model is about five times lighter**, so Everyday can use it.
+- When your PC is too busy, Muted fades to something lighter instead of leaving gaps.
+- The first word after a pause is no longer cut off.
+- Muted looks for updates every six hours while it runs, and only tells you with a notice.
+- Muted runs on .NET 10, which is inside the download.
+
+### Fixed
+
+- **Muted keeps trying when your microphone drops out**, and comes back to the one you chose.
+  It used to give up after about a minute.
+- It never takes the virtual cable as its microphone any more.
+- You stay muted when you switch profiles or when your microphone comes back.
+- Loud speech no longer crackles, and a busy game causes fewer gaps.
+- Push to talk no longer stays open when you lock your PC while you talk.
+- A damaged settings file no longer costs you your setup. Muted goes back to a copy.
+
+### Removed
+
+- The Classic model, DeepFilterNet3. Game is better and lighter.
+- The voice presets. Presets that you used stay as a profile.
 
 ## [1.0.0-30101] - 2027-01-01
 
@@ -720,7 +771,8 @@ First public preview.
 - Device refresh on hotplug, tray mode and autostart.
 - An installer.
 
-[Unreleased]: https://github.com/yyyutakaaa/Muted/compare/v0.10.0-51201...HEAD
+[Unreleased]: https://github.com/yyyutakaaa/Muted/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/yyyutakaaa/Muted/compare/v0.9.1...v1.0.0
 [0.10.0-51201]: https://github.com/yyyutakaaa/Muted/compare/v0.10.0-beta4...v0.10.0-51201
 [0.10.0-beta4]: https://github.com/yyyutakaaa/Muted/compare/v0.10.0-beta3...v0.10.0-beta4
 [0.10.0-beta3]: https://github.com/yyyutakaaa/Muted/compare/v0.10.0-beta2...v0.10.0-beta3

@@ -24,11 +24,6 @@ free, no account, no cloud, no telemetry.
 
 Tutorials, answers and help are on **[muted.mehdioul.dev](https://muted.mehdioul.dev)**.
 
-This page describes 1.0, which is in beta. Until it is done, the latest release is an
-older version with a different window. You get the beta from the
-[releases page](https://github.com/yyyutakaaa/Muted/releases), or inside Muted by choosing
-Beta under Settings, Updates.
-
 ## A look inside
 
 Every setting has its own tile. Hold your mouse still on one and a few words tell you what
