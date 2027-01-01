@@ -123,11 +123,11 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>The whole tour, and every part of it by name.</summary>
+    /// <summary>The tour, and the explanation of every page by name.</summary>
     private void FillHelpMenu()
     {
         var items = HelpButton.ContextMenu!.Items;
-        items.Add(new MenuItem { Header = "The whole tour", Command = _viewModel.Tour.StartCommand });
+        items.Add(new MenuItem { Header = "Short tour", Command = _viewModel.Tour.StartCommand });
         items.Add(new Separator());
         foreach (var topic in TourTopic.All)
         {

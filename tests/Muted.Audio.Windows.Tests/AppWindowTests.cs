@@ -350,7 +350,7 @@ public sealed class AppWindowTests
         var menu = buttons[0].ContextMenu!;
         Assert.True(menu.IsOpen);
         Assert.Equal(
-            TourTopic.All.Select(topic => topic.Title).Prepend("The whole tour"),
+            TourTopic.All.Select(topic => topic.Title).Prepend("Short tour"),
             menu.Items.OfType<MenuItem>().Select(item => item.Header));
         SaveElement(menu, "window-help-menu");
         menu.IsOpen = false;
@@ -374,10 +374,13 @@ public sealed class AppWindowTests
         {
             theme.Apply(mode, false);
             tour.StartCommand.Execute(null);
+            Assert.Equal("1 of 7", tour.Progress);
+            var topics = new Queue<TourTopic>(TourTopic.All);
+            var part = "tour";
             for (var card = 1; tour.IsOpen; card++)
             {
                 Pump();
-                var name = $"tour-{card:00}-{mode}".ToLowerInvariant();
+                var name = $"{part}-{card:00}-{mode}".ToLowerInvariant();
                 Save(window, name);
                 problems.AddRange(FindProblems(window).Select(problem => $"{name}: {problem}"));
                 foreach (var mark in tour.Step.Marks)
@@ -392,9 +395,25 @@ public sealed class AppWindowTests
                 Assert.True(window.IsActive is false || ((Button)view.FindName("NextButton")).IsFocused, $"{name}: Next has no focus");
                 Assert.Equal(tour.CanSkip ? "Next" : "Done", tour.NextText);
                 tour.NextCommand.Execute(null);
+                if (tour.IsOpen)
+                {
+                    continue;
+                }
+
+                if (part == "tour")
+                {
+                    Assert.Equal(AppPage.Home, model.SelectedPage);
+                }
+
+                // And then everything under the question mark.
+                if (topics.TryDequeue(out var topic))
+                {
+                    part = "explain";
+                    tour.StartCommand.Execute(topic);
+                }
             }
 
-            Assert.Equal(AppPage.Home, model.SelectedPage);
+            model.OpenPage(AppPage.Home);
         }
 
         theme.Apply(AppTheme.Dark, false);

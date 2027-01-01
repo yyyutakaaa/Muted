@@ -4,8 +4,8 @@ using Muted.App.Infrastructure;
 namespace Muted.App.ViewModels;
 
 /// <summary>
-/// The tour past every page. It is offered once after an update, and the question mark in the
-/// title bar starts it again, as a whole or for one page.
+/// The tour of what you use most. It is offered once after an update, and the question mark in
+/// the title bar starts it again or explains one page.
 /// </summary>
 internal sealed class TourViewModel : ObservableObject
 {
@@ -14,14 +14,14 @@ internal sealed class TourViewModel : ObservableObject
 
     private static readonly TourStep Welcome = new(
         "See what Muted can do",
-        "This tour opens every page and says what it is for. If you skip it, you can still find it under the question mark at the top.",
+        "A short tour of what you use most. If you skip it, you can still find it under the question mark at the top.",
         "HelpButton");
 
     private readonly MainViewModel _model;
     private IReadOnlyList<(AppPage Page, TourStep Step)> _steps = [];
     private int _index;
     private bool _isOpen;
-    private bool _isWhole;
+    private bool _isTour;
     private bool _turning;
 
     public TourViewModel(MainViewModel model)
@@ -37,7 +37,7 @@ internal sealed class TourViewModel : ObservableObject
     /// <summary>Raised when there is another card, or none any more.</summary>
     public event EventHandler? Changed;
 
-    /// <summary>Starts one topic, or the whole tour without one.</summary>
+    /// <summary>Starts one topic, or the tour without one.</summary>
     public RelayCommand<TourTopic> StartCommand { get; }
 
     public RelayCommand NextCommand { get; }
@@ -57,7 +57,7 @@ internal sealed class TourViewModel : ObservableObject
 
     public TourStep Step => IsWelcome ? Welcome : _steps[_index].Step;
 
-    /// <summary>Such as "3 of 24"; empty when there is only one card.</summary>
+    /// <summary>Such as "3 of 7"; empty when there is only one card.</summary>
     public string Progress => _steps.Count > 1 ? $"{_index + 1} of {_steps.Count}" : string.Empty;
 
     public bool CanGoBack => _index > 0;
@@ -82,10 +82,8 @@ internal sealed class TourViewModel : ObservableObject
     private void Start(TourTopic? topic)
     {
         _model.RememberTour();
-        _isWhole = topic is null;
-        _steps = (topic is null ? TourTopic.All : [topic])
-            .SelectMany(part => part.Steps.Select(step => (part.Page, step)))
-            .ToArray();
+        _isTour = topic is null;
+        _steps = topic is null ? TourTopic.Tour : topic.Cards.ToArray();
 
         // After one topic you stay on its page, and Back goes to where you asked for it.
         Turn(() => _model.OpenPage(_steps[0].Page));
@@ -125,7 +123,7 @@ internal sealed class TourViewModel : ObservableObject
 
         _model.RememberTour();
         IsOpen = false;
-        if (!IsWelcome && _isWhole)
+        if (!IsWelcome && _isTour)
         {
             _model.OpenPage(AppPage.Home);
         }

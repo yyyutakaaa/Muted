@@ -6,10 +6,10 @@ namespace Muted.App.ViewModels;
 /// </param>
 internal sealed record TourStep(string Title, string Text, params string[] Marks);
 
-/// <summary>A part of the tour that can be asked for again under the question mark.</summary>
+/// <summary>The explanation of one page, to ask for under the question mark.</summary>
 internal sealed record TourTopic(string Title, AppPage Page, params TourStep[] Steps)
 {
-    /// <summary>In the order of the tour: what you use every day first, every other page after it.</summary>
+    /// <summary>What you use every day first, every other page after it.</summary>
     public static IReadOnlyList<TourTopic> All { get; } =
     [
         new("Home", AppPage.Home,
@@ -18,7 +18,7 @@ internal sealed record TourTopic(string Title, AppPage Page, params TourStep[] S
             new TourStep("Game, Everyday and Meeting", "Everyday sounds best. Game is lighter, so your game keeps the processor. Meeting also takes out one other person in the room. It needs a download and a recording of your voice first.", "Modes"),
             new TourStep("The row at the bottom", "From here you record a test, adjust your sound or open Settings. While Muted runs there is a square too, which stops it.", "BottomRow")),
         new("Small window and help", AppPage.Home,
-            new TourStep("Small window and help", "The square next to the cross turns Muted into a small window that stays on top, with a mute button. Under the question mark you can get any part of this tour again.", "HelpButton", "SmallWindowButton")),
+            new TourStep("Small window and help", "The square next to the cross turns Muted into a small window that stays on top, with a mute button. Under the question mark you can start this tour again or get the explanation of one page.", "HelpButton", "SmallWindowButton")),
         new(AppPage.Sound.Title(), AppPage.Sound,
             new TourStep("Echo", "For when you use speakers. Muted takes their sound out of your microphone, so people in your call don't hear themselves.", "EchoSwitch"),
             new TourStep("Noise", "Remove noise is what Muted is for, so leave it on. Only my voice turns you down while someone else talks. Muted has to learn your voice first, with Tune to my voice.", "NoiseSwitch", "OnlyMyVoiceSwitch"),
@@ -56,4 +56,18 @@ internal sealed record TourTopic(string Title, AppPage Page, params TourStep[] S
         new(AppPage.About.Title(), AppPage.About,
             new TourStep("About Muted", "Which version you have, who made the parts inside it, and a way to support Muted."))
     ];
+
+    /// <summary>The tour itself: short, because every page can explain itself when you ask for it.</summary>
+    public static IReadOnlyList<(AppPage Page, TourStep Step)> Tour { get; } =
+    [
+        .. StepsOf(AppPage.Home, 0),
+        (AppPage.Sound, new TourStep("Adjust sound", "This is about how you sound to others: echo, noise, a warmer voice and how loud you are. At the bottom you can record a test and hear it back.")),
+        .. StepsOf(AppPage.Settings, 0),
+        .. StepsOf(AppPage.Home, 1)
+    ];
+
+    public IEnumerable<(AppPage Page, TourStep Step)> Cards => Steps.Select(step => (Page, step));
+
+    private static IEnumerable<(AppPage Page, TourStep Step)> StepsOf(AppPage page, int which) =>
+        All.Where(topic => topic.Page == page).ElementAt(which).Cards;
 }

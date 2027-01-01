@@ -13,10 +13,10 @@ workflow puts that section at the top of the GitHub release notes.
 
 ### Added
 
-- **A tour of Muted.** After this update Muted offers to open every page and say what it is
-  for. You can skip it at any point. If you are new, it comes after you set Muted up.
-- **A question mark in the title bar.** It lists every part of the tour, so you can get the
-  explanation of one page again.
+- **A short tour of Muted.** After this update Muted offers to show you what you use most, in
+  seven cards. You can skip it at any point. If you are new, it comes after you set Muted up.
+- **A question mark in the title bar.** It starts the tour again, or explains the page you
+  choose.
 
 ### Changed
 
