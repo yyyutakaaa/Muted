@@ -10,7 +10,7 @@
     </UserControl.Resources>
     <DockPanel LastChildFill="True">
         <!-- Always at the bottom, however tall the window is. -->
-        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
+        <StackPanel x:Name="BottomRow" DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
             <Button x:Name="StopButton" ToolTip="Stop" Style="{StaticResource IconButtonStyle}" Command="{Binding ToggleCommand}" Visibility="{Binding CanStop, Converter={StaticResource BoolToVisibility}}" Tag="M8,5 H16 A3,3 0 0 1 19,8 V16 A3,3 0 0 1 16,19 H8 A3,3 0 0 1 5,16 V8 A3,3 0 0 1 8,5 Z" />
             <Button ToolTip="Record a test" Style="{StaticResource IconButtonStyle}" Click="Test_OnClick" Tag="M3,12 A9,9 0 1 0 21,12 A9,9 0 1 0 3,12 Z M9,12 A3,3 0 1 0 15,12 A3,3 0 1 0 9,12 Z" />
             <Button ToolTip="Adjust sound" Style="{StaticResource IconButtonStyle}" Command="{Binding OpenPageCommand}" CommandParameter="{x:Static models:AppPage.Sound}" Tag="M4,7 H13 M19,7 H20 M13,7 A3,3 0 1 0 19,7 A3,3 0 1 0 13,7 Z M4,17 H5 M11,17 H20 M5,17 A3,3 0 1 0 11,17 A3,3 0 1 0 5,17 Z" />
@@ -18,7 +18,7 @@
         </StackPanel>
 
         <StackPanel>
-            <controls:VoiceCircles Height="248" Margin="0,16,0,0" MicrophoneScope="{Binding MicrophoneScope}" SentScope="{Binding Scope}" RemovesNoise="{Binding SuppressionEnabled}" IsMuted="{Binding IsEffectivelyMuted}" IsActive="{Binding IsRunning}" />
+            <controls:VoiceCircles x:Name="Circles" Height="248" Margin="0,16,0,0" MicrophoneScope="{Binding MicrophoneScope}" SentScope="{Binding Scope}" RemovesNoise="{Binding SuppressionEnabled}" IsMuted="{Binding IsEffectivelyMuted}" IsActive="{Binding IsRunning}" />
 
             <!-- One or two words, and a second line only when there is something to do. -->
             <TextBlock Text="{Binding HomeHeadline}" TextAlignment="Center" Margin="0,16,0,0" AutomationProperties.LiveSetting="Polite" AutomationProperties.HeadingLevel="Level1">
@@ -64,7 +64,7 @@
                 </Button.Style>
             </Button>
 
-            <Border Style="{StaticResource SegmentFrameStyle}" MaxWidth="368" Margin="0,36,0,0">
+            <Border x:Name="Modes" Style="{StaticResource SegmentFrameStyle}" MaxWidth="368" Margin="0,36,0,0">
                 <UniformGrid Rows="1">
                     <RadioButton x:Name="GameMode" GroupName="Mode" Content="Game" ToolTip="Lighter, so your game keeps the processor" Style="{StaticResource SegmentStyle}" IsChecked="{Binding Mode, Converter={StaticResource EnumToBoolean}, ConverterParameter=Game}" />
                     <RadioButton x:Name="EverydayMode" GroupName="Mode" Content="Everyday" ToolTip="The best sound for one voice" Style="{StaticResource SegmentStyle}" IsChecked="{Binding Mode, Converter={StaticResource EnumToBoolean}, ConverterParameter=Everyday}" />

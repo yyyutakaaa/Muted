@@ -26,6 +26,7 @@ internal sealed partial class MainViewModel
     private readonly ListeningEngine _listening = new();
     private DispatcherTimer _autoProfileTimer = null!;
     private bool _setupCompleted;
+    private int _tourSeen;
     private bool _overlayEnabled;
     private OverlayPosition _overlayPosition = OverlayPosition.TopCenter;
     private bool _autoProfileEnabled;
@@ -120,6 +121,32 @@ internal sealed partial class MainViewModel
                  })
         {
             OnPropertyChanged(name);
+        }
+    }
+
+    // ---------------------------------------------------------------- tour
+
+    public TourViewModel Tour { get; private set; } = null!;
+
+    /// <summary>
+    /// Offers the tour once after an update. Someone who still has to set Muted up gets that
+    /// first, and the tour after it.
+    /// </summary>
+    private void OfferTour()
+    {
+        if (_tourSeen < TourViewModel.Edition && (SetupCompleted || IsRoutingReady))
+        {
+            Tour.Offer();
+        }
+    }
+
+    /// <summary>Started or skipped: either way it does not come back by itself.</summary>
+    internal void RememberTour()
+    {
+        if (_tourSeen < TourViewModel.Edition)
+        {
+            _tourSeen = TourViewModel.Edition;
+            QueueSave();
         }
     }
 
@@ -781,11 +808,13 @@ internal sealed partial class MainViewModel
 
     private void InitializeGrowth()
     {
+        Tour = new TourViewModel(this);
         RescanDevicesCommand = new RelayCommand(RescanDevices, () => IsStopped);
         FinishSetupCommand = new RelayCommand(() =>
         {
             SetupCompleted = true;
             RaiseSetupChanged();
+            OfferTour();
         });
         ReportProblemCommand = new RelayCommand(ReportProblem);
         SaveComparisonCommand = new RelayCommand(
@@ -835,6 +864,7 @@ internal sealed partial class MainViewModel
     private void LoadGrowthSettings(AppSettings settings)
     {
         _setupCompleted = settings.SetupCompleted;
+        _tourSeen = settings.TourSeen;
         _overlayEnabled = settings.OverlayEnabled;
         _overlayPosition = settings.OverlayPosition;
         _autoProfileEnabled = settings.AutoProfileEnabled;
@@ -870,6 +900,7 @@ internal sealed partial class MainViewModel
         SelectListeningDevices(_settings.ListeningInputDeviceId, _settings.ListeningOutputDeviceId);
         NewRuleProfile = Profiles.FirstOrDefault();
         RaiseSetupChanged();
+        OfferTour();
         if (AutoProfileEnabled)
         {
             AutoProfileStatus = "Watching for the programs below.";
@@ -885,6 +916,7 @@ internal sealed partial class MainViewModel
     private AppSettings WithGrowthSettings(AppSettings settings) => settings with
     {
         SetupCompleted = SetupCompleted,
+        TourSeen = _tourSeen,
         OverlayEnabled = OverlayEnabled,
         OverlayPosition = OverlayPosition,
         AutoProfileEnabled = AutoProfileEnabled,

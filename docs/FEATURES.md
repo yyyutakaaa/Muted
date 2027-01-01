@@ -35,6 +35,10 @@ physical microphone
 
 The arrow at the top, or Esc, goes back to where you came from.
 
+After an update that brings a new tour, Muted offers a short one of what you use most. The
+question mark in the title bar starts it again, or explains the page you choose. The square next to the
+cross opens the small window.
+
 ## Game, Everyday and Meeting
 
 You choose a mode on Home. It decides which AI model cleans your microphone.

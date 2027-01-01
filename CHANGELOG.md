@@ -11,8 +11,16 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+### Added
+
+- **A short tour of Muted.** After this update Muted offers to show you what you use most, in
+  seven cards. You can skip it at any point. If you are new, it comes after you set Muted up.
+- **A question mark in the title bar.** It starts the tour again, or explains the page you
+  choose.
+
 ### Changed
 
+- The window has one size. Where the maximize button was, a button now opens the small window.
 - **Settings and Adjust sound are quiet now.** Every setting has a tile of its own, and the
   explanation only comes up when you hold the pointer still on it for a moment. With the
   keyboard it comes up on the setting you are at.

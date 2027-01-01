@@ -29,6 +29,8 @@ Settings gaat over de app zelf: je apparaten, je call-app, sneltoetsen, profiele
 
 Met het pijltje bovenaan of met Esc ga je terug.
 
+Na een update met een nieuwe rondleiding vraagt Muted of je die wilt zien. Je kan ze altijd overslaan. Met het vraagteken bovenaan start je ze opnieuw of krijg je uitleg over één pagina. Het vierkantje naast het kruisje opent het kleine venster.
+
 ## Game, Everyday en Meeting
 
 - Game is de lichte stand. Je game houdt de processor.

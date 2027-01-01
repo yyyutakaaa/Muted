@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Shell;
 using System.Windows.Threading;
 using Muted.App;
 using Muted.App.Controls;
@@ -170,6 +171,8 @@ public sealed class AppWindowTests
             VerifyProfileMenu(window, model);
             VerifyExplanations(window, model);
             VerifyBack(window, model);
+            VerifyTitleBar(window, model);
+            problemsFound.AddRange(VerifyTour(window, model, theme));
             VerifySmallWindows(model);
             Assert.True(problemsFound.Count == 0, string.Join(Environment.NewLine, problemsFound.Distinct()));
             Assert.Equal(string.Empty, problems.ToString());
@@ -364,6 +367,107 @@ public sealed class AppWindowTests
         Assert.False(model.GoBackCommand.CanExecute(null));
     }
 
+    /// <summary>One size, and the small window where other apps have their maximize button.</summary>
+    private static void VerifyTitleBar(MainWindow window, MainViewModel model)
+    {
+        Assert.Equal(ResizeMode.CanMinimize, window.ResizeMode);
+        var names = new[] { "HelpButton", "MinimizeButton", "SmallWindowButton", "CloseButton" };
+        var buttons = names.Select(name => (Button)window.FindName(name)).ToArray();
+        Assert.All(buttons, button => Assert.True(WindowChrome.GetIsHitTestVisibleInChrome(button)));
+        Assert.Equal(buttons, buttons.OrderBy(button => button.TranslatePoint(new Point(), window).X));
+        Assert.Same(model.ToggleCompactCommand, buttons[2].Command);
+
+        buttons[0].RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        Pump();
+        var menu = buttons[0].ContextMenu!;
+        Assert.True(menu.IsOpen);
+        Assert.Equal(
+            TourTopic.All.Select(topic => topic.Title).Prepend("Short tour"),
+            menu.Items.OfType<MenuItem>().Select(item => item.Header));
+        SaveElement(menu, "window-help-menu");
+        menu.IsOpen = false;
+    }
+
+    /// <summary>Goes past every card: what it points at is there, and the card never stands in front of it.</summary>
+    private static List<string> VerifyTour(MainWindow window, MainViewModel model, ThemeService theme)
+    {
+        var problems = new List<string>();
+        window.Width = 576;
+        var view = (TourView)window.FindName("Tour");
+        var tour = model.Tour;
+        Assert.False(view.IsVisible);
+        Assert.Equal(Enum.GetValues<AppPage>().Order(), TourTopic.All.Select(topic => topic.Page).Distinct().Order());
+
+        tour.Offer();
+        Pump();
+        Assert.True(view.IsVisible);
+        Save(window, "tour-welcome");
+        foreach (var mode in new[] { AppTheme.Dark, AppTheme.Light })
+        {
+            theme.Apply(mode, false);
+            tour.StartCommand.Execute(null);
+            Assert.Equal("1 of 7", tour.Progress);
+            var topics = new Queue<TourTopic>(TourTopic.All);
+            var part = "tour";
+            for (var card = 1; tour.IsOpen; card++)
+            {
+                Pump();
+                var name = $"{part}-{card:00}-{mode}".ToLowerInvariant();
+                Save(window, name);
+                problems.AddRange(FindProblems(window).Select(problem => $"{name}: {problem}"));
+                foreach (var mark in tour.Step.Marks)
+                {
+                    Assert.True(window.FindMark(mark) is { IsVisible: true }, $"{name}: {mark} is not there");
+                }
+
+                var bounds = view.CardBounds;
+                Assert.True(view.Target is { Width: > 40, Height: > 30 }, $"{name}: nothing is lit");
+                Assert.True(new Rect(view.RenderSize).Contains(bounds), $"{name}: the card is outside the window");
+                Assert.False(bounds.IntersectsWith(view.Target), $"{name}: the card covers what it is about");
+                Assert.True(window.IsActive is false || ((Button)view.FindName("NextButton")).IsFocused, $"{name}: Next has no focus");
+                Assert.Equal(tour.CanSkip ? "Next" : "Done", tour.NextText);
+                tour.NextCommand.Execute(null);
+                if (tour.IsOpen)
+                {
+                    continue;
+                }
+
+                if (part == "tour")
+                {
+                    Assert.Equal(AppPage.Home, model.SelectedPage);
+                }
+
+                // And then everything under the question mark.
+                if (topics.TryDequeue(out var topic))
+                {
+                    part = "explain";
+                    tour.StartCommand.Execute(topic);
+                }
+            }
+
+            model.OpenPage(AppPage.Home);
+        }
+
+        theme.Apply(AppTheme.Dark, false);
+
+        // One topic stays on its page, and Back goes to where it was asked for.
+        tour.StartCommand.Execute(TourTopic.All.Single(topic => topic.Page == AppPage.Profiles));
+        Assert.Equal("Done", tour.NextText);
+        tour.NextCommand.Execute(null);
+        Pump();
+        Assert.False(view.IsVisible);
+        Assert.Equal(AppPage.Profiles, model.SelectedPage);
+        model.GoBackCommand.Execute(null);
+        Assert.Equal(AppPage.Home, model.SelectedPage);
+
+        // A page that something else opens ends the tour instead of leaving the wrong card.
+        tour.StartCommand.Execute(null);
+        model.SelectedPage = AppPage.Help;
+        Assert.False(tour.IsOpen);
+        model.OpenPage(AppPage.Home);
+        return problems;
+    }
+
     private static void VerifySmallWindows(MainViewModel model)
     {
         var compact = new CompactWindow(model);
@@ -444,6 +548,17 @@ public sealed class AppWindowTests
         Write(picture, new Size(size.Width + 48, size.Height + 48), "page-" + name, 1);
     }
 
+    private static void SaveElement(FrameworkElement element, string name)
+    {
+        var picture = new DrawingVisual();
+        using (var context = picture.RenderOpen())
+        {
+            context.DrawRectangle(Whole(element), null, new Rect(element.RenderSize));
+        }
+
+        Write(picture, element.RenderSize, name, 1);
+    }
+
     internal static void Save(Window window, string name, double scale = 1)
     {
         ShowNow(window);
@@ -470,6 +585,11 @@ public sealed class AppWindowTests
         foreach (var circles in Descendants(window).OfType<VoiceCircles>())
         {
             circles.ShowNow();
+        }
+
+        foreach (var tour in Descendants(window).OfType<TourView>())
+        {
+            tour.ShowNow();
         }
 
         window.UpdateLayout();

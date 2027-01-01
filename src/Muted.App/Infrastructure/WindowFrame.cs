@@ -6,12 +6,14 @@ using Color = System.Windows.Media.Color;
 
 namespace Muted.App.Infrastructure;
 
-/// <summary>Gives the title bar that Windows draws the colours of the page under it.</summary>
+/// <summary>Gives the edge that Windows draws around a window the colours of the page in it.</summary>
 internal static class WindowFrame
 {
     private const int DarkMode = 20;
     private const int CaptionColor = 35;
     private const int TextColor = 36;
+    private const int Corners = 33;
+    private const int RoundCorners = 2;
 
     /// <summary>Call it when the window has a handle, and again when the theme changes.</summary>
     public static void Tint(Window window)
@@ -28,6 +30,9 @@ internal static class WindowFrame
         Set(handle, DarkMode, IsDark(page.Color) ? 1 : 0);
         Set(handle, CaptionColor, ColorRef(page.Color));
         Set(handle, TextColor, ColorRef(text.Color));
+
+        // A window that draws its own title bar has to ask for them. Windows 10 leaves it square.
+        Set(handle, Corners, RoundCorners);
     }
 
     private static bool IsDark(Color color) => (0.2126 * color.R) + (0.7152 * color.G) + (0.0722 * color.B) < 128;

@@ -149,6 +149,46 @@ public sealed class MainViewModelTests
         return model.Profiles.Single(profile => profile.Id != model.ActiveProfileId).Id;
     }
 
+    [Fact]
+    public void Tour_ComesOnceAfterAnUpdate() => Run(model =>
+    {
+        Initialize(model, new AppSettings { SetupCompleted = true });
+        Assert.True(model.Tour.IsOpen);
+        Assert.True(model.Tour.IsWelcome);
+
+        model.Tour.SkipCommand.Execute(null);
+
+        Assert.False(model.Tour.IsOpen);
+        var saved = Saved(model);
+        Assert.Equal(TourViewModel.Edition, saved.TourSeen);
+
+        Initialize(model, saved);
+        Assert.False(model.Tour.IsOpen);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public void Tour_WaitsUntilSetupIsDone() => Run(model =>
+    {
+        Initialize(model, new AppSettings());
+        Assert.False(model.Tour.IsOpen);
+
+        model.FinishSetupCommand.Execute(null);
+
+        Assert.True(model.Tour.IsOpen);
+        return Task.CompletedTask;
+    });
+
+    /// <summary>What a start does once the settings are read, without looking for devices.</summary>
+    private static void Initialize(MainViewModel model, AppSettings settings)
+    {
+        typeof(MainViewModel).GetMethod("LoadSettings", Flags)!.Invoke(model, [settings]);
+        typeof(MainViewModel).GetMethod("StartGrowth", Flags)!.Invoke(model, null);
+    }
+
+    private static AppSettings Saved(MainViewModel model) =>
+        (AppSettings)typeof(MainViewModel).GetMethod("BuildSettings", Flags)!.Invoke(model, null)!;
+
     private static void PretendRunning(MainViewModel model) =>
         typeof(MainViewModel).GetProperty(nameof(MainViewModel.EngineState), Flags)!
             .SetValue(model, AudioEngineState.Running);
