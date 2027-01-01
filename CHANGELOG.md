@@ -11,6 +11,11 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+## [1.0.0-10101] - 2027-01-01
+
+Beta 1 of 1.0.0, to test what becomes the first 1.0. It replaces 0.12.0, which only came
+out as betas.
+
 ### Added
 
 - **A short tour of Muted.** After this update Muted offers to show you what you use most, in

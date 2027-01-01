@@ -23,7 +23,7 @@ const stable = versions.find((entry) => !entry.beta);
 const beta = versions[0].beta ? versions[0] : null;
 const installer = (entry) => `${repo}/releases/download/v${entry.version}/Muted-Setup-${entry.core}.exe`;
 const release = (entry) => `${repo}/releases/tag/v${entry.version}`;
-// The tutorials show the window that came with 0.12.
+// The tutorials show the window that came with the betas of 0.12 and 1.0.
 const tutorialsNeedBeta = Number(stable.core.split('.')[0]) === 0 && Number(stable.core.split('.')[1]) < 12;
 const day = (date) => new Date(date + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
@@ -81,7 +81,7 @@ const pieces = {
 <p>The beta gets new things first, and now and then a new bug.${tutorialsNeedBeta ? ' It has the window with the two circles that you see on this website. The normal version still looks different.' : ''}</p>
 <p><a class="pill" href="${installer(beta)}">Download ${beta.version}</a></p>
 <p class="second">From ${day(beta.date)}. <a href="${release(beta)}">All files and the checksum</a>. If you already have Muted, choose Beta under Settings, Updates.</p>`,
-  'beta-note': () => tutorialsNeedBeta ? '<p class="beta">This is about Muted 0.12, which is <a href="download.html#beta">in beta</a>. Older versions look different.</p>' : '',
+  'beta-note': () => tutorialsNeedBeta ? '<p class="beta">This is about Muted 1.0, which is <a href="download.html#beta">in beta</a>. Older versions look different.</p>' : '',
   changelog: () => versions.slice(0, 8).map((entry, index) => `<details${index ? '' : ' open'}><summary>${entry.version}${entry.beta ? ' beta' : ''}, ${day(entry.date)}</summary><div class="fold">${markdown(entry.text)}</div></details>`).join('\n')
 };
 
