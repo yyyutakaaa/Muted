@@ -10,6 +10,11 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+### Added
+
+- You can choose how big Live or Muted is over your game, from half to one and a half times
+  the normal size. It is under Settings, Tray, overlay and sounds.
+
 ## [1.0.0] - 2027-01-01
 
 This is everything that changed since 0.9.1. If you have 0.9.1, Muted offers the update by

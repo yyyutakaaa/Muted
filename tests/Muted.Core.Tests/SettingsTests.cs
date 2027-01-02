@@ -5,6 +5,14 @@ namespace Muted.Core.Tests;
 
 public sealed class SettingsTests
 {
+    [Theory]
+    [InlineData(0.7f, 0.7f)]
+    [InlineData(0f, 0.5f)]
+    [InlineData(9f, 1.5f)]
+    [InlineData(float.NaN, 1f)]
+    public void TheIndicatorOverAGameStaysVisibleAndOutOfTheWay(float saved, float used) =>
+        Assert.Equal(used, new AppSettings { OverlaySize = saved }.Normalize().OverlaySize);
+
     [Fact]
     public void StudioVoice_CanBeSwitchedOffAndStaysOff()
     {

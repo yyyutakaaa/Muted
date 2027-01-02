@@ -191,7 +191,8 @@ mute, change the mode or the profile, and open the small window.
 
 **Settings → Tray, overlay and sounds → In-game indicator** puts the circles and
 *Live* or *Muted* on top of every window while Muted runs. They move with your voice and
-stand still while it is quiet. Clicks go through them. Exclusive
+stand still while it is quiet. Clicks go through them. You choose the place and
+the size. Exclusive
 full-screen games draw over all windows, so use borderless or windowed mode to see it.
 There are also optional sounds for push to talk, and a reminder when you keep talking
 while muted.
