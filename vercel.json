@@ -4,6 +4,8 @@
   "installCommand": "",
   "buildCommand": "node website/build.mjs",
   "outputDirectory": "website/out",
+  "cleanUrls": true,
+  "trailingSlash": false,
   "git": {
     "deploymentEnabled": {
       "**": false,
