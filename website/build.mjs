@@ -146,7 +146,7 @@ function layout(name, page) {
 <meta property="og:description" content="${escape(page.summary)}">
 <meta property="og:image" content="${site}assets/og.png">
 <meta name="twitter:card" content="summary_large_image">
-${name === '404' ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${site}${name === 'index' ? '' : name + '.html'}">`}
+${name === '404' ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${site}${address(name + '.html').slice(1)}">`}
 <meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#17161E" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
@@ -163,9 +163,13 @@ ${body}
 </body>
 </html>
 `;
-  // Links are written from the top of the site. A 404 can show up at any address, so it gets full ones.
-  const top = name === '404' ? site : '../'.repeat(name.split('/').length - 1);
-  return html.replace(/(href|src)="(?!https?:|#|mailto:)([^"]+)"/g, (_, kind, target) => `${kind}="${top}${target}"`);
+  // The texts link to the files in pages/. Visitors get the address without .html.
+  return html.replace(/(href|src)="(?!https?:|#|mailto:)([^"]+)"/g, (_, kind, target) => `${kind}="${address(target)}"`);
+}
+
+// faq.html#free becomes /faq#free, and index.html becomes /. Vercel does the other half, see cleanUrls in vercel.json.
+function address(file) {
+  return '/' + file.replace(/^index\.html/, '').replace(/\.html(?=#|$)/, '');
 }
 
 rmSync(out, { recursive: true, force: true });
@@ -177,13 +181,14 @@ const made = new Map([...pages].map(([name, page]) => [name + '.html', layout(na
 for (const [file, html] of made) {
   for (const [, target] of html.matchAll(/href="([^"]+)"/g)) {
     if (/^(https?:|mailto:)/.test(target)) continue;
-    const url = new URL(target, 'http://x/' + file);
-    const page = decodeURIComponent(url.pathname.slice(1));
-    if (page.startsWith('assets/')) { readFileSync(join(out, page)); continue; }
+    const url = new URL(target, 'http://x' + address(file));
+    const path = decodeURIComponent(url.pathname.slice(1));
+    if (path.startsWith('assets/')) { readFileSync(join(out, path)); continue; }
+    const page = (path || 'index') + '.html';
     if (!made.has(page)) throw new Error(`${file} links to ${target}, which does not exist`);
     if (url.hash && !made.get(page).includes(`id="${url.hash.slice(1)}"`)) throw new Error(`${file} links to ${target}, but that heading does not exist`);
   }
 }
 for (const [file, html] of made) writeFileSync(join(out, file), html);
-writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...made.keys()].filter((file) => file !== '404.html').map((file) => `<url><loc>${site}${file === 'index.html' ? '' : file}</loc></url>`).join('\n')}\n</urlset>\n`);
+writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...made.keys()].filter((file) => file !== '404.html').map((file) => `<url><loc>${site}${address(file).slice(1)}</loc></url>`).join('\n')}\n</urlset>\n`);
 console.log(`${made.size} pages in website/out`);
