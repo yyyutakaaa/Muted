@@ -190,6 +190,7 @@ public sealed class MainViewModelTests
             EchoCancellationEnabled = true,
             MonitorEnabled = true,
             OverlayEnabled = true,
+            OverlaySize = 0.7f,
             ListeningEnabled = true,
             OnlyMyVoice = true,
             ShoutGuardEnabled = true,
@@ -218,6 +219,7 @@ public sealed class MainViewModelTests
         Assert.Equal(SoundMode.Everyday, saved.MinimalSoundMode);
         Assert.Equal(SoundMode.Meeting, saved.Mode);
         Assert.True(saved.EchoCancellationEnabled && saved.MonitorEnabled && saved.OverlayEnabled);
+        Assert.Equal(0.7f, saved.OverlaySize);
         Assert.True(saved.ListeningEnabled && saved.OnlyMyVoice && saved.ShoutGuardEnabled && saved.AutoProfileEnabled);
 
         Initialize(model, saved with { MinimalMode = false });

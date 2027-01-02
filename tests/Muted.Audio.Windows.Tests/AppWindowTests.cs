@@ -150,6 +150,8 @@ public sealed class AppWindowTests
             Save(window, "home-stopped");
             VerifyHomeWhileRunning(window, model, theme);
 
+            // So its page also shows where it sits and how big it is.
+            model.OverlayEnabled = true;
             var problemsFound = new List<string>();
             foreach (var (mode, width) in new[] { (AppTheme.Dark, 576), (AppTheme.Light, 576), (AppTheme.Dark, 400) })
             {
@@ -566,7 +568,32 @@ public sealed class AppWindowTests
         }
 
         model.IsMuted = false;
+        VerifyOverlaySize(model);
         VerifyOverlayRests(model);
+    }
+
+    /// <summary>It changes while you drag the slider, stays at its edge and keeps a readable word.</summary>
+    private static void VerifyOverlaySize(MainViewModel model)
+    {
+        model.OverlayPosition = OverlayPosition.BottomRight;
+        var overlay = new OverlayWindow(model);
+        overlay.Show();
+        Pump();
+        var (width, right, bottom) = (overlay.ActualWidth, overlay.Left + overlay.ActualWidth, overlay.Top + overlay.ActualHeight);
+        foreach (var size in new[] { 0.5, 1.5 })
+        {
+            model.OverlaySize = size;
+            Pump();
+            Save(overlay, $"overlay-{size * 100:0}", 2);
+            Assert.Equal(size > 1, overlay.ActualWidth > width);
+            Assert.Equal(right, overlay.Left + overlay.ActualWidth, 1d);
+            Assert.Equal(bottom, overlay.Top + overlay.ActualHeight, 1d);
+            Assert.True(((TextBlock)overlay.FindName("Word")).FontSize >= 11);
+        }
+
+        overlay.Close();
+        model.OverlaySize = 1;
+        model.OverlayPosition = OverlayPosition.TopCenter;
     }
 
     /// <summary>It lies over a game, so it may only draw while something moves.</summary>

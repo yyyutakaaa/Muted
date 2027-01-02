@@ -32,10 +32,15 @@
                                    SentBrush="#F09A84"
                                    VoiceBrush="#3A2D63"
                                    MicrophoneRingBrush="#6BA1E0"
-                                   SentRingBrush="#F09A84" />
+                                   SentRingBrush="#F09A84">
+                <controls:VoiceCircles.LayoutTransform>
+                    <ScaleTransform x:Name="CirclesSize" />
+                </controls:VoiceCircles.LayoutTransform>
+            </controls:VoiceCircles>
 
             <!-- As wide as the longest word, so the circles stay where they are when you mute. -->
-            <TextBlock MinWidth="46"
+            <TextBlock x:Name="Word"
+                       MinWidth="46"
                        Margin="4,0,0,0"
                        VerticalAlignment="Center"
                        FontSize="14"

@@ -29,6 +29,7 @@ internal sealed partial class MainViewModel
     private int _tourSeen;
     private bool _overlayEnabled;
     private OverlayPosition _overlayPosition = OverlayPosition.TopCenter;
+    private double _overlaySize = 1;
     private bool _autoProfileEnabled;
     private string? _autoProfileActiveRule;
     private string? _profileBeforeAutoSwitch;
@@ -247,6 +248,21 @@ internal sealed partial class MainViewModel
             }
         }
     }
+
+    public double OverlaySize
+    {
+        get => _overlaySize;
+        set
+        {
+            if (SetProperty(ref _overlaySize, Math.Clamp(value, AppSettings.SmallestOverlay, AppSettings.LargestOverlay)))
+            {
+                OnPropertyChanged(nameof(OverlaySizeText));
+                QueueSave();
+            }
+        }
+    }
+
+    public string OverlaySizeText => $"{OverlaySize * 100:0}%";
 
     // ---------------------------------------------------------------- automatic profiles
 
@@ -865,6 +881,7 @@ internal sealed partial class MainViewModel
         _tourSeen = settings.TourSeen;
         _overlayEnabled = settings.OverlayEnabled;
         _overlayPosition = settings.OverlayPosition;
+        _overlaySize = settings.OverlaySize;
         _autoProfileEnabled = settings.AutoProfileEnabled;
         _lifetime = settings.Lifetime;
         _listeningEnabled = settings.ListeningEnabled;
@@ -884,6 +901,7 @@ internal sealed partial class MainViewModel
         foreach (var name in new[]
                  {
                      nameof(SetupCompleted), nameof(ShowSetupGuide), nameof(OverlayEnabled), nameof(OverlayPosition),
+                     nameof(OverlaySize), nameof(OverlaySizeText),
                      nameof(AutoProfileEnabled), nameof(LifetimeText), nameof(ListeningEnabled),
                      nameof(ListeningStrength), nameof(ListeningStrengthText)
                  })
@@ -917,6 +935,7 @@ internal sealed partial class MainViewModel
         TourSeen = _tourSeen,
         OverlayEnabled = OverlayEnabled,
         OverlayPosition = OverlayPosition,
+        OverlaySize = (float)OverlaySize,
         AutoProfileEnabled = AutoProfileEnabled,
         AutoProfileRules = AutoProfileRules.Select(rule => rule.ToRule()).ToArray(),
         Lifetime = _lifetime,

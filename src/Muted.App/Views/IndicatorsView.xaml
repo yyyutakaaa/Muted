@@ -7,10 +7,17 @@
         <controls:SettingRow Margin="0" Title="Show Live or Muted over games" Description="You can click through it. It does not show over games in exclusive full screen.">
             <CheckBox IsChecked="{Binding OverlayEnabled}" AutomationProperties.Name="Show Live or Muted over games" />
             <controls:SettingRow.More>
-                <DockPanel Margin="0,0,0,16" Visibility="{Binding OverlayEnabled, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock Text="Where" Style="{StaticResource MoreLabelStyle}" />
-                    <ComboBox ItemsSource="{Binding OverlayPositions}" SelectedItem="{Binding OverlayPosition}" AutomationProperties.Name="Where it shows" />
-                </DockPanel>
+                <StackPanel Visibility="{Binding OverlayEnabled, Converter={StaticResource BoolToVisibility}}">
+                    <DockPanel Margin="0,0,0,16">
+                        <TextBlock Text="Where" Style="{StaticResource MoreLabelStyle}" />
+                        <ComboBox ItemsSource="{Binding OverlayPositions}" SelectedItem="{Binding OverlayPosition}" AutomationProperties.Name="Where it shows" />
+                    </DockPanel>
+                    <DockPanel Margin="0,0,0,16">
+                        <TextBlock Text="Size" Style="{StaticResource MoreLabelStyle}" />
+                        <TextBlock Text="{Binding OverlaySizeText}" Style="{StaticResource MoreValueStyle}" />
+                        <Slider Minimum="0.5" Maximum="1.5" SmallChange="0.05" LargeChange="0.1" TickFrequency="0.05" IsSnapToTickEnabled="True" Value="{Binding OverlaySize}" AutomationProperties.Name="How big it is" />
+                    </DockPanel>
+                </StackPanel>
             </controls:SettingRow.More>
         </controls:SettingRow>
 

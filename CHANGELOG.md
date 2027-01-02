@@ -10,6 +10,13 @@ workflow puts that section at the top of the GitHub release notes.
 
 ## [Unreleased]
 
+## [1.0.1] - 2027-01-02
+
+### Added
+
+- You can choose how big Live or Muted is over your game, from half to one and a half times
+  the normal size. It is under Settings, Tray, overlay and sounds.
+
 ## [1.0.0] - 2027-01-01
 
 This is everything that changed since 0.9.1. If you have 0.9.1, Muted offers the update by
@@ -771,7 +778,8 @@ First public preview.
 - Device refresh on hotplug, tray mode and autostart.
 - An installer.
 
-[Unreleased]: https://github.com/yyyutakaaa/Muted/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/yyyutakaaa/Muted/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/yyyutakaaa/Muted/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/yyyutakaaa/Muted/compare/v0.9.1...v1.0.0
 [0.10.0-51201]: https://github.com/yyyutakaaa/Muted/compare/v0.10.0-beta4...v0.10.0-51201
 [0.10.0-beta4]: https://github.com/yyyutakaaa/Muted/compare/v0.10.0-beta3...v0.10.0-beta4

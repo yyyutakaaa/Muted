@@ -29,6 +29,8 @@ public sealed record AppSettings
 {
     public const int CurrentSchemaVersion = 8;
     public const int MaximumProfiles = 20;
+    public const float SmallestOverlay = 0.5f;
+    public const float LargestOverlay = 1.5f;
 
     public int SchemaVersion { get; init; } = CurrentSchemaVersion;
     public string? InputDeviceId { get; init; }
@@ -134,6 +136,9 @@ public sealed record AppSettings
     public bool OverlayEnabled { get; init; }
     public OverlayPosition OverlayPosition { get; init; } = OverlayPosition.TopCenter;
 
+    /// <summary>How big the one over a game is; 1 is the normal size.</summary>
+    public float OverlaySize { get; init; } = 1f;
+
     /// <summary>Applies a profile while a listed program runs.</summary>
     public bool AutoProfileEnabled { get; init; }
     public IReadOnlyList<AutoProfileRule> AutoProfileRules { get; init; } = [];
@@ -231,6 +236,7 @@ public sealed record AppSettings
             SchemaVersion = CurrentSchemaVersion,
             SetupCompleted = SetupCompleted || (SchemaVersion < 6 && !string.IsNullOrWhiteSpace(OutputDeviceId)),
             OverlayPosition = Enum.IsDefined(OverlayPosition) ? OverlayPosition : OverlayPosition.TopCenter,
+            OverlaySize = float.IsFinite(OverlaySize) ? Math.Clamp(OverlaySize, SmallestOverlay, LargestOverlay) : 1f,
             AutoProfileRules = rules,
             Lifetime = (Lifetime ?? new LifetimeStatistics()).Normalize(),
             ListeningStrength = float.IsFinite(ListeningStrength) ? Math.Clamp(ListeningStrength, 0f, 1f) : 1f,

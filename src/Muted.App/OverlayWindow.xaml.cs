@@ -20,6 +20,11 @@ public partial class OverlayWindow : Window
     private const int WsExLayered = 0x00080000;
     private const int WsExNoActivate = 0x08000000;
     private const double EdgeMargin = 12;
+    private const double WordSize = 14;
+    private const double WordWidth = 46;
+
+    /// <summary>The circles can get smaller than this, but the word has to stay readable.</summary>
+    private const double SmallestWordSize = 11;
 
     private readonly MainViewModel _viewModel;
 
@@ -28,6 +33,7 @@ public partial class OverlayWindow : Window
         InitializeComponent();
         _viewModel = viewModel;
         DataContext = viewModel;
+        ApplySize();
         SourceInitialized += (_, _) => MakeClickThrough();
         SizeChanged += (_, _) => PlaceOnScreen();
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
@@ -40,6 +46,22 @@ public partial class OverlayWindow : Window
         {
             PlaceOnScreen();
         }
+        else if (eventArgs.PropertyName == nameof(MainViewModel.OverlaySize))
+        {
+            ApplySize();
+        }
+    }
+
+    /// <summary>The window grows and shrinks along, and <see cref="PlaceOnScreen"/> keeps it at its edge.</summary>
+    private void ApplySize()
+    {
+        var size = _viewModel.OverlaySize;
+        CirclesSize.ScaleX = CirclesSize.ScaleY = size;
+        Word.FontSize = Math.Max(SmallestWordSize, WordSize * size);
+        Word.MinWidth = WordWidth * Word.FontSize / WordSize;
+        Word.Margin = new Thickness(4 * size, 0, 0, 0);
+        Pill.Padding = new Thickness(9 * size, 6 * size, 15 * size, 6 * size);
+        Pill.CornerRadius = new CornerRadius(24 * size);
     }
 
     public void PlaceOnScreen()
